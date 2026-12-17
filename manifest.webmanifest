@@ -1,0 +1,23 @@
+{
+  "name": "Gesundheits-Log",
+  "short_name": "Gesundheits-Log",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f5f7",
+  "theme_color": "#2b6b8a",
+  "icons": [
+    {
+      "src": "./icon-192-v223.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512-v223.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
