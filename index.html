@@ -53,9 +53,9 @@
     body[data-font-size="large"] .feeling-grid label,body[data-font-size="xlarge"] .feeling-grid label{min-height:40px;padding:3px 0}
     h1{font-size:var(--font-h1);line-height:1.15;margin:8px 0 5px}
 .condition-title{display:block;font-size:calc(19px * var(--font-scale));line-height:1.35;font-weight:700;overflow-wrap:normal;word-break:normal;hyphens:none;white-space:normal}.condition-name-input{min-height:3.2em;line-height:1.45;resize:vertical}
-.app-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.app-title-home{display:inline;padding:0;margin:0;border:0;background:transparent;color:inherit;font:inherit;line-height:inherit;text-align:left;cursor:pointer}.app-title-home:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:3px}.app-version{font-size:var(--font-tiny);line-height:1;color:var(--mute);white-space:nowrap;font-weight:500;letter-spacing:.02em}h2{font-size:var(--font-h2);margin:0 0 12px}.sub,.hint{color:var(--mute)}.sub{margin:0}
+.app-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.app-title-home{display:block;flex:1;min-width:0;max-width:100%;padding:0;margin:0;border:0;background:transparent;text-align:left;cursor:pointer}.app-brand-logo{display:block;width:100%;max-width:430px;height:auto;max-height:112px;object-fit:contain;object-position:left center}.app-title-home{display:inline;padding:0;margin:0;border:0;background:transparent;color:inherit;font:inherit;line-height:inherit;text-align:left;cursor:pointer}.app-title-home:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:3px}.app-version{font-size:var(--font-tiny);line-height:1;color:var(--mute);white-space:nowrap;font-weight:500;letter-spacing:.02em}h2{font-size:var(--font-h2);margin:0 0 12px}.sub,.hint{color:var(--mute)}.sub{margin:0}
     section{border-top:1px solid var(--line);margin-top:26px;padding-top:20px}.field{margin-bottom:16px}label,.lb{display:block;font-weight:700;margin-bottom:4px}
-    input,textarea,select{display:block;width:100%;max-width:100%;min-width:0;font:inherit;font-size:var(--font-control);color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 12px}textarea{resize:vertical}
+    input,textarea,select{display:block;width:100%;max-width:100%;min-width:0;font:inherit;font-size:var(--font-control);color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 12px}textarea{resize:vertical}#notes{resize:none;overflow-y:hidden}
     /* Hide the increment and decrement controls in number fields. */
     input[type=number]{-moz-appearance:textfield;appearance:textfield;appearance:none}input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;appearance:none;margin:0}
     .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}.row>*{min-width:0}.rating{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;width:100%;max-width:100%}.rating button{min-width:0;padding:4px 0;font-size:var(--font-small)}
@@ -67,7 +67,11 @@
     .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}.seg button{min-width:0}.entry{border-top:1px solid var(--line);padding:12px 0}.entry p{margin:2px 0;color:var(--mute);overflow-wrap:normal;word-break:normal;hyphens:none}.event-type-mark{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:7px;font-size:16px;font-weight:700;line-height:1;margin:4px 0 6px}.event-type-mark.event-positive{color:#347a55;background:rgba(52,122,85,.10)}.event-type-mark.event-negative{color:#a45b5b;background:rgba(164,91,91,.10)}@media(prefers-color-scheme:dark){.event-type-mark.event-positive{color:#83c99d;background:rgba(131,201,157,.12)}.event-type-mark.event-negative{color:#d99a9a;background:rgba(217,154,154,.12)}}.actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.med-state{display:inline-block;margin-left:8px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;font-size:var(--font-tiny);font-weight:700;color:var(--mute);vertical-align:middle}.med-stopped{opacity:.78}.med-stop-field{margin-top:8px}
     .small{min-height:38px;padding:0 12px}.hint{font-size:var(--font-small)}.status{min-height:20px;color:var(--mute);font-weight:400;opacity:.78}.hidden{display:none!important}.backup{display:flex;gap:8px;flex-wrap:wrap}.backup button{min-height:42px}
     .notice{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:14px;color:var(--mute);font-size:var(--font-small)}
-    #date{width:100%;max-width:220px}#medStart{width:100%;max-width:220px}
+    #date{width:100%;max-width:220px}#eventDate{width:100%;max-width:220px}#profileBirthDate{width:100%;max-width:220px}#medStart{width:100%;max-width:220px}
+    .date-navigation{display:flex;align-items:center;gap:8px;max-width:360px}
+    .date-nav-button{width:40px;height:42px;flex:0 0 40px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);font-size:24px;line-height:1;cursor:pointer}
+    .date-nav-button:disabled{opacity:.35;cursor:default}
+    .date-navigation #date{flex:1;min-width:0;width:auto}
     .feeling-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin:10px 0 14px}
     .feeling-grid label{display:flex;align-items:center;gap:6px;font-size:calc(15px * var(--font-scale));line-height:1.4;font-weight:400;margin:0;min-height:38px;overflow-wrap:normal;word-break:normal;hyphens:none}
     .feeling-grid input[type=checkbox]{width:20px;height:20px;min-width:20px;margin:0;accent-color:var(--acc)}
@@ -190,6 +194,7 @@
 html:not(.welcome-seen),html:not(.welcome-seen) body{overflow:hidden!important;overscroll-behavior:none;}
 html.welcome-seen #welcomeScreen{display:none!important;}
     .personal-data-submenu{padding-left:12px;border-left:2px solid var(--line);margin:2px 0 4px 12px}.personal-data-submenu button{min-height:44px;padding-left:14px}
+.emergency-phone-row{display:flex;align-items:stretch;gap:8px;width:100%;}.emergency-phone-row #profileEmergencyPhone{width:50%;flex:0 0 50%;}.emergency-call-button{display:flex;align-items:center;justify-content:center;flex:1;margin:0;padding:8px 12px;background:#c62828;color:#fff;text-decoration:none;border:0;border-radius:8px;font-size:0.95em;font-weight:600;line-height:1.2;min-height:44px;}.emergency-call-button.disabled{background:#555;color:#ddd;cursor:not-allowed;pointer-events:none;}
 </style>
 
 
@@ -215,7 +220,7 @@ html.welcome-seen #welcomeScreen{display:none!important;}
     <p class="welcome-version" id="welcomeVersion">V <span data-app-version></span></p>
   </section>
 
-  <div class="app-heading"><h1><button type="button" class="app-title-home" id="appTitleHome" aria-label="Zum Tagebuch">Gesundheits-Log</button></h1><span class="app-version" data-app-version aria-label="App-Version"></span></div>
+  <div class="app-heading"><button type="button" class="app-title-home" id="appTitleHome" aria-label="Zum Tagebuch"><img class="app-brand-logo" src="./gesundheitslog-logo.png" alt="Gesundheitslog"></button><span class="app-version" data-app-version aria-label="App-Version"></span></div>
   <p class="sub" id="today"></p>
   
   
@@ -223,13 +228,14 @@ html.welcome-seen #welcomeScreen{display:none!important;}
   <div class="menu-wrap" id="mainMenu">
     <button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="menuPanel">
       <span class="hamburger-icon" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span id="currentSection">Tagebuch</span>
+      <span id="currentSection">Logbuch</span>
       <span class="menu-chevron" aria-hidden="true">▾</span>
     </button>
     <nav class="menu-panel hidden" id="menuPanel" aria-label="Hauptnavigation">
-      <button type="button" data-tab="diary" aria-current="page"><span> Tagebuch</span><span class="menu-check">✓</span></button>
+      <button type="button" data-tab="diary" aria-current="page"><span> Logbuch</span><span class="menu-check">✓</span></button>
       <button type="button" id="personalDataToggle" aria-expanded="false" aria-controls="personalDataSubmenu"><span>Persönliche Daten</span><span class="menu-chevron" aria-hidden="true">▾</span></button>
       <div id="personalDataSubmenu" class="personal-data-submenu hidden">
+        <button type="button" data-tab="profile"><span>Meine Daten</span><span class="menu-check"></span></button>
         <button type="button" data-tab="meds"><span>Medikamente</span><span class="menu-check"></span></button>
         <button type="button" data-tab="conditions"><span>Krankheiten</span><span class="menu-check"></span></button>
       </div>
@@ -242,8 +248,7 @@ html.welcome-seen #welcomeScreen{display:none!important;}
   </div>
   <main id="diary">
     <section style="border-top:0;margin-top:20px;padding-top:0">
-      <h2>Eintrag</h2>
-      <div class="field"><label for="date">Datum</label><input type="date" id="date"></div>
+      <div class="field"><div class="date-navigation"><button type="button" class="date-nav-button" id="previousDiaryDay" aria-label="Vorheriger Tag" title="Vorheriger Tag">‹</button><input type="date" id="date"><button type="button" class="date-nav-button" id="nextDiaryDay" aria-label="Nächster Tag" title="Nächster Tag">›</button></div></div>
       <div id="ratings"></div>
 
       <section class="feelings-section" style="border-top:0;margin-top:8px;padding-top:0">
@@ -289,7 +294,6 @@ html.welcome-seen #welcomeScreen{display:none!important;}
 
   <main id="search" class="hidden">
     <section style="border-top:0;margin-top:20px;padding-top:0">
-      <h2>Suche</h2>
       <p class="hint">Durchsuche deine gespeicherten Tagebucheinträge nach Begriffen, Gefühlen oder Notizen.</p>
       <div class="search-wrap"><div id="searchInputArea"><label for="entrySearch">Einträge durchsuchen</label><input id="entrySearch" type="search" name="diary-search" placeholder="Suchbegriff, Gefühl oder Notiz …" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div><div class="actions search-actions"><button class="primary" id="searchEntries" type="button">Suchen</button><button class="primary secondary" id="clearEntrySearch" type="button">Suche löschen</button></div><p class="search-count" id="searchCount" aria-live="polite"></p></div>
       <div id="entries"></div>
@@ -303,7 +307,6 @@ html.welcome-seen #welcomeScreen{display:none!important;}
 
   <main id="meds" class="hidden">
     <section style="border-top:0;margin-top:20px;padding-top:0">
-      <h2>Medikamente</h2>
       <p class="hint">Aktuelle Liste. Änderungen im zeitlichen Verlauf kannst du zusätzlich im Tagebuch dokumentieren. Eine vollständige Medikamentenchronik bauen wir später gemeinsam aus.</p>
       <div id="medList"></div>
     </section>
@@ -321,7 +324,6 @@ html.welcome-seen #welcomeScreen{display:none!important;}
   </main>
   <main id="conditions" class="hidden">
     <section style="border-top:0;margin-top:20px;padding-top:0">
-      <h2>Krankheiten und Diagnosen</h2>
       <p class="hint">Hier kannst du längerfristige Erkrankungen und wichtige gesundheitliche Hintergründe festhalten. Die Angaben sind unabhängig von deinen Tagebucheinträgen.</p>
       <div id="conditionList"></div>
     </section>
@@ -334,16 +336,33 @@ html.welcome-seen #welcomeScreen{display:none!important;}
       <p class="status" id="conditionStatus" role="status" aria-live="polite"></p>
     </section>
   </main>
+  <main id="profile" class="hidden">
+    <section style="border-top:0;margin-top:20px;padding-top:0">
+      <p class="hint">Persönliche und medizinische Kontaktdaten. Nur der Name ist erforderlich; alle weiteren Angaben sind optional.</p>
+      <div class="field"><label for="profileName">Name *</label><input id="profileName" type="text" autocomplete="name" required></div>
+      <div class="field"><label for="profileAddress">Adresse / Anschrift</label><textarea id="profileAddress" rows="3" autocomplete="street-address"></textarea></div>
+      <div class="field"><label for="profilePhone">Telefonnummer</label><input id="profilePhone" type="tel" autocomplete="tel"></div>
+      <div class="field"><label for="profileEmail">E-Mail</label><input id="profileEmail" type="email" autocomplete="email"></div>
+      <div class="field"><label for="profileBirthDate">Geburtsdatum</label><input id="profileBirthDate" type="text" autocomplete="bday"></div>
+      <h3>Notfallkontakt</h3>
+      <div class="field"><label for="profileEmergencyName">Name</label><input id="profileEmergencyName" type="text" autocomplete="off"></div>
+      <div class="field"><label for="profileEmergencyPhone">Telefonnummer</label><div class="emergency-phone-row"><input id="profileEmergencyPhone" type="tel" autocomplete="off"><a id="profileEmergencyCall" class="emergency-call-button hidden" href="tel:">Anrufen</a></div></div>
+      <div class="field"><label for="profileInsurance">Krankenversicherung</label><input id="profileInsurance" type="text"></div>
+      <div class="field"><label for="profileInsuranceNumber">Versicherungsnummer</label><input id="profileInsuranceNumber" type="text"></div>
+      <div class="field"><label for="profileDoctors">Behandelnder Arzt / behandelnde Ärzte</label><textarea id="profileDoctors" rows="6" placeholder="Namen, Fachrichtungen, Kontaktdaten oder weitere Hinweise"></textarea></div>
+      <button class="primary" id="saveProfile" type="button">Meine Daten speichern</button>
+      <p class="status" id="profileStatus" role="status" aria-live="polite"></p>
+    </section>
+  </main>
   <main id="events" class="hidden">
     <section style="border-top:0;margin-top:20px;padding-top:0">
-      <h2>Ereignisse</h2>
       <p class="hint">Hier kannst du positive und negative Ereignisse sowie wichtige Lebensphasen festhalten – zum Beispiel belastende Erfahrungen, schöne Erlebnisse, Erfolge, eine Kur oder andere prägende Erfahrungen.</p>
       <div id="eventList"></div>
     </section>
     <section>
       <h2 id="eventHeading">Ereignis hinzufügen</h2>
       <div class="field"><label for="eventTitle">Bezeichnung</label><input id="eventTitle" type="text" placeholder="Worum ging es?"></div>
-      <div class="field"><label for="eventDate">Datum (optional)</label><input id="eventDate" type="date"></div>
+      <div class="field"><label for="eventDate">Datum</label><input id="eventDate" type="date" required></div>
       <div class="field">
         <label for="eventType">Art des Ereignisses</label>
         <select id="eventType"><option value="negative">Negatives Ereignis</option><option value="positive">Positives Ereignis</option></select>
@@ -360,9 +379,8 @@ html.welcome-seen #welcomeScreen{display:none!important;}
   </main>
   <main id="data" class="hidden">
     <section style="border-top:0;margin-top:20px;padding-top:0">
-      <h2>Daten &amp; Sicherung</h2>
       <p class="hint">Exportiere regelmäßig eine Sicherung oder importiere einen vorhandenen Datenstand. Zusätzlich erstellt die App nach erfolgreich gespeicherten Änderungen automatisch eine lokale interne Sicherung. Diese ersetzt keinen Export: Werden alle Website-Daten im Browser gelöscht oder geht das Gerät verloren, ist auch die interne Sicherung weg.</p>
-      <div class="backup"><button class="primary" id="export">Gesundheits-Log exportieren</button><button class="primary secondary" id="importButton">Gesundheits-Log importieren</button><input class="hidden" type="file" id="importFile" accept="application/json"></div>
+      <div class="backup"><button class="primary" id="export">Daten exportieren</button><button class="primary secondary" id="importButton">Daten importieren</button><input class="hidden" type="file" id="importFile" accept="application/json"></div>
       <p class="status" id="backupStatus" role="status" aria-live="polite"></p>
       <h3 class="settings-subheading">Datenverwaltung</h3>
       <p class="hint">Mit „Alle Daten löschen“ werden sämtliche Tagebucheinträge, Medikamente, Krankheiten und Ereignisse dauerhaft von diesem Gerät gelöscht. Exportiere vorher eine Sicherung, wenn du die Daten behalten möchtest.</p>
@@ -373,7 +391,6 @@ html.welcome-seen #welcomeScreen{display:none!important;}
 
   <main id="analysis" class="hidden">
     <section style="border-top:0;margin-top:20px;padding-top:0">
-      <h2>Analyse</h2>
       <p class="hint">Dein Verlauf der letzten 30 dokumentierten Tage.</p>
       <div id="chart" class="hint">Ab zwei Einträgen erscheint hier der Verlauf.</div><div class="chart-legend hint" aria-label="Farblegende"><div class="chart-legend-metrics"><span style="color:#2b6b8a">● Stimmung</span><span style="color:#b4711a">● Antrieb</span><span style="color:#8a4f9e">● Freude</span></div><div class="chart-legend-med"><span style="color:#c04444;font-weight:700">● Bedarfsmedikament</span><label><input id="showNeedMedication" type="checkbox" style="width:18px;height:18px;margin:0"> anzeigen</label></div></div>
     </section>
@@ -381,10 +398,6 @@ html.welcome-seen #welcomeScreen{display:none!important;}
 
   <main id="settings" class="hidden">
     <section style="border-top:0;margin-top:20px;padding-top:0">
-      <h2>Einstellungen</h2>
-      <div class="field"><label for="authorName">Dein Name</label><input id="authorName" type="text" placeholder="Dein Name" autocomplete="name" aria-label="Name für das Gesundheitslog"></div>
-    </section>
-    <section>
       <h2>Darstellung und Lesbarkeit</h2>
       <div class="field">
         <label for="fontSizeSetting">Schriftgröße</label>
@@ -423,7 +436,7 @@ renderAppVersion();
 function hideWelcomeScreen(){
   document.getElementById('welcomeScreen').classList.add('hidden');
   document.documentElement.classList.add('welcome-seen');
-  try{localStorage.setItem(WELCOME_SEEN_KEY,'1');}catch(e){}
+  writeStoredValue('appState','welcomeSeen','1').catch(error=>console.warn('Begrüßungsstatus konnte nicht gespeichert werden:',error));
 }
 
 const $=s=>document.querySelector(s);
@@ -449,45 +462,24 @@ let updateCheckRunning=false;
 let serviceWorkerRegistration=null;
 let appDatabaseInitialized=false;
 
-function storeCurrentView(tab,scrollY=window.scrollY){
+async function storeCurrentView(tab,scrollY=window.scrollY){
   const view={tab,scrollY:Number.isFinite(scrollY)?scrollY:0};
-  try{localStorage.setItem('gesundheitslog_last_view',JSON.stringify(view));}catch(error){console.warn('Letzte Ansicht konnte nicht gespeichert werden:',error);}
+  try{await writeStoredValue('appState','lastView',view);}
+  catch(error){console.warn('Ansicht konnte nicht in IndexedDB gespeichert werden:',error);}
 }
-function saveViewBeforeReload(){
+async function saveViewBeforeReload(){
   const active=menuPanel.querySelector('button[data-tab][aria-current="page"]');
   const view={tab:active?active.dataset.tab:'diary',scrollY:window.scrollY};
-  const serialized=JSON.stringify(view);
-  // Keep two independent copies: sessionStorage is preferred, while localStorage
-  // is a fallback for browsers that discard session state during navigation.
-  try{sessionStorage.setItem(RELOAD_VIEW_KEY,serialized);}
-  catch(error){console.warn('Ansicht konnte nicht in sessionStorage gespeichert werden:',error);}
-  try{localStorage.setItem(RELOAD_VIEW_FALLBACK_KEY,serialized);}
-  catch(error){console.warn('Ansicht konnte nicht als Update-Fallback gespeichert werden:',error);}
+  await writeStoredValue('appState','lastView',view);
 }
-function restoreViewAfterReload(){
+async function restoreViewAfterReload(){
   let saved=null;
-  let raw=null;
-  try{
-    raw=sessionStorage.getItem(RELOAD_VIEW_KEY);
-    if(raw)sessionStorage.removeItem(RELOAD_VIEW_KEY);
-  }catch(error){console.warn('Session-Ansicht konnte nicht gelesen werden:',error);}
-  if(!raw){
-    try{
-      // Only use the persistent fallback when an update reload was explicitly
-      // requested. This avoids restoring an old page on an ordinary app launch.
-      if(sessionStorage.getItem(UPDATE_RELOAD_VERSION_KEY)===APP_CONFIG.VERSION){
-        raw=localStorage.getItem(RELOAD_VIEW_FALLBACK_KEY);
-      }
-    }catch(error){console.warn('Persistenter Update-Fallback konnte nicht gelesen werden:',error);}
-  }
-  try{
-    if(raw)saved=JSON.parse(raw);
-  }catch(error){console.warn('Gespeicherte Ansicht konnte nicht gelesen werden:',error);return;}
-  try{localStorage.removeItem(RELOAD_VIEW_FALLBACK_KEY);}catch(error){}
+  try{saved=await readStoredValue('appState','lastView');}
+  catch(error){console.warn('Gespeicherte Ansicht konnte nicht aus IndexedDB gelesen werden:',error);}
   if(!saved||typeof saved.tab!=='string')return;
   const target=Array.from(menuPanel.querySelectorAll('button[data-tab]')).find(button=>button.dataset.tab===saved.tab);
   if(!target)return;
-  ['diary','meds','conditions','events','search','data','settings','analysis'].forEach(id=>{
+  ['diary','meds','conditions','profile','events','search','data','settings','analysis'].forEach(id=>{
     const section=document.getElementById(id);
     if(section)section.classList.toggle('hidden',id!==saved.tab);
   });
@@ -512,7 +504,7 @@ async function checkForPublishedUpdate(){
     try{attemptedVersion=sessionStorage.getItem(UPDATE_RELOAD_VERSION_KEY)||'';}catch(error){}
     if(attemptedVersion===published.version)return;
     try{sessionStorage.setItem(UPDATE_RELOAD_VERSION_KEY,published.version);}catch(error){}
-    saveViewBeforeReload();
+    await saveViewBeforeReload();
     // Navigation requests are network-first in sw.js, so a confirmed version
     // change can safely reload the page without clearing user data or caches.
     window.location.reload();
@@ -554,7 +546,7 @@ if('serviceWorker' in navigator){
     })
     .catch(error=>console.warn('Service Worker konnte nicht registriert werden:',error));
 }
-const DB_NAME='gesundheitstagebuch', DB_VERSION=3;
+const DB_NAME='gesundheitstagebuch', DB_VERSION=4;
 let db, entries={}, meds={list:[]}, conditions=[], events=[], current={}, editingMed=null, editingCondition=null, editingEvent=null, appliedEntryQuery="";
 const fields=[['mood','Stimmung','1 = sehr schlecht, 10 = sehr gut'],['drive','Antrieb','1 = gar keiner, 10 = viel'],['joy','Freude','1 = keine, 10 = viel']];
 const pad=n=>String(n).padStart(2,'0');
@@ -565,12 +557,39 @@ function updateDiaryDateLimit(){
   const now=new Date();
   const todayISO=iso(now);
   $('#date').max=todayISO;
-  $('#today').textContent=now.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('#today').textContent=now.toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'});
   return todayISO;
 }
 let activeEntryDate=updateDiaryDateLimit();
 $('#date').value=activeEntryDate;
 function setEntryDateToToday(){activeEntryDate=updateDiaryDateLimit();$('#date').value=activeEntryDate;}
+function shiftDiaryDate(days){
+  const currentDate=new Date(activeEntryDate+'T12:00:00');
+  currentDate.setDate(currentDate.getDate()+days);
+  const target=iso(currentDate);
+  if(target>localTodayISO())return;
+  changeDiaryDate(target);
+}
+async function changeDiaryDate(target){
+  if(!target||target>localTodayISO())return;
+  await flushAutoSave();
+  activeEntryDate=target;
+  $('#date').value=target;
+  fill(target);
+  $('#status').textContent='';
+  updateDiaryDateNavigation();
+}
+function updateDiaryDateNavigation(){
+  const previous=new Date(activeEntryDate+'T12:00:00');
+  previous.setDate(previous.getDate()-1);
+  $('#previousDiaryDay').disabled=iso(previous)>localTodayISO();
+  const next=new Date(activeEntryDate+'T12:00:00');
+  next.setDate(next.getDate()+1);
+  $('#nextDiaryDay').disabled=iso(next)>localTodayISO()||!Object.prototype.hasOwnProperty.call(entries,iso(next));
+}
+$('#previousDiaryDay').addEventListener('click',()=>shiftDiaryDate(-1));
+$('#nextDiaryDay').addEventListener('click',()=>shiftDiaryDate(1));
+
 
 
 // Keep the two newest verified internal snapshots with monotonically increasing revisions.
@@ -1046,8 +1065,29 @@ async function restoreInternalBackupIfNeeded(){
     'Der gespeicherte Integritätsprüfpunkt stimmt nicht mit den aktuell gelesenen Daten überein.');
 }
 
-function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('entries'))d.createObjectStore('entries',{keyPath:'date'});if(!d.objectStoreNames.contains('meds'))d.createObjectStore('meds',{keyPath:'id'});if(!d.objectStoreNames.contains('conditions'))d.createObjectStore('conditions',{keyPath:'id'});if(!d.objectStoreNames.contains('events'))d.createObjectStore('events',{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('entries'))d.createObjectStore('entries',{keyPath:'date'});if(!d.objectStoreNames.contains('meds'))d.createObjectStore('meds',{keyPath:'id'});if(!d.objectStoreNames.contains('conditions'))d.createObjectStore('conditions',{keyPath:'id'});if(!d.objectStoreNames.contains('events'))d.createObjectStore('events',{keyPath:'id'});if(!d.objectStoreNames.contains('profile'))d.createObjectStore('profile',{keyPath:'key'});if(!d.objectStoreNames.contains('appState'))d.createObjectStore('appState',{keyPath:'key'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 function tx(store,mode='readonly'){return db.transaction(store,mode).objectStore(store);}
+function readStoredValue(store,key){return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readonly');const request=transaction.objectStore(store).get(key);request.onsuccess=()=>resolve(request.result?request.result.value:null);request.onerror=()=>reject(request.error);transaction.onerror=()=>reject(transaction.error);});}
+function writeStoredValue(store,key,value){return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readwrite');transaction.objectStore(store).put({key,value});transaction.oncomplete=()=>resolve();transaction.onerror=()=>reject(transaction.error);transaction.onabort=()=>reject(transaction.error||new Error('Speichern abgebrochen'));});}
+async function migrateLegacyLocalStorage(){
+  const profileKey='gesundheitslog_my_data';
+  const legacyProfile=localStorage.getItem(profileKey);
+  if(legacyProfile!==null){
+    const current=await readStoredValue('profile','personal');
+    if(current===null){let parsed=JSON.parse(legacyProfile);if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))await writeStoredValue('profile','personal',parsed);}
+    const verified=await readStoredValue('profile','personal');
+    if(verified!==null)localStorage.removeItem(profileKey);
+  }
+  const legacyView=localStorage.getItem('gesundheitslog_last_view')||localStorage.getItem('gesundheitslog_update_reload_view');
+  if(legacyView!==null){if(await readStoredValue('appState','lastView')===null){let parsed=JSON.parse(legacyView);if(parsed&&typeof parsed==='object'&&typeof parsed.tab==='string')await writeStoredValue('appState','lastView',parsed);}if(await readStoredValue('appState','lastView')!==null){localStorage.removeItem('gesundheitslog_last_view');localStorage.removeItem('gesundheitslog_update_reload_view');}}
+  const legacyAuthor=localStorage.getItem('gesundheitstagebuch-author');
+  if(legacyAuthor!==null){if(await readStoredValue('appState','authorName')===null)await writeStoredValue('appState','authorName',legacyAuthor);if(await readStoredValue('appState','authorName')!==null)localStorage.removeItem('gesundheitstagebuch-author');}
+  const legacyFont=localStorage.getItem('gesundheitslog-font-size');
+  if(legacyFont!==null){if(await readStoredValue('appState','fontSize')===null)await writeStoredValue('appState','fontSize',legacyFont);if(await readStoredValue('appState','fontSize')!==null)localStorage.removeItem('gesundheitslog-font-size');}
+  const legacyWelcome=localStorage.getItem('gesundheitslog_welcome_seen_v2');
+  if(legacyWelcome!==null){if(await readStoredValue('appState','welcomeSeen')===null)await writeStoredValue('appState','welcomeSeen',legacyWelcome);if(await readStoredValue('appState','welcomeSeen')!==null)localStorage.removeItem('gesundheitslog_welcome_seen_v2');}
+}
+
 function getAll(store){
   return new Promise((resolve,reject)=>{
     let transaction;
@@ -1147,14 +1187,23 @@ const fontSizeSetting=$('#fontSizeSetting');
 function applyFontSize(value){const allowed=['normal','large','xlarge'];const size=allowed.includes(value)?value:'normal';document.body.dataset.fontSize=size;fontSizeSetting.value=size;try{localStorage.setItem(FONT_SIZE_KEY,size);}catch(e){}}
 applyFontSize(localStorage.getItem(FONT_SIZE_KEY)||'large');
 fontSizeSetting.addEventListener('change',()=>applyFontSize(fontSizeSetting.value));
-const authorName=$('#authorName');
-authorName.value=localStorage.getItem('gesundheitstagebuch-author')||'';
-const persistAuthorName=()=>localStorage.setItem('gesundheitstagebuch-author',authorName.value);authorName.addEventListener('input',persistAuthorName);authorName.addEventListener('change',persistAuthorName);authorName.addEventListener('blur',persistAuthorName);
+const profileFields=['profileName','profileAddress','profilePhone','profileEmail','profileBirthDate','profileEmergencyName','profileEmergencyPhone','profileInsurance','profileInsuranceNumber','profileDoctors'];
+async function readProfile(){const data=await readStoredValue('profile','personal');return data&&typeof data==='object'&&!Array.isArray(data)?data:{};}
+async function saveProfileData(data){await writeStoredValue('profile','personal',data);}
+async function loadProfile(){const data=await readProfile();profileFields.forEach(id=>{const field=document.getElementById(id);if(field)field.value=typeof data[id]==='string'?data[id]:'';});updateEmergencyCallLink();}
+function collectProfile(){const data={};profileFields.forEach(id=>{data[id]=document.getElementById(id).value.trim();});return data;}
+function updateEmergencyCallLink(){const phone=document.getElementById('profileEmergencyPhone').value.trim();const link=document.getElementById('profileEmergencyCall');link.textContent='Notfallkontakt anrufen';if(phone){link.href='tel:'+phone.replace(/[^+\d]/g,'');link.classList.remove('hidden','disabled');link.setAttribute('aria-disabled','false');}else{link.removeAttribute('href');link.classList.remove('hidden');link.classList.add('disabled');link.setAttribute('aria-disabled','true');}}
+profileFields.forEach(id=>{const field=document.getElementById(id);const autoSave=async()=>{try{await saveProfileData(collectProfile());if(id==='profileEmergencyPhone')updateEmergencyCallLink();document.getElementById('profileStatus').textContent='Automatisch gespeichert.';}catch(error){document.getElementById('profileStatus').textContent='Speichern fehlgeschlagen: '+error.message;}};field.addEventListener('input',autoSave);field.addEventListener('change',autoSave);});
+document.getElementById('saveProfile').addEventListener('click',async()=>{const data=collectProfile();if(!data.profileName){document.getElementById('profileName').reportValidity();document.getElementById('profileStatus').textContent='Bitte den Namen eintragen.';return;}try{await saveProfileData(data);document.getElementById('profileStatus').textContent='Meine Daten gespeichert.';}catch(error){document.getElementById('profileStatus').textContent='Speichern fehlgeschlagen: '+error.message;}});
+updateEmergencyCallLink();
+const authorName={value:localStorage.getItem('gesundheitstagebuch-author')||''};
+const persistAuthorName=()=>localStorage.setItem('gesundheitstagebuch-author',authorName.value);
 function buildRatings(){fields.forEach(([key,label,hint])=>{const wrap=document.createElement('div');wrap.className='field';wrap.innerHTML=`<span class="lb">${label}</span><p class="hint">${hint}</p><div class="rating" data-key="${key}"></div>`;for(let i=1;i<=10;i++){const b=document.createElement('button');b.type='button';b.textContent=i;b.setAttribute('aria-pressed','false');b.onclick=()=>{current[key]=current[key]===i?null:i;paintRatings();scheduleAutoSave();};wrap.querySelector('.rating').append(b);}$('#ratings').append(wrap);});}
 function paintRatings(){document.querySelectorAll('.rating').forEach(r=>r.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',current[r.dataset.key]===i+1?'true':'false')));}
 function setAsNeededMedication(v){current.asNeededMedication=v;$('#needMedication').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.value===v?'true':'false'));$('#needMedicationDetails').classList.toggle('hidden',v!=='ja');}
 $('#needMedication').querySelectorAll('button').forEach(b=>b.onclick=()=>{setAsNeededMedication(current.asNeededMedication===b.dataset.value?null:b.dataset.value);scheduleAutoSave();});
-function fill(date){const e=entries[date]||{};current={mood:e.mood??null,drive:e.drive??null,joy:e.joy??null,asNeededMedication:e.asNeededMedication??'nein'};paintRatings();['negativeFeelings','positiveFeelings'].forEach(id=>{const chosen=e[id]||[];document.querySelectorAll('#'+id+' input[type=checkbox]').forEach(c=>c.checked=chosen.includes(c.value));});$('#negativeOther').value=e.negativeOther||'';$('#positiveOther').value=e.positiveOther||'';$('#sleep').value=e.sleep||'';$('#sys').value=e.sys??'';$('#dia').value=e.dia??'';$('#pulse').value=e.pulse??'';$('#needMedicationText').value=e.asNeededMedicationDetails||'';$('#medChanges').value=e.medChanges||'';$('#notes').value=e.notes||'';setAsNeededMedication(e.asNeededMedication??'nein');}
+function fill(date){const e=entries[date]||{};current={mood:e.mood??null,drive:e.drive??null,joy:e.joy??null,asNeededMedication:e.asNeededMedication??'nein'};paintRatings();['negativeFeelings','positiveFeelings'].forEach(id=>{const chosen=e[id]||[];document.querySelectorAll('#'+id+' input[type=checkbox]').forEach(c=>c.checked=chosen.includes(c.value));});$('#negativeOther').value=e.negativeOther||'';$('#positiveOther').value=e.positiveOther||'';$('#sleep').value=e.sleep||'';$('#sys').value=e.sys??'';$('#dia').value=e.dia??'';$('#pulse').value=e.pulse??'';$('#needMedicationText').value=e.asNeededMedicationDetails||'';$('#medChanges').value=e.medChanges||'';$('#notes').value=e.notes||'';resizeDiaryNotes();setAsNeededMedication(e.asNeededMedication??'nein');}
+function resizeDiaryNotes(){const field=$('#notes');if(!field)return;field.style.height='auto';field.style.height=field.scrollHeight+'px';}
 const num=id=>$(id).value.trim()===''?null:Number($(id).value);
 let autoSaveTimer=null,autoSaveInProgress=Promise.resolve();
 function buildEntry(){const date=activeEntryDate||$('#date').value;const selectedNeed=$('#needMedication').querySelector('button[aria-pressed="true"]');return {date,...current,asNeededMedication:selectedNeed?.dataset.value??null,negativeFeelings:[...document.querySelectorAll('#negativeFeelings input:checked')].map(c=>c.value),positiveFeelings:[...document.querySelectorAll('#positiveFeelings input:checked')].map(c=>c.value),negativeOther:$('#negativeOther').value.trim(),positiveOther:$('#positiveOther').value.trim(),sleep:$('#sleep').value.trim(),sys:num('#sys'),dia:num('#dia'),pulse:num('#pulse'),asNeededMedicationDetails:$('#needMedicationText').value.trim(),medChanges:$('#medChanges').value.trim(),notes:$('#notes').value.trim(),updatedAt:Date.now()};}
@@ -1162,6 +1211,8 @@ async function saveEntryNow(){const date=activeEntryDate||$('#date').value;if(!d
 function scheduleAutoSave(){if(autoSaveTimer)clearTimeout(autoSaveTimer);$('#status').textContent='Speichert …';autoSaveTimer=setTimeout(()=>{autoSaveTimer=null;saveEntryNow().catch(err=>console.error('Automatisches Speichern fehlgeschlagen',err));},2000);}
 async function flushAutoSave(){if(autoSaveTimer){clearTimeout(autoSaveTimer);autoSaveTimer=null;await saveEntryNow();}else await autoSaveInProgress;}
 $('#date').onchange=async()=>{
+  // Close the native date picker after a date has been selected.
+  setTimeout(()=>$('#date').blur(),0);
   const requestedDate=$('#date').value;
   const todayISO=updateDiaryDateLimit();
   if(!requestedDate||requestedDate>todayISO){
@@ -1174,11 +1225,13 @@ $('#date').onchange=async()=>{
   $('#date').value=activeEntryDate;
   fill(activeEntryDate);
   $('#status').textContent='';
+  updateDiaryDateNavigation();
 };
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushAutoSave().catch(err=>console.error('Speichern beim Verlassen fehlgeschlagen',err));else updateDiaryDateLimit();});
 window.addEventListener('focus',updateDiaryDateLimit);
 window.addEventListener('pagehide',()=>{flushAutoSave().catch(err=>console.error('Speichern beim Schließen fehlgeschlagen',err));});
 ['negativeOther','positiveOther','sleep','sys','dia','pulse','needMedicationText','medChanges','notes'].forEach(id=>{const el=$('#'+id);el.addEventListener('input',scheduleAutoSave);el.addEventListener('change',scheduleAutoSave);});
+$('#notes').addEventListener('input',resizeDiaryNotes);
 document.querySelectorAll('#negativeFeelings input,#positiveFeelings input').forEach(el=>el.addEventListener('change',scheduleAutoSave));
 function summary(e){const a=[];if(e.mood)a.push('Stimmung '+e.mood);if(e.drive)a.push('Antrieb '+e.drive);if(e.joy)a.push('Freude '+e.joy);const b=[];if(e.sleep)b.push('Schlaf: '+e.sleep);if(e.sys!=null&&e.dia!=null)b.push('Blutdruck '+e.sys+'/'+e.dia);if(e.pulse!=null)b.push('Puls '+e.pulse);if(e.negativeFeelings?.length)b.push('Negative Gefühle: '+e.negativeFeelings.join(', '));if(e.negativeOther)b.push('Anderes negatives Gefühl: '+e.negativeOther);if(e.positiveFeelings?.length)b.push('Positive Gefühle: '+e.positiveFeelings.join(', '));if(e.positiveOther)b.push('Anderes positives Gefühl: '+e.positiveOther);if(e.asNeededMedication==='ja')b.push('Bedarfsmedikament: ja'+(e.asNeededMedicationDetails?' ('+e.asNeededMedicationDetails+')':''));if(e.asNeededMedication==='nein')b.push('Bedarfsmedikament: nein');return [...a,...b];}
 function searchableEntryText(e,date){
@@ -1202,7 +1255,7 @@ function searchableEntryText(e,date){
   return values.join(' ').normalize('NFC').toLocaleLowerCase('de-DE');
 }
 function appendSearchHighlight(parent,text,query){if(!query){parent.textContent=text;return;}const escaped=query.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),re=new RegExp(escaped,'giu');let last=0,match;while((match=re.exec(text))!==null){if(match.index>last)parent.append(document.createTextNode(text.slice(last,match.index)));const strong=document.createElement('strong');strong.className='search-hit';strong.textContent=match[0];parent.append(strong);last=match.index+match[0].length;if(!match[0].length)re.lastIndex++;}if(last<text.length)parent.append(document.createTextNode(text.slice(last)));if(!parent.childNodes.length)parent.textContent=text;}
-function renderEntries(){const box=$('#entries'),query=appliedEntryQuery,allKeys=Object.keys(entries).sort().reverse();box.innerHTML='';if(!query){box.className='hint';box.textContent='Gib einen Suchbegriff ein und tippe auf „Suchen“.';$('#searchCount').textContent='';return;}if(!allKeys.length){box.textContent='Noch keine Einträge vorhanden.';box.className='hint';$('#searchCount').textContent='';return;}const keys=allKeys.filter(date=>searchableEntryText(entries[date],date).includes(query));$('#searchCount').textContent=`${keys.length} Such${keys.length===1?'ergebnis':'ergebnisse'} gefunden.`;if(!keys.length){box.textContent='Keine passenden Einträge gefunden.';box.className='hint';return;}box.className='';keys.forEach(date=>{const e=entries[date],div=document.createElement('div');div.className='entry';const title=document.createElement('b');title.textContent=de(date);div.append(title);[...summary(e),e.medChanges?'Medikamente: '+e.medChanges:'',e.notes?'Notiz: '+e.notes:''].filter(Boolean).forEach(t=>{const p=document.createElement('p');appendSearchHighlight(p,t,query);div.append(p);});const actions=document.createElement('div');actions.className='actions';const edit=document.createElement('button');edit.className='small';edit.textContent='Bearbeiten';edit.onclick=async()=>{if(date>localTodayISO()){return;}await flushAutoSave();activeEntryDate=date;$('#date').value=date;fill(date);window.scrollTo({top:0,behavior:'smooth'});};const del=document.createElement('button');del.className='small';del.textContent='Löschen';del.onclick=async()=>{if(confirm('Eintrag vom '+de(date)+' wirklich löschen?')){await runMainDatabaseMutation(()=>new Promise((resolve,reject)=>{const transaction=db.transaction('entries','readwrite');transaction.objectStore('entries').delete(date);transaction.oncomplete=resolve;transaction.onerror=()=>reject(transaction.error||new Error('Eintrag konnte nicht gelöscht werden.'));transaction.onabort=()=>reject(transaction.error||new Error('Löschen wurde abgebrochen.'));}));delete entries[date];scheduleInternalBackup();render();}};actions.append(edit,del);div.append(actions);box.append(div);});}
+function renderEntries(){const box=$('#entries'),query=appliedEntryQuery,allKeys=Object.keys(entries).sort().reverse();box.innerHTML='';if(!query){box.className='hint';box.textContent='Gib einen Suchbegriff ein und tippe auf „Suchen“.';$('#searchCount').textContent='';return;}if(!allKeys.length){box.textContent='Noch keine Einträge vorhanden.';box.className='hint';$('#searchCount').textContent='';return;}const keys=allKeys.filter(date=>searchableEntryText(entries[date],date).includes(query));$('#searchCount').textContent=`${keys.length} Such${keys.length===1?'ergebnis':'ergebnisse'} gefunden.`;if(!keys.length){box.textContent='Keine passenden Einträge gefunden.';box.className='hint';return;}box.className='';keys.forEach(date=>{const e=entries[date],div=document.createElement('div');div.className='entry';const title=document.createElement('b');title.textContent=de(date);div.append(title);[...summary(e),e.medChanges?'Medikamente: '+e.medChanges:'',e.notes?'Notiz: '+e.notes:''].filter(Boolean).forEach(t=>{const p=document.createElement('p');appendSearchHighlight(p,t,query);div.append(p);});box.append(div);});}
 function renderMoodDays(){
   const box=$('#moodDays');
   const section=$('#moodDaysSection');
@@ -1337,7 +1390,7 @@ async function exportBackup(){
     transaction.onabort=()=>fail(transaction.error||new Error('Lesetransaktion wurde abgebrochen.'));
   });
   const backupEntries=snapshot.entries.map(normalizeDiaryEntryForJson);
-  return {format:'gesundheitstagebuch-backup',version:3,exportedAt:new Date().toISOString(),authorName:authorName.value,entries:backupEntries,medications:snapshot.medications.map(normalizeMedication),conditions:snapshot.conditions,events:snapshot.events};
+  return {format:'gesundheitstagebuch-backup',version:3,exportedAt:new Date().toISOString(),authorName:authorName.value,profile:await readProfile(),entries:backupEntries,medications:snapshot.medications.map(normalizeMedication),conditions:snapshot.conditions,events:snapshot.events};
 }
 async function downloadBackupFile(json,filename){
   const blob=new Blob([json],{type:'application/json;charset=utf-8'});
@@ -1394,6 +1447,7 @@ async function importBackupAtomically(data,{recovery=false}={}){
     if(data[field]!==undefined&&!Array.isArray(data[field]))throw new Error('Der optionale Datenbereich „'+label+'“ ist ungültig.');
   }
   if(data.authorName!==undefined&&typeof data.authorName!=='string')throw new Error('Der Name in der Sicherungsdatei ist ungültig.');
+  if(data.profile!==undefined&&(!data.profile||typeof data.profile!=='object'||Array.isArray(data.profile)||Object.values(data.profile).some(value=>typeof value!=='string')))throw new Error('Die persönlichen Daten in der Sicherungsdatei sind ungültig.');
   if(data.entries.some(entry=>!entry||typeof entry!=='object'||Array.isArray(entry)))throw new Error('Die Sicherungsdatei enthält einen ungültigen Tagebucheintrag.');
   if((data.medications??[]).some(item=>!item||typeof item!=='object'||Array.isArray(item)))throw new Error('Die Sicherungsdatei enthält einen ungültigen Medikamenteneintrag.');
   if((data.conditions??[]).some(item=>!item||typeof item!=='object'||Array.isArray(item)))throw new Error('Die Sicherungsdatei enthält einen ungültigen Krankheitseintrag.');
@@ -1402,7 +1456,7 @@ async function importBackupAtomically(data,{recovery=false}={}){
   const importedMeds=(data.medications??[]).map(normalizeMedication);
   const importedConditions=(data.conditions??[]).map(c=>({...c,id:c.id||crypto.randomUUID()}));
   const importedEvents=(data.events??[]).map(e=>({...e,id:e.id||crypto.randomUUID()}));
-  const importedPayload={format:'gesundheitstagebuch-backup',version:3,authorName:typeof data.authorName==='string'?data.authorName:'',entries:importedEntries,medications:importedMeds,conditions:importedConditions,events:importedEvents};
+  const importedPayload={format:'gesundheitstagebuch-backup',version:3,authorName:typeof data.authorName==='string'?data.authorName:'',profile:data.profile&&typeof data.profile==='object'?data.profile:{},entries:importedEntries,medications:importedMeds,conditions:importedConditions,events:importedEvents};
   if(!validateBackupData(importedPayload))throw new Error('Die Sicherungsdatei enthält unvollständige, ungültige oder doppelte Datensätze. Der bisherige Datenbestand wurde nicht verändert.');
   const stores=['entries','meds','conditions','events'];
   await runMainDatabaseMutation(()=>new Promise((resolve,reject)=>{
@@ -1443,12 +1497,13 @@ async function importBackupAtomically(data,{recovery=false}={}){
   entries=Object.fromEntries(importedEntries.map(item=>[item.date,item]));
   meds={list:importedMeds};conditions=importedConditions;events=importedEvents;
   if(typeof data.authorName==='string'){authorName.value=data.authorName;persistAuthorName();}
+  await saveProfileData(importedPayload.profile);await loadProfile();
   renderConditions();renderEvents();setEntryDateToToday();fill($('#date').value);render();renderMeds();
   const counts=`${importedEntries.length} Tagebucheinträge, ${importedMeds.length} Medikamente, ${importedConditions.length} Krankheiten und ${importedEvents.length} Ereignisse`;
   $('#backupStatus').textContent='Import erfolgreich: '+counts+'.';
   if(!recovery&&!suppressInternalBackup)scheduleInternalBackup();
 }
-$('#importFile').onchange=async ev=>{const file=ev.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!confirm('Import ersetzt die aktuell gespeicherten Tagebucheinträge, Medikamente, Krankheiten und Ereignisse. Fortfahren?'))return;await importBackupAtomically(data);}catch(err){$('#backupStatus').textContent='Import nicht möglich: '+err.message;}finally{ev.target.value='';}};
+$('#importFile').onchange=async ev=>{const file=ev.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!confirm('Import ersetzt die aktuell gespeicherten Tagebucheinträge, Medikamente, Krankheiten, Ereignisse und persönlichen Daten. Fortfahren?'))return;await importBackupAtomically(data);}catch(err){$('#backupStatus').textContent='Import nicht möglich: '+err.message;}finally{ev.target.value='';}};
 
 function renderConditions(){
   const box=$('#conditionList');box.innerHTML='';
@@ -1526,11 +1581,13 @@ $('#eventBurden').addEventListener('input',()=>{$('#eventBurdenValue').textConte
 $('#saveEvent').onclick=async()=>{
   const title=$('#eventTitle').value.trim();
   const textValue=$('#eventText').value.trim();
+  const eventDate=$('#eventDate').value;
+  if(!eventDate){$('#eventDate').reportValidity();$('#eventStatus').textContent='Bitte ein Datum auswählen.';return;}
   if(!title&&!textValue){$('#eventStatus').textContent='Bitte eine Bezeichnung oder Notiz eintragen.';return;}
-  const item={id:editingEvent===null?crypto.randomUUID():events[editingEvent].id,title,date:$('#eventDate').value,type:$('#eventType').value==='positive'?'positive':'negative',burden:Math.max(0,Math.min(100,Number($('#eventBurden').value)||0)),text:textValue};
+  const item={id:editingEvent===null?crypto.randomUUID():events[editingEvent].id,title,date:eventDate,type:$('#eventType').value==='positive'?'positive':'negative',burden:Math.max(0,Math.min(100,Number($('#eventBurden').value)||0)),text:textValue};
   if(editingEvent===null)events.push(item);else events[editingEvent]=item;
   editingEvent=null;await saveEvents();renderEvents();
-  $('#eventTitle').value='';$('#eventDate').value='';$('#eventType').value='negative';updateEventRatingLabel();$('#eventBurden').value='0';$('#eventBurdenValue').textContent='0 / 100';$('#eventText').value='';
+  $('#eventTitle').value='';$('#eventDate').value=localTodayISO();$('#eventType').value='negative';updateEventRatingLabel();$('#eventBurden').value='0';$('#eventBurdenValue').textContent='0 / 100';$('#eventText').value='';
   $('#eventHeading').textContent='Ereignis hinzufügen';$('#eventStatus').textContent='Gespeichert.';
 };
 
@@ -1547,7 +1604,7 @@ personalDataToggle.addEventListener('click',()=>{const opening=personalDataSubme
 menuPanel.querySelectorAll('button[data-tab]').forEach(b=>b.addEventListener('click',async()=>{
   try{await flushAutoSave();}catch(err){$('#status').textContent='Speichern fehlgeschlagen. Bitte Verbindung/App nicht schließen und erneut versuchen.';return;}
   const tab=b.dataset.tab;
-  ['diary','meds','conditions','events','search','data','settings','analysis'].forEach(id=>$('#'+id).classList.toggle('hidden',id!==tab));
+  ['diary','meds','conditions','profile','events','search','data','settings','analysis'].forEach(id=>$('#'+id).classList.toggle('hidden',id!==tab));
   menuPanel.querySelectorAll('button[data-tab]').forEach(x=>{
     const active=x===b;
     if(active)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');
@@ -1569,7 +1626,7 @@ document.getElementById('welcomeStart').addEventListener('click',hideWelcomeScre
 document.getElementById('welcomeBypass').addEventListener('click',hideWelcomeScreen);
 document.getElementById('showWelcome').addEventListener('click',()=>{showWelcomeScreen();window.scrollTo({top:0,behavior:'instant'});});
 // First-time visitors see the welcome screen; returning users skip it.
-async function init(){buildRatings();db=await openDB();await restoreInternalBackupIfNeeded();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];const cleaned=conditions.filter(c=>!(starterNames.includes(c.name)&&!c.since&&!c.note));if(cleaned.length!==conditions.length){conditions=cleaned;await saveConditions();}setEntryDateToToday();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();}
+async function init(){buildRatings();db=await openDB();await migrateLegacyLocalStorage();const savedFont=await readStoredValue('appState','fontSize');if(savedFont)applyFontSize(savedFont,{persist:false});const savedAuthor=await readStoredValue('appState','authorName');if(typeof savedAuthor==='string')authorName.value=savedAuthor;const welcomeSeen=await readStoredValue('appState','welcomeSeen');if(welcomeSeen==='1')document.documentElement.classList.add('welcome-seen');await restoreInternalBackupIfNeeded();await loadProfile();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];const cleaned=conditions.filter(c=>!(starterNames.includes(c.name)&&!c.since&&!c.note));if(cleaned.length!==conditions.length){conditions=cleaned;await saveConditions();}setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();}
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){
     flushAutoSave().then(()=>flushInternalBackup()).catch(error=>console.warn('Sicherung beim Verlassen fehlgeschlagen:',error));
@@ -1581,7 +1638,8 @@ const startupStatus=$('#welcomeUpdateStatus');
 const startupContinue=$('#welcomeStart');
 const startupBypass=$('#welcomeBypass');
 const databaseReady=init().then(async()=>{
-  restoreViewAfterReload();
+  await restoreViewAfterReload();
+  updateDiaryDateNavigation();
   appDatabaseInitialized=true;
   startupStatus.textContent='Gesundheits-Log ist bereit.';
   startupContinue.hidden=false;
