@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2b6b8a">
   <meta name="description" content="Persönliches Tagebuch für Stimmung und Wohlbefinden.">
   <script src="./app-config.js"></script>
-  <script>try{const returnToApp=new URLSearchParams(location.search).get("return")==="app";if(window.opener)sessionStorage.removeItem("gesundheitslog_welcome_seen_tab");if(sessionStorage.getItem("gesundheitslog_welcome_seen_tab")==="1"||returnToApp){document.documentElement.classList.add("welcome-seen");if(returnToApp)sessionStorage.setItem("gesundheitslog_welcome_seen_tab","1")}}catch(e){if(new URLSearchParams(location.search).get("return")==="app")document.documentElement.classList.add("welcome-seen")}</script>
+  <script>try{const returnToApp=new URLSearchParams(location.search).get("return")==="app";if(localStorage.getItem("gesundheitslog_welcome_completed_v3")==="1"||returnToApp){document.documentElement.classList.add("welcome-seen");if(returnToApp)localStorage.setItem("gesundheitslog_welcome_completed_v3","1")}}catch(e){if(new URLSearchParams(location.search).get("return")==="app")document.documentElement.classList.add("welcome-seen")}</script>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192-v223.png" type="image/png"><link rel="apple-touch-icon" href="./apple-touch-icon-v223.png">
   <title>Gesundheits-Log</title>
@@ -62,7 +62,7 @@
     button{font:inherit;cursor:pointer}.rating button,.seg button,.small{min-height:42px;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:8px;padding:4px}
     button[aria-pressed=true],.primary{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:700}
     .primary{min-height:48px;border-radius:10px;padding:0 18px;border:1px solid var(--acc)}.secondary{background:transparent;color:var(--acc);border:1px solid var(--acc)}
-    .menu-wrap{position:relative;margin:16px 0 8px;z-index:20}.menu-toggle{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 14px;border:1px solid #278fa2;border-radius:10px;background:#278fa2;color:#fff;font:inherit;font-weight:700;text-align:left}.hamburger-icon{width:20px;display:flex;flex-direction:column;gap:4px;flex:0 0 20px}.hamburger-icon i{display:block;height:2px;width:20px;background:currentColor;border-radius:2px}.menu-chevron{margin-left:auto;color:rgba(255,255,255,.9);font-size:var(--font-control)}.menu-panel{position:absolute;top:calc(100% + 6px);left:0;right:0;padding:6px;border:1px solid #278fa2;border-radius:12px;background:#278fa2;box-shadow:0 8px 24px rgba(0,0,0,.16)}.menu-panel{max-height:min(70vh,420px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.menu-panel button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:#fff;font:inherit;text-align:left}.menu-panel button[aria-current=page]{background:rgba(255,255,255,.2);font-weight:700}.menu-check{color:#fff;font-weight:800}
+    .menu-wrap{position:relative;margin:16px 0 8px;z-index:20}.menu-toggle{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 14px;border:1px solid var(--acc);border-radius:10px;background:var(--acc);color:var(--accink);font:inherit;font-weight:700;text-align:left}.hamburger-icon{width:20px;display:flex;flex-direction:column;gap:4px;flex:0 0 20px}.hamburger-icon i{display:block;height:2px;width:20px;background:currentColor;border-radius:2px}.menu-chevron{margin-left:auto;color:var(--accink);opacity:.9;font-size:var(--font-control)}.menu-panel{position:absolute;top:calc(100% + 6px);left:0;right:0;padding:6px;border:1px solid var(--acc);border-radius:12px;background:var(--acc);box-shadow:0 8px 24px rgba(0,0,0,.16)}.menu-panel{max-height:min(70vh,420px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.menu-panel button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:var(--accink);font:inherit;text-align:left}.menu-panel button[aria-current=page]{background:rgba(255,255,255,.2);font-weight:700}.menu-check{color:var(--accink);font-weight:800}
     #chart svg{display:block;width:100%;height:auto;max-width:100%}.chart-legend{display:flex;flex-direction:column;gap:7px;margin-top:10px}.chart-legend-metrics{display:flex;flex-wrap:wrap;gap:6px 16px;font-weight:700}.chart-legend-med{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:7px}.chart-legend-med label{display:flex;align-items:center;gap:6px;margin:0;font-weight:400}.chart-legend-med input{accent-color:var(--acc)}
     .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}.seg button{min-width:0}.entry{border-top:1px solid var(--line);padding:12px 0}.entry p{margin:2px 0;color:var(--mute);overflow-wrap:normal;word-break:normal;hyphens:none}.event-type-mark{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:7px;font-size:16px;font-weight:700;line-height:1;margin:4px 0 6px}.event-type-mark.event-positive{color:#347a55;background:rgba(52,122,85,.10)}.event-type-mark.event-negative{color:#a45b5b;background:rgba(164,91,91,.10)}@media(prefers-color-scheme:dark){.event-type-mark.event-positive{color:#83c99d;background:rgba(131,201,157,.12)}.event-type-mark.event-negative{color:#d99a9a;background:rgba(217,154,154,.12)}}.actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.med-state{display:inline-block;margin-left:8px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;font-size:var(--font-tiny);font-weight:700;color:var(--mute);vertical-align:middle}.med-stopped{opacity:.78}.med-stop-field{margin-top:8px}
     .small{min-height:38px;padding:0 12px}.hint{font-size:var(--font-small)}.status{min-height:20px;color:var(--mute);font-weight:400;opacity:.78}.hidden{display:none!important}.backup{display:flex;gap:8px;flex-wrap:wrap}.backup button{min-height:42px}
@@ -503,7 +503,8 @@ renderAppVersion();
 function hideWelcomeScreen(){
   document.getElementById('welcomeScreen').classList.add('hidden');
   document.documentElement.classList.add('welcome-seen');
-  try{sessionStorage.setItem('gesundheitslog_welcome_seen_tab','1');}catch(error){console.warn('Begrüßungsstatus für diesen Tab konnte nicht gespeichert werden:',error);}
+  try{localStorage.setItem('gesundheitslog_welcome_completed_v3','1');}catch(error){console.warn('Begrüßungsstatus konnte nicht gespeichert werden:',error);}
+  writeStoredValue('appState','welcomeSeen','1').catch(error=>console.warn('Begrüßungsstatus konnte nicht in der App-Datenbank gespeichert werden:',error));
   ensureAppUnlocked().catch(()=>{});
 }
 
@@ -2063,7 +2064,17 @@ const databaseReady=init().then(async()=>{
   updateDiaryDateNavigation();
   appDatabaseInitialized=true;
   startupStatus.textContent='Gesundheits-Log ist bereit.';
-  const showWelcome=!document.documentElement.classList.contains('welcome-seen');
+  const welcomeCompleted=localStorage.getItem('gesundheitslog_welcome_completed_v3')==='1'||(await readStoredValue('appState','welcomeSeen'))==='1';
+  const hasConfiguredSecurity=!!(securityConfig.enabled&&securityConfig.pinHash);
+  if(welcomeCompleted||hasConfiguredSecurity){
+    document.documentElement.classList.add('welcome-seen');
+    $('#welcomeScreen').classList.add('hidden');
+    if(hasConfiguredSecurity){try{localStorage.setItem('gesundheitslog_welcome_completed_v3','1');}catch(error){}}
+  }else{
+    document.documentElement.classList.remove('welcome-seen');
+    $('#welcomeScreen').classList.remove('hidden');
+  }
+  const showWelcome=!welcomeCompleted&&!hasConfiguredSecurity;
   const prompt=$('#welcomeSecurityPrompt');
   // Sicherheitshinweis nur beim ersten Start und nur wenn noch kein Schutz aktiv ist
   if(showWelcome&&prompt&&!(securityConfig.enabled&&securityConfig.pinHash)){
