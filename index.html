@@ -1154,11 +1154,12 @@ async function migrateLegacyLocalStorage(){
   if(legacyWelcome!==null){if(await readStoredValue('appState','welcomeSeen')===null)await writeStoredValue('appState','welcomeSeen',legacyWelcome);if(await readStoredValue('appState','welcomeSeen')!==null)localStorage.removeItem('gesundheitslog_welcome_seen_v2');}
 }
 
-const HEALTH_DATA_KEY_PROMISE=(async()=>{const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('Gesundheits-Log fixed local data key v1 - embedded'));return crypto.subtle.importKey('raw',digest,{name:'AES-GCM'},false,['encrypt','decrypt']);})();
+const LEGACY_HEALTH_DATA_KEY_PROMISE=(async()=>{const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('Gesundheits-Log fixed local data key v1 - embedded'));return crypto.subtle.importKey('raw',digest,{name:'AES-GCM'},false,['encrypt','decrypt']);})();
+let HEALTH_DATA_KEY_PROMISE=LEGACY_HEALTH_DATA_KEY_PROMISE;
 const ENCRYPTED_STORES=new Set(['entries','meds','conditions','events']);
 function recordKeyField(store){return store==='entries'?'date':store==='profile'||store==='appState'?'key':'id';}
-async function encryptRecord(store,value){const key=await HEALTH_DATA_KEY_PROMISE;const iv=crypto.getRandomValues(new Uint8Array(12));const plaintext=new TextEncoder().encode(JSON.stringify(value));const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plaintext);return {[recordKeyField(store)]:value[recordKeyField(store)],__encrypted:1,iv:bytesToBase64(iv),ciphertext:bytesToBase64(new Uint8Array(ciphertext))};}
-async function decryptRecord(store,value){if(!value||value.__encrypted!==1)return value;const key=await HEALTH_DATA_KEY_PROMISE;const plaintext=await crypto.subtle.decrypt({name:'AES-GCM',iv:base64ToBytes(value.iv)},key,base64ToBytes(value.ciphertext));return JSON.parse(new TextDecoder().decode(plaintext));}
+async function encryptRecord(store,value,keyOverride){const key=keyOverride||await HEALTH_DATA_KEY_PROMISE;const iv=crypto.getRandomValues(new Uint8Array(12));const plaintext=new TextEncoder().encode(JSON.stringify(value));const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plaintext);return {[recordKeyField(store)]:value[recordKeyField(store)],__encrypted:2,iv:bytesToBase64(iv),ciphertext:bytesToBase64(new Uint8Array(ciphertext))};}
+async function decryptRecord(store,value){if(!value||![1,2].includes(value.__encrypted))return value;const key=value.__encrypted===1?await LEGACY_HEALTH_DATA_KEY_PROMISE:await HEALTH_DATA_KEY_PROMISE;const plaintext=await crypto.subtle.decrypt({name:'AES-GCM',iv:base64ToBytes(value.iv)},key,base64ToBytes(value.ciphertext));return JSON.parse(new TextDecoder().decode(plaintext));}
 async function migrateHealthDataEncryption(){
   for(const store of ['entries','meds','conditions','events']){
     const raw=await new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readonly');const request=transaction.objectStore(store).getAll();request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error);transaction.onerror=()=>reject(transaction.error);});
@@ -1769,18 +1770,40 @@ async function hashPin(pin,saltB64){
   return {hash,salt:saltOut};
 }
 
-// Verschlüsselungsschlüssel: aus derselben vierstelligen PIN wie der App-Schutz abgeleitet.
-const DATA_ENCRYPTION_SALT=new TextEncoder().encode('Gesundheits-Log-Datenverschluesselung-v1');
-const DATA_ENCRYPTION_ITERATIONS=120000;
-async function deriveDataEncryptionKey(pin){
+// Derive the database encryption key from the PIN and its random per-installation salt.
+const DATA_ENCRYPTION_ITERATIONS=310000;
+async function deriveDataEncryptionKey(pin,saltB64){
   const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey(
-    {name:'PBKDF2',salt:DATA_ENCRYPTION_SALT,iterations:DATA_ENCRYPTION_ITERATIONS,hash:'SHA-256'},
+    {name:'PBKDF2',salt:base64ToBytes(saltB64),iterations:DATA_ENCRYPTION_ITERATIONS,hash:'SHA-256'},
     material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']
   );
 }
 async function saveDataEncryptionKey(key){
   await writeStoredValue('appState','dataEncryptionKey',key);
+  await writeStoredValue('appState','dataEncryptionKeyVersion',2);
+  HEALTH_DATA_KEY_PROMISE=Promise.resolve(key);
+}
+async function activatePinEncryption(pin,salt){
+  const key=await deriveDataEncryptionKey(pin,salt);
+  const stores=['entries','meds','conditions','events'];
+  for(const store of stores){
+    const raw=await new Promise((resolve,reject)=>{const tx=db.transaction(store,'readonly');const req=tx.objectStore(store).getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);tx.onerror=()=>reject(tx.error);});
+    const converted=[];
+    for(const record of raw){
+      if(record?.__encrypted===2)continue;
+      const plain=await decryptRecord(store,record);
+      converted.push(await encryptRecord(store,plain,key));
+    }
+    if(converted.length)await new Promise((resolve,reject)=>{const tx=db.transaction(store,'readwrite');converted.forEach(item=>tx.objectStore(store).put(item));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Datenmigration abgebrochen.'));});
+  }
+  const profile=await new Promise((resolve,reject)=>{const tx=db.transaction('profile','readonly');const req=tx.objectStore('profile').get('personal');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);tx.onerror=()=>reject(tx.error);});
+  if(profile){
+    const plain=await decryptRecord('profile',profile);
+    const converted=await encryptRecord('profile',plain,key);
+    await new Promise((resolve,reject)=>{const tx=db.transaction('profile','readwrite');tx.objectStore('profile').put(converted);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Profilmigration abgebrochen.'));});
+  }
+  await saveDataEncryptionKey(key);
 }
 async function loadDataEncryptionKey(){
   const key=await readStoredValue('appState','dataEncryptionKey');
@@ -1807,7 +1830,7 @@ async function encryptBackupFile(data,key){
     algorithm:'AES-256-GCM',
     kdf:'PBKDF2-SHA-256',
     iterations:DATA_ENCRYPTION_ITERATIONS,
-    salt:'Gesundheits-Log-Datenverschluesselung-v1',
+    salt:securityConfig.pinSalt,
     iv:bytesToBase64(iv),
     ciphertext:bytesToBase64(new Uint8Array(ciphertext))
   };
@@ -1815,11 +1838,11 @@ async function encryptBackupFile(data,key){
 async function decryptBackupFile(data,pin){
   if(!data||data.format!=='gesundheitslog-encrypted-backup'||data.version!==1||
      data.algorithm!=='AES-256-GCM'||data.kdf!=='PBKDF2-SHA-256'||
-     data.salt!=='Gesundheits-Log-Datenverschluesselung-v1'||
+     typeof data.salt!=='string'||
      typeof data.iv!=='string'||typeof data.ciphertext!=='string'){
     throw new Error('Das ist keine unterstützte verschlüsselte Sicherungsdatei.');
   }
-  const key=await deriveDataEncryptionKey(pin);
+  const key=await deriveDataEncryptionKey(pin,data.salt);
   try{
     const plaintext=await crypto.subtle.decrypt(
       {name:'AES-GCM',iv:base64ToBytes(data.iv)},key,base64ToBytes(data.ciphertext)
@@ -1980,9 +2003,12 @@ async function tryPinUnlock(pin){
     $('#lockError').textContent='PIN ist falsch.';
     return false;
   }
-  // Der gleiche PIN liefert zugleich den dauerhaft gespeicherten Daten-Schlüssel.
-  if(!(await loadDataEncryptionKey())){
-    await saveDataEncryptionKey(await deriveDataEncryptionKey(pin));
+  const storedKey=await loadDataEncryptionKey();
+  const keyVersion=await readStoredValue('appState','dataEncryptionKeyVersion');
+  if(storedKey&&keyVersion===2){
+    HEALTH_DATA_KEY_PROMISE=Promise.resolve(storedKey);
+  }else{
+    await activatePinEncryption(pin,securityConfig.pinSalt);
   }
   markUnlocked();
   hideLockScreen();
@@ -2119,7 +2145,7 @@ document.getElementById('securitySaveBtn')?.addEventListener('click',async()=>{
   const biometricPromise=useBiometric?registerBiometric():Promise.resolve(null);
   const {hash,salt}=await hashPin(pin);
   try{
-    await saveDataEncryptionKey(await deriveDataEncryptionKey(pin));
+    await activatePinEncryption(pin,salt);
   }catch(error){
     status.textContent='Verschlüsselungsschlüssel konnte nicht gespeichert werden: '+error.message;
     status.classList.add('security-error');
@@ -2151,7 +2177,7 @@ document.getElementById('securitySaveBtn')?.addEventListener('click',async()=>{
 
 
 // First-time visitors see the welcome screen; returning users skip it.
-async function init(){buildRatings();db=await openDB();await migrateLegacyLocalStorage();const savedFont=await readStoredValue('appState','fontSize');if(savedFont)applyFontSize(savedFont,{persist:false});const savedAuthor=await readStoredValue('appState','authorName');if(typeof savedAuthor==='string')authorName.value=savedAuthor;await restoreInternalBackupIfNeeded();await migrateHealthDataEncryption();await loadProfile();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];const cleaned=conditions.filter(c=>!(starterNames.includes(c.name)&&!c.since&&!c.note));if(cleaned.length!==conditions.length){conditions=cleaned;await saveConditions();}setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();await ensureAppUnlocked();}
+async function init(){buildRatings();db=await openDB();const storedDataKey=await loadDataEncryptionKey();if(storedDataKey)HEALTH_DATA_KEY_PROMISE=Promise.resolve(storedDataKey);await migrateLegacyLocalStorage();const savedFont=await readStoredValue('appState','fontSize');if(savedFont)applyFontSize(savedFont,{persist:false});const savedAuthor=await readStoredValue('appState','authorName');if(typeof savedAuthor==='string')authorName.value=savedAuthor;await restoreInternalBackupIfNeeded();await migrateHealthDataEncryption();await loadProfile();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];const cleaned=conditions.filter(c=>!(starterNames.includes(c.name)&&!c.since&&!c.note));if(cleaned.length!==conditions.length){conditions=cleaned;await saveConditions();}setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();await ensureAppUnlocked();}
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){
     flushAutoSave().then(()=>flushInternalBackup()).catch(error=>console.warn('Sicherung beim Verlassen fehlgeschlagen:',error));
