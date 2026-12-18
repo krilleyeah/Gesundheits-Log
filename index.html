@@ -207,6 +207,9 @@ html.welcome-seen #welcomeScreen{display:none!important;}
   .lock-footer{margin-top:24px;font-size:var(--font-small)}
   .security-setup{margin-top:12px}
   .security-setup input[type=password]{letter-spacing:0.3em;text-align:center}
+  .security-toggle-label{display:flex;align-items:center;gap:9px;margin:0;min-height:28px}
+  .security-toggle-label input[type=checkbox]{display:inline-block;flex:0 0 20px;width:20px;height:20px;margin:0;accent-color:var(--acc)}
+  .security-setup .field:has(.security-toggle-label){margin-bottom:18px}
   .welcome-security-prompt{margin:18px 0 8px;padding:16px 14px;border:1px solid var(--line);border-radius:16px;background:var(--field);box-shadow:0 4px 16px rgba(20,40,55,.06)}
   .welcome-security-text{margin:0 0 12px;font-weight:600;font-size:var(--font-body)}
   .welcome-security-prompt .primary{display:block;width:100%;margin-top:8px}
@@ -441,19 +444,19 @@ html.welcome-seen #welcomeScreen{display:none!important;}
       <h2>Sicherheit</h2>
       <p class="hint">Schütze die App mit Biometrie (wenn verfügbar) und einer 4-stelligen PIN. Nach dem Entsperren bleibt die App 1 Stunde freigeschaltet.</p>
       <div class="field">
-        <label><input type="checkbox" id="securityEnabled"> App-Schutz aktivieren</label>
+        <label class="security-toggle-label" for="securityEnabled"><input type="checkbox" id="securityEnabled"> <span>App-Schutz aktivieren</span></label>
       </div>
       <div id="securitySetupArea" class="security-setup hidden">
         <div class="field">
+          <label class="security-toggle-label" for="securityBiometric"><input type="checkbox" id="securityBiometric"> <span>Biometrie verwenden, wenn verfügbar</span></label>
+        </div>
+        <div class="field">
           <label for="securityPinNew">Neue PIN (4 Ziffern)</label>
-          <input id="securityPinNew" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password">
+          <input id="securityPinNew" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false">
         </div>
         <div class="field">
           <label for="securityPinConfirm">PIN bestätigen</label>
-          <input id="securityPinConfirm" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password">
-        </div>
-        <div class="field">
-          <label><input type="checkbox" id="securityBiometric"> Biometrie verwenden, wenn verfügbar</label>
+          <input id="securityPinConfirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false">
         </div>
         <button type="button" class="primary" id="securitySaveBtn">Schutz speichern</button>
         <p class="status" id="securityStatus" role="status" aria-live="polite"></p>
@@ -1958,9 +1961,23 @@ document.getElementById('securityEnabled')?.addEventListener('change',async(ev)=
   if(!ev.target.checked)$('#securityStatus').textContent='';
 });
 
+// PIN-Felder sind bewusst keine Passwort-Manager-Neuanlage: beide Eingaben
+// werden als dieselbe vierstellige numerische PIN behandelt und vor dem Speichern verglichen.
+['securityPinNew','securityPinConfirm'].forEach(id=>{
+  const field=document.getElementById(id);
+  field?.addEventListener('input',()=>{
+    field.value=field.value.replace(/[^0-9]/g,'').slice(0,4);
+    const first=$('#securityPinNew').value;
+    const second=$('#securityPinConfirm').value;
+    const status=$('#securityStatus');
+    if(second.length===4&&first!==second)status.textContent='PINs stimmen nicht überein.';
+    else if(first.length===4&&second.length===4&&first===second)status.textContent='PINs stimmen überein.';
+    else status.textContent='';
+  });
+});
 document.getElementById('securitySaveBtn')?.addEventListener('click',async()=>{
-  const pin=$('#securityPinNew').value.trim();
-  const confirm=$('#securityPinConfirm').value.trim();
+  const pin=$('#securityPinNew').value;
+  const confirm=$('#securityPinConfirm').value;
   const status=$('#securityStatus');
   if(!/^\d{4}$/.test(pin)){status.textContent='PIN muss genau 4 Ziffern haben.';return;}
   if(pin!==confirm){status.textContent='PINs stimmen nicht überein.';return;}
