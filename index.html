@@ -26,7 +26,7 @@
       --font-tiny:calc(12px * var(--font-scale));
       --font-h1:calc(29px * var(--font-scale));
       --font-h2:calc(20px * var(--font-scale));
-      margin:0 auto;max-width:640px;
+      margin:0 auto;max-width:640px;touch-action:manipulation;
       padding:calc(18px + env(safe-area-inset-top)) 16px calc(42px + env(safe-area-inset-bottom));
       background:var(--bg);color:var(--ink);
       font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -58,11 +58,11 @@
     input,textarea,select{display:block;width:100%;max-width:100%;min-width:0;font:inherit;font-size:var(--font-control);color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 12px}input:-webkit-autofill,textarea:-webkit-autofill,select:-webkit-autofill,input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-autofill:focus{-webkit-text-fill-color:var(--ink);-webkit-box-shadow:0 0 0 1000px var(--field) inset;box-shadow:0 0 0 1000px var(--field) inset;caret-color:var(--ink);transition:background-color 99999s ease-out 0s}textarea{resize:vertical}#notes{min-height:160px;resize:none;overflow-y:auto;-webkit-overflow-scrolling:touch;scroll-margin-block:35vh}
     /* Hide the increment and decrement controls in number fields. */
     input[type=number]{-moz-appearance:textfield;appearance:textfield;appearance:none}input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;appearance:none;margin:0}
-    .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}.row>*{min-width:0}.rating{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;width:100%;max-width:100%}.rating button{min-width:0;padding:4px 0;font-size:var(--font-small)}
+    .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}.rating-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}.rating-heading .lb{margin:0}.rating-heading .hint{margin:0;text-align:right;font-size:var(--font-tiny);white-space:nowrap}.row>*{min-width:0}.rating{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;width:100%;max-width:100%}.rating button{min-width:0;padding:4px 0;font-size:var(--font-small)}
     button{font:inherit;cursor:pointer}.rating button,.seg button,.small{min-height:42px;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:8px;padding:4px}
     button[aria-pressed=true],.primary{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:700}
     .primary{min-height:48px;border-radius:10px;padding:0 18px;border:1px solid var(--acc)}.secondary{background:transparent;color:var(--acc);border:1px solid var(--acc)}
-    .menu-wrap{position:relative;margin:16px 0 8px;z-index:20}.menu-toggle{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font:inherit;font-weight:700;text-align:left}.hamburger-icon{width:20px;display:flex;flex-direction:column;gap:4px;flex:0 0 20px}.hamburger-icon i{display:block;height:2px;width:20px;background:currentColor;border-radius:2px}.menu-chevron{margin-left:auto;color:var(--mute);font-size:var(--font-control)}.menu-panel{position:absolute;top:calc(100% + 6px);left:0;right:0;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--field);box-shadow:0 8px 24px rgba(0,0,0,.16)}.menu-panel{max-height:min(70vh,420px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.menu-panel button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;text-align:left}.menu-panel button[aria-current=page]{background:color-mix(in srgb,var(--acc) 13%,var(--field));font-weight:700}.menu-check{color:var(--acc);font-weight:800}
+    .menu-wrap{position:relative;margin:16px 0 8px;z-index:20}.menu-toggle{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 14px;border:1px solid #278fa2;border-radius:10px;background:#278fa2;color:#fff;font:inherit;font-weight:700;text-align:left}.hamburger-icon{width:20px;display:flex;flex-direction:column;gap:4px;flex:0 0 20px}.hamburger-icon i{display:block;height:2px;width:20px;background:currentColor;border-radius:2px}.menu-chevron{margin-left:auto;color:rgba(255,255,255,.9);font-size:var(--font-control)}.menu-panel{position:absolute;top:calc(100% + 6px);left:0;right:0;padding:6px;border:1px solid #278fa2;border-radius:12px;background:#278fa2;box-shadow:0 8px 24px rgba(0,0,0,.16)}.menu-panel{max-height:min(70vh,420px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.menu-panel button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:#fff;font:inherit;text-align:left}.menu-panel button[aria-current=page]{background:rgba(255,255,255,.2);font-weight:700}.menu-check{color:#fff;font-weight:800}
     #chart svg{display:block;width:100%;height:auto;max-width:100%}.chart-legend{display:flex;flex-direction:column;gap:7px;margin-top:10px}.chart-legend-metrics{display:flex;flex-wrap:wrap;gap:6px 16px;font-weight:700}.chart-legend-med{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:7px}.chart-legend-med label{display:flex;align-items:center;gap:6px;margin:0;font-weight:400}.chart-legend-med input{accent-color:var(--acc)}
     .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}.seg button{min-width:0}.entry{border-top:1px solid var(--line);padding:12px 0}.entry p{margin:2px 0;color:var(--mute);overflow-wrap:normal;word-break:normal;hyphens:none}.event-type-mark{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:7px;font-size:16px;font-weight:700;line-height:1;margin:4px 0 6px}.event-type-mark.event-positive{color:#347a55;background:rgba(52,122,85,.10)}.event-type-mark.event-negative{color:#a45b5b;background:rgba(164,91,91,.10)}@media(prefers-color-scheme:dark){.event-type-mark.event-positive{color:#83c99d;background:rgba(131,201,157,.12)}.event-type-mark.event-negative{color:#d99a9a;background:rgba(217,154,154,.12)}}.actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.med-state{display:inline-block;margin-left:8px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;font-size:var(--font-tiny);font-weight:700;color:var(--mute);vertical-align:middle}.med-stopped{opacity:.78}.med-stop-field{margin-top:8px}
     .small{min-height:38px;padding:0 12px}.hint{font-size:var(--font-small)}.status{min-height:20px;color:var(--mute);font-weight:400;opacity:.78}.hidden{display:none!important}.backup{display:flex;gap:8px;flex-wrap:wrap}.backup button{min-height:42px}
@@ -125,13 +125,9 @@
     display:flex;flex-direction:column;align-items:center;flex:0 0 auto;
     transform:none;
   }
-  .welcome-logo{
-    display:block;width:min(42vw,min(22vh,190px));height:auto;max-width:190px;
-    aspect-ratio:1;object-fit:contain;margin:0 auto 18px;flex:0 1 auto;
-  }
-  .welcome-content h1{
-    width:100%;font-size:calc(clamp(32px,8.5vw,42px) * var(--font-scale));
-    line-height:1.12;text-align:center;margin:0 0 14px;letter-spacing:-.7px;
+  .welcome-brand-logo{
+    display:block;width:min(88vw,430px);height:auto;max-width:100%;max-height:112px;
+    object-fit:contain;margin:0 auto 18px;flex:0 1 auto;
   }
   .welcome-subtitle{
     width:100%;font-size:calc(18px * var(--font-scale));line-height:1.35;
@@ -174,8 +170,7 @@
   }
   @media(max-height:850px){
     .welcome-screen{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:calc(30px + env(safe-area-inset-bottom))}
-    .welcome-logo{width:min(32vw,min(15vh,126px));margin-bottom:7px}
-    .welcome-content h1{font-size:calc(clamp(28px,7vw,34px) * var(--font-scale));margin-bottom:6px}
+    .welcome-brand-logo{width:min(88vw,360px);max-height:92px;margin-bottom:12px}
     .welcome-subtitle{font-size:calc(15px * var(--font-scale));margin-bottom:8px}
     .prototype-label{padding:4px 9px;margin-bottom:9px}
     .welcome-description{font-size:calc(14px * var(--font-scale));line-height:1.35;margin-bottom:10px}
@@ -193,7 +188,7 @@
 
 html:not(.welcome-seen),html:not(.welcome-seen) body{overflow:hidden!important;overscroll-behavior:none;}
 html.welcome-seen #welcomeScreen{display:none!important;}
-    .personal-data-submenu{padding-left:12px;border-left:2px solid var(--line);margin:2px 0 4px 12px}.personal-data-submenu button{min-height:44px;padding-left:14px}
+    .personal-data-submenu{padding-left:12px;border-left:2px solid rgba(255,255,255,.55);margin:2px 0 4px 12px}.personal-data-submenu button{min-height:44px;padding-left:14px}
 .emergency-phone-row{display:flex;align-items:stretch;gap:8px;width:100%;}.emergency-phone-row #profileEmergencyPhone{width:50%;flex:0 0 50%;}.emergency-call-button{display:flex;align-items:center;justify-content:center;flex:1;margin:0;padding:8px 12px;background:#c62828;color:#fff;text-decoration:none;border:0;border-radius:8px;font-size:0.95em;font-weight:600;line-height:1.2;min-height:44px;}.emergency-call-button.disabled{background:#555;color:#ddd;cursor:not-allowed;pointer-events:none;}
   .lock-screen{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;background:var(--bg, #f6f4ef);padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));}
   .lock-screen.hidden{display:none!important}
@@ -224,8 +219,7 @@ html.welcome-seen #welcomeScreen{display:none!important;}
 <body>
   <section id="welcomeScreen" class="welcome-screen" aria-labelledby="welcomeTitle">
     <div class="welcome-content">
-      <img class="welcome-logo" src="./icon-512-v223.png" alt="Logo Gesundheits-Log">
-      <h1 id="welcomeTitle">Gesundheits-Log</h1>
+      <img class="welcome-brand-logo" src="./gesundheitslog-logo.png" alt="Gesundheits-Log">
       <p class="welcome-subtitle">Dein persönliches Gesundheitslogbuch</p>
       <span class="prototype-label">PROTOTYP – BITTE NICHT WEITERREICHEN</span>
       <p class="welcome-description">Dokumentiere deine Stimmung, Medikamente und gesundheitlichen Entwicklungen. Behalte deinen persönlichen Verlauf im Blick.</p>
@@ -1272,7 +1266,7 @@ document.getElementById('saveProfile').addEventListener('click',async()=>{const 
 updateEmergencyCallLink();
 const authorName={value:localStorage.getItem('gesundheitstagebuch-author')||''};
 const persistAuthorName=()=>localStorage.setItem('gesundheitstagebuch-author',authorName.value);
-function buildRatings(){fields.forEach(([key,label,hint])=>{const wrap=document.createElement('div');wrap.className='field';wrap.innerHTML=`<span class="lb">${label}</span><p class="hint">${hint}</p><div class="rating" data-key="${key}"></div>`;for(let i=1;i<=10;i++){const b=document.createElement('button');b.type='button';b.textContent=i;b.setAttribute('aria-pressed','false');b.onclick=()=>{current[key]=current[key]===i?null:i;paintRatings();scheduleAutoSave();};wrap.querySelector('.rating').append(b);}$('#ratings').append(wrap);});}
+function buildRatings(){fields.forEach(([key,label,hint])=>{const wrap=document.createElement('div');wrap.className='field';wrap.innerHTML=`<div class="rating-heading"><span class="lb">${label}</span><span class="hint">${hint}</span></div><div class="rating" data-key="${key}"></div>`;for(let i=1;i<=10;i++){const b=document.createElement('button');b.type='button';b.textContent=i;b.setAttribute('aria-pressed','false');b.onclick=()=>{current[key]=current[key]===i?null:i;paintRatings();scheduleAutoSave();};wrap.querySelector('.rating').append(b);}$('#ratings').append(wrap);});}
 function paintRatings(){document.querySelectorAll('.rating').forEach(r=>r.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',current[r.dataset.key]===i+1?'true':'false')));}
 function setAsNeededMedication(v){current.asNeededMedication=v;$('#needMedication').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.value===v?'true':'false'));$('#needMedicationDetails').classList.toggle('hidden',v!=='ja');}
 $('#needMedication').querySelectorAll('button').forEach(b=>b.onclick=()=>{setAsNeededMedication(current.asNeededMedication===b.dataset.value?null:b.dataset.value);scheduleAutoSave();});
