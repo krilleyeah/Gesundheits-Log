@@ -1,1 +1,1 @@
-window.APP_CONFIG = Object.freeze({ VERSION: 'v2.15 Beta' });
+window.APP_CONFIG = Object.freeze({ VERSION: 'v2.16 Beta' });
