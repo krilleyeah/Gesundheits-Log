@@ -1495,11 +1495,15 @@ $('#export').onclick=async()=>{
   button.disabled=true;
   $('#backupStatus').textContent='Sicherung wird vorbereitet …';
   try{
+    if(!securityConfig.enabled)throw new Error('Bitte aktiviere zuerst den App-Schutz mit deinem vierstelligen PIN. Nur dann kann ein verschlüsseltes Backup erstellt werden.');
+    const encryptionKey=await loadDataEncryptionKey();
+    if(!encryptionKey)throw new Error('Der Verschlüsselungsschlüssel fehlt. Bitte entsperre die App einmal mit deinem PIN und versuche es erneut.');
     const backup=await exportBackup();
+    const encryptedBackup=await encryptBackupFile(backup,encryptionKey);
     const exportTime=new Date();
     const timestamp=iso(exportTime)+'_'+pad(exportTime.getHours())+'-'+pad(exportTime.getMinutes())+'-'+pad(exportTime.getSeconds());
-    const filename=timestamp+'-Gesundheits-Log.json';
-    const json=JSON.stringify(backup,null,2);
+    const filename=timestamp+'-Gesundheits-Log-verschluesselt.json';
+    const json=JSON.stringify(encryptedBackup,null,2);
     // Share only the JSON file on iOS; do not attach a text payload.
     await downloadBackupFile(json,filename);
     $('#backupStatus').textContent='Dein JSON-Backup wurde zum Speichern bereitgestellt.';
@@ -1573,7 +1577,25 @@ async function importBackupAtomically(data,{recovery=false}={}){
   $('#backupStatus').textContent='Import erfolgreich: '+counts+'.';
   if(!recovery&&!suppressInternalBackup)scheduleInternalBackup();
 }
-$('#importFile').onchange=async ev=>{const file=ev.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!confirm('Import ersetzt die aktuell gespeicherten Tagebucheinträge, Medikamente, Krankheiten, Ereignisse und persönlichen Daten. Fortfahren?'))return;await importBackupAtomically(data);}catch(err){$('#backupStatus').textContent='Import nicht möglich: '+err.message;}finally{ev.target.value='';}};
+$('#importFile').onchange=async ev=>{
+  const file=ev.target.files[0];if(!file)return;
+  try{
+    let data=JSON.parse(await file.text());
+    if(data?.format==='gesundheitslog-encrypted-backup'){
+      const pin=window.prompt('Bitte den vierstelligen PIN eingeben, mit dem dieses Backup verschlüsselt wurde:');
+      if(pin===null)return;
+      if(!/^\\d{4}$/.test(pin))throw new Error('Bitte genau vier Ziffern eingeben.');
+      data=await decryptBackupFile(data,pin);
+    }else if(data?.format==='gesundheitstagebuch-backup'){
+      if(!confirm('Diese Sicherungsdatei ist noch unverschlüsselt. Sie wird aus Kompatibilitätsgründen importiert. Fortfahren?'))return;
+    }else{
+      throw new Error('Unbekanntes Sicherungsformat.');
+    }
+    if(!confirm('Import ersetzt die aktuell gespeicherten Tagebucheinträge, Medikamente, Krankheiten, Ereignisse und persönlichen Daten. Fortfahren?'))return;
+    await importBackupAtomically(data);
+  }catch(err){$('#backupStatus').textContent='Import nicht möglich: '+err.message;}
+  finally{ev.target.value='';}
+};
 
 function renderConditions(){
   const box=$('#conditionList');box.innerHTML='';
@@ -1713,6 +1735,67 @@ async function hashPin(pin,saltB64){
   const hash=btoa(String.fromCharCode(...new Uint8Array(bits)));
   const saltOut=btoa(String.fromCharCode(...salt));
   return {hash,salt:saltOut};
+}
+
+// Verschlüsselungsschlüssel: aus derselben vierstelligen PIN wie der App-Schutz abgeleitet.
+const DATA_ENCRYPTION_SALT=new TextEncoder().encode('Gesundheits-Log-Datenverschluesselung-v1');
+const DATA_ENCRYPTION_ITERATIONS=120000;
+async function deriveDataEncryptionKey(pin){
+  const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey(
+    {name:'PBKDF2',salt:DATA_ENCRYPTION_SALT,iterations:DATA_ENCRYPTION_ITERATIONS,hash:'SHA-256'},
+    material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']
+  );
+}
+async function saveDataEncryptionKey(key){
+  await writeStoredValue('appState','dataEncryptionKey',key);
+}
+async function loadDataEncryptionKey(){
+  const key=await readStoredValue('appState','dataEncryptionKey');
+  return key&&key.type==='secret'&&key.algorithm?.name==='AES-GCM'?key:null;
+}
+async function removeDataEncryptionKey(){
+  await writeStoredValue('appState','dataEncryptionKey',null);
+}
+function bytesToBase64(bytes){
+  let binary='';
+  for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+  return btoa(binary);
+}
+function base64ToBytes(value){
+  return Uint8Array.from(atob(value),character=>character.charCodeAt(0));
+}
+async function encryptBackupFile(data,key){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const plaintext=new TextEncoder().encode(JSON.stringify(data));
+  const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plaintext);
+  return {
+    format:'gesundheitslog-encrypted-backup',
+    version:1,
+    algorithm:'AES-256-GCM',
+    kdf:'PBKDF2-SHA-256',
+    iterations:DATA_ENCRYPTION_ITERATIONS,
+    salt:'Gesundheits-Log-Datenverschluesselung-v1',
+    iv:bytesToBase64(iv),
+    ciphertext:bytesToBase64(new Uint8Array(ciphertext))
+  };
+}
+async function decryptBackupFile(data,pin){
+  if(!data||data.format!=='gesundheitslog-encrypted-backup'||data.version!==1||
+     data.algorithm!=='AES-256-GCM'||data.kdf!=='PBKDF2-SHA-256'||
+     data.salt!=='Gesundheits-Log-Datenverschluesselung-v1'||
+     typeof data.iv!=='string'||typeof data.ciphertext!=='string'){
+    throw new Error('Das ist keine unterstützte verschlüsselte Sicherungsdatei.');
+  }
+  const key=await deriveDataEncryptionKey(pin);
+  try{
+    const plaintext=await crypto.subtle.decrypt(
+      {name:'AES-GCM',iv:base64ToBytes(data.iv)},key,base64ToBytes(data.ciphertext)
+    );
+    return JSON.parse(new TextDecoder().decode(plaintext));
+  }catch(error){
+    throw new Error('PIN falsch oder Sicherungsdatei beschädigt.');
+  }
 }
 
 async function loadSecurityConfig(){
@@ -1865,6 +1948,10 @@ async function tryPinUnlock(pin){
     $('#lockError').textContent='PIN ist falsch.';
     return false;
   }
+  // Der gleiche PIN liefert zugleich den dauerhaft gespeicherten Daten-Schlüssel.
+  if(!(await loadDataEncryptionKey())){
+    await saveDataEncryptionKey(await deriveDataEncryptionKey(pin));
+  }
   markUnlocked();
   hideLockScreen();
   return true;
@@ -1948,6 +2035,7 @@ document.getElementById('securityEnabled')?.addEventListener('change',async(ev)=
       return;
     }
     securityConfig={enabled:false,pinHash:null,pinSalt:null,biometric:false,credentialId:null};
+    await removeDataEncryptionKey();
     await saveSecurityConfig();
     clearUnlock();
     hideLockScreen();
@@ -1998,6 +2086,13 @@ document.getElementById('securitySaveBtn')?.addEventListener('click',async()=>{
   // Begin WebAuthn synchronously in the click handler, before awaiting PIN hashing.
   const biometricPromise=useBiometric?registerBiometric():Promise.resolve(null);
   const {hash,salt}=await hashPin(pin);
+  try{
+    await saveDataEncryptionKey(await deriveDataEncryptionKey(pin));
+  }catch(error){
+    status.textContent='Verschlüsselungsschlüssel konnte nicht gespeichert werden: '+error.message;
+    status.classList.add('security-error');
+    return;
+  }
   securityConfig.enabled=true;
   securityConfig.pinHash=hash;
   securityConfig.pinSalt=salt;
