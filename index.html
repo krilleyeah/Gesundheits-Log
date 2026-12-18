@@ -624,7 +624,7 @@ function updateDiaryDateLimit(){
   const now=new Date();
   const todayISO=iso(now);
   $('#date').max=todayISO;
-  $('#today').textContent=now.toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'});
+  // Die separate Datumszeile im Kopfbereich wurde entfernt; der Datepicker bleibt aktiv.
   return todayISO;
 }
 let activeEntryDate=updateDiaryDateLimit();
