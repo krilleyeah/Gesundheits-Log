@@ -1156,9 +1156,10 @@ async function migrateLegacyLocalStorage(){
 
 const LEGACY_HEALTH_DATA_KEY_PROMISE=(async()=>{const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('Gesundheits-Log fixed local data key v1 - embedded'));return crypto.subtle.importKey('raw',digest,{name:'AES-GCM'},false,['encrypt','decrypt']);})();
 let HEALTH_DATA_KEY_PROMISE=LEGACY_HEALTH_DATA_KEY_PROMISE;
+let HEALTH_DATA_KEY_VERSION=1;
 const ENCRYPTED_STORES=new Set(['entries','meds','conditions','events']);
 function recordKeyField(store){return store==='entries'?'date':store==='profile'||store==='appState'?'key':'id';}
-async function encryptRecord(store,value,keyOverride){const key=keyOverride||await HEALTH_DATA_KEY_PROMISE;const iv=crypto.getRandomValues(new Uint8Array(12));const plaintext=new TextEncoder().encode(JSON.stringify(value));const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plaintext);return {[recordKeyField(store)]:value[recordKeyField(store)],__encrypted:2,iv:bytesToBase64(iv),ciphertext:bytesToBase64(new Uint8Array(ciphertext))};}
+async function encryptRecord(store,value,keyOverride){const key=keyOverride||await HEALTH_DATA_KEY_PROMISE;const version=keyOverride?2:HEALTH_DATA_KEY_VERSION;const iv=crypto.getRandomValues(new Uint8Array(12));const plaintext=new TextEncoder().encode(JSON.stringify(value));const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plaintext);return {[recordKeyField(store)]:value[recordKeyField(store)],__encrypted:version,iv:bytesToBase64(iv),ciphertext:bytesToBase64(new Uint8Array(ciphertext))};}
 async function decryptRecord(store,value){if(!value||![1,2].includes(value.__encrypted))return value;const key=value.__encrypted===1?await LEGACY_HEALTH_DATA_KEY_PROMISE:await HEALTH_DATA_KEY_PROMISE;const plaintext=await crypto.subtle.decrypt({name:'AES-GCM',iv:base64ToBytes(value.iv)},key,base64ToBytes(value.ciphertext));return JSON.parse(new TextDecoder().decode(plaintext));}
 async function migrateHealthDataEncryption(){
   for(const store of ['entries','meds','conditions','events']){
@@ -1783,6 +1784,7 @@ async function saveDataEncryptionKey(key){
   await writeStoredValue('appState','dataEncryptionKey',key);
   await writeStoredValue('appState','dataEncryptionKeyVersion',2);
   HEALTH_DATA_KEY_PROMISE=Promise.resolve(key);
+  HEALTH_DATA_KEY_VERSION=2;
 }
 async function activatePinEncryption(pin,salt){
   const key=await deriveDataEncryptionKey(pin,salt);
@@ -1791,7 +1793,7 @@ async function activatePinEncryption(pin,salt){
     const raw=await new Promise((resolve,reject)=>{const tx=db.transaction(store,'readonly');const req=tx.objectStore(store).getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);tx.onerror=()=>reject(tx.error);});
     const converted=[];
     for(const record of raw){
-      if(record?.__encrypted===2)continue;
+      if(HEALTH_DATA_KEY_VERSION===2&&record?.__encrypted===2)continue;
       const plain=await decryptRecord(store,record);
       converted.push(await encryptRecord(store,plain,key));
     }
@@ -2177,7 +2179,7 @@ document.getElementById('securitySaveBtn')?.addEventListener('click',async()=>{
 
 
 // First-time visitors see the welcome screen; returning users skip it.
-async function init(){buildRatings();db=await openDB();const storedDataKey=await loadDataEncryptionKey();if(storedDataKey)HEALTH_DATA_KEY_PROMISE=Promise.resolve(storedDataKey);await migrateLegacyLocalStorage();const savedFont=await readStoredValue('appState','fontSize');if(savedFont)applyFontSize(savedFont,{persist:false});const savedAuthor=await readStoredValue('appState','authorName');if(typeof savedAuthor==='string')authorName.value=savedAuthor;await restoreInternalBackupIfNeeded();await migrateHealthDataEncryption();await loadProfile();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];const cleaned=conditions.filter(c=>!(starterNames.includes(c.name)&&!c.since&&!c.note));if(cleaned.length!==conditions.length){conditions=cleaned;await saveConditions();}setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();await ensureAppUnlocked();}
+async function init(){buildRatings();db=await openDB();const storedDataKey=await loadDataEncryptionKey();const storedDataKeyVersion=await readStoredValue('appState','dataEncryptionKeyVersion');if(storedDataKey&&storedDataKeyVersion===2){HEALTH_DATA_KEY_PROMISE=Promise.resolve(storedDataKey);HEALTH_DATA_KEY_VERSION=2;}await migrateLegacyLocalStorage();const savedFont=await readStoredValue('appState','fontSize');if(savedFont)applyFontSize(savedFont,{persist:false});const savedAuthor=await readStoredValue('appState','authorName');if(typeof savedAuthor==='string')authorName.value=savedAuthor;await restoreInternalBackupIfNeeded();await migrateHealthDataEncryption();await loadProfile();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];const cleaned=conditions.filter(c=>!(starterNames.includes(c.name)&&!c.since&&!c.note));if(cleaned.length!==conditions.length){conditions=cleaned;await saveConditions();}setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();await ensureAppUnlocked();}
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){
     flushAutoSave().then(()=>flushInternalBackup()).catch(error=>console.warn('Sicherung beim Verlassen fehlgeschlagen:',error));
