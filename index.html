@@ -1849,7 +1849,7 @@ async function registerBiometric(){
         rp:{name:'Gesundheits-Log',id:location.hostname||'localhost'},
         user:{id:userId,name:'gesundheitslog-user',displayName:'Gesundheits-Log'},
         pubKeyCredParams:[{alg:-7,type:'public-key'},{alg:-257,type:'public-key'}],
-        authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},
+        authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},
         timeout:60000
       }
     });
