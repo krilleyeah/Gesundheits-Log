@@ -207,6 +207,7 @@ html.welcome-seen #welcomeScreen{display:none!important;}
   .lock-footer{margin-top:24px;font-size:var(--font-small)}
   .security-setup{margin-top:12px}
   .security-setup input[type=password]{letter-spacing:0.3em;text-align:center}
+  #securityStatus.security-error{color:#c04444;font-size:1.05rem;font-weight:700;line-height:1.4;margin-top:12px}
   .security-toggle-label{display:flex;align-items:center;gap:9px;margin:0;min-height:28px}
   .security-toggle-label input[type=checkbox]{display:inline-block;flex:0 0 20px;width:20px;height:20px;margin:0;accent-color:var(--acc)}
   .security-setup .field:has(.security-toggle-label){margin-bottom:18px}
@@ -1970,17 +1971,30 @@ document.getElementById('securityEnabled')?.addEventListener('change',async(ev)=
     const first=$('#securityPinNew').value;
     const second=$('#securityPinConfirm').value;
     const status=$('#securityStatus');
-    if(second.length===4&&first!==second)status.textContent='PINs stimmen nicht überein.';
-    else if(first.length===4&&second.length===4&&first===second)status.textContent='PINs stimmen überein.';
-    else status.textContent='';
+    status.classList.remove('security-error');
+    if(second.length===4&&first!==second){
+      status.textContent='PINs stimmen nicht überein.';
+      status.classList.add('security-error');
+    }else if(first.length===4&&second.length===4&&first===second){
+      status.textContent='PINs stimmen überein.';
+    }else status.textContent='';
   });
 });
 document.getElementById('securitySaveBtn')?.addEventListener('click',async()=>{
   const pin=$('#securityPinNew').value;
   const confirm=$('#securityPinConfirm').value;
   const status=$('#securityStatus');
-  if(!/^\d{4}$/.test(pin)){status.textContent='PIN muss genau 4 Ziffern haben.';return;}
-  if(pin!==confirm){status.textContent='PINs stimmen nicht überein.';return;}
+  status.classList.remove('security-error');
+  if(!/^\d{4}$/.test(pin)||!/^\d{4}$/.test(confirm)){
+    status.textContent='Bitte gib in beiden Feldern genau 4 Ziffern ein.';
+    status.classList.add('security-error');
+    return;
+  }
+  if(pin!==confirm){
+    status.textContent='PINs stimmen nicht überein.';
+    status.classList.add('security-error');
+    return;
+  }
   const useBiometric=!!$('#securityBiometric').checked;
   status.textContent=useBiometric?'Biometrie wird eingerichtet …':'PIN wird gespeichert …';
   // Begin WebAuthn synchronously in the click handler, before awaiting PIN hashing.
