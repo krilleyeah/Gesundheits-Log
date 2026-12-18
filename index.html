@@ -1133,8 +1133,8 @@ async function restoreInternalBackupIfNeeded(){
 
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('entries'))d.createObjectStore('entries',{keyPath:'date'});if(!d.objectStoreNames.contains('meds'))d.createObjectStore('meds',{keyPath:'id'});if(!d.objectStoreNames.contains('conditions'))d.createObjectStore('conditions',{keyPath:'id'});if(!d.objectStoreNames.contains('events'))d.createObjectStore('events',{keyPath:'id'});if(!d.objectStoreNames.contains('profile'))d.createObjectStore('profile',{keyPath:'key'});if(!d.objectStoreNames.contains('appState'))d.createObjectStore('appState',{keyPath:'key'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 function tx(store,mode='readonly'){return db.transaction(store,mode).objectStore(store);}
-function readStoredValue(store,key){return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readonly');const request=transaction.objectStore(store).get(key);request.onsuccess=()=>resolve(request.result?request.result.value:null);request.onerror=()=>reject(request.error);transaction.onerror=()=>reject(transaction.error);});}
-function writeStoredValue(store,key,value){return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readwrite');transaction.objectStore(store).put({key,value});transaction.oncomplete=()=>resolve();transaction.onerror=()=>reject(transaction.error);transaction.onabort=()=>reject(transaction.error||new Error('Speichern abgebrochen'));});}
+function readStoredValue(store,key){return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readonly');const request=transaction.objectStore(store).get(key);request.onsuccess=()=>{const record=request.result;(async()=>{try{const decoded=store==='profile'&&record?.__encrypted===1?await decryptRecord('profile',record):record;resolve(decoded?decoded.value??null:null);}catch(error){reject(error);}})();};request.onerror=()=>reject(request.error);transaction.onerror=()=>reject(transaction.error);});}
+async function writeStoredValue(store,key,value){const record={key,value};const stored=store==='profile'?await encryptRecord('profile',record):record;return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readwrite');transaction.objectStore(store).put(stored);transaction.oncomplete=()=>resolve();transaction.onerror=()=>reject(transaction.error);transaction.onabort=()=>reject(transaction.error||new Error('Speichern abgebrochen'));});}
 async function migrateLegacyLocalStorage(){
   const profileKey='gesundheitslog_my_data';
   const legacyProfile=localStorage.getItem(profileKey);
@@ -1156,9 +1156,23 @@ async function migrateLegacyLocalStorage(){
 
 const HEALTH_DATA_KEY_PROMISE=(async()=>{const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('Gesundheits-Log fixed local data key v1 - embedded'));return crypto.subtle.importKey('raw',digest,{name:'AES-GCM'},false,['encrypt','decrypt']);})();
 const ENCRYPTED_STORES=new Set(['entries','meds','conditions','events']);
-function recordKeyField(store){return store==='entries'?'date':'id';}
+function recordKeyField(store){return store==='entries'?'date':store==='profile'||store==='appState'?'key':'id';}
 async function encryptRecord(store,value){const key=await HEALTH_DATA_KEY_PROMISE;const iv=crypto.getRandomValues(new Uint8Array(12));const plaintext=new TextEncoder().encode(JSON.stringify(value));const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plaintext);return {[recordKeyField(store)]:value[recordKeyField(store)],__encrypted:1,iv:bytesToBase64(iv),ciphertext:bytesToBase64(new Uint8Array(ciphertext))};}
 async function decryptRecord(store,value){if(!value||value.__encrypted!==1)return value;const key=await HEALTH_DATA_KEY_PROMISE;const plaintext=await crypto.subtle.decrypt({name:'AES-GCM',iv:base64ToBytes(value.iv)},key,base64ToBytes(value.ciphertext));return JSON.parse(new TextDecoder().decode(plaintext));}
+async function migrateHealthDataEncryption(){
+  for(const store of ['entries','meds','conditions','events']){
+    const raw=await new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readonly');const request=transaction.objectStore(store).getAll();request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error);transaction.onerror=()=>reject(transaction.error);});
+    const legacy=raw.filter(item=>item&&item.__encrypted!==1);
+    if(!legacy.length)continue;
+    const encrypted=await Promise.all(legacy.map(item=>encryptRecord(store,item)));
+    await new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readwrite');encrypted.forEach(item=>transaction.objectStore(store).put(item));transaction.oncomplete=resolve;transaction.onerror=()=>reject(transaction.error);transaction.onabort=()=>reject(transaction.error||new Error('Verschlüsselungsmigration abgebrochen.'));});
+  }
+  const profileRecord=await new Promise((resolve,reject)=>{const transaction=db.transaction('profile','readonly');const request=transaction.objectStore('profile').get('personal');request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error);transaction.onerror=()=>reject(transaction.error);});
+  if(profileRecord&&profileRecord.__encrypted!==1){
+    const encrypted=await encryptRecord('profile',{key:'personal',value:profileRecord.value});
+    await new Promise((resolve,reject)=>{const transaction=db.transaction('profile','readwrite');transaction.objectStore('profile').put(encrypted);transaction.oncomplete=resolve;transaction.onerror=()=>reject(transaction.error);transaction.onabort=()=>reject(transaction.error||new Error('Profilverschlüsselung abgebrochen.'));});
+  }
+}
 function getAll(store){
   return new Promise((resolve,reject)=>{
     let transaction;
@@ -2137,7 +2151,7 @@ document.getElementById('securitySaveBtn')?.addEventListener('click',async()=>{
 
 
 // First-time visitors see the welcome screen; returning users skip it.
-async function init(){buildRatings();db=await openDB();await migrateLegacyLocalStorage();const savedFont=await readStoredValue('appState','fontSize');if(savedFont)applyFontSize(savedFont,{persist:false});const savedAuthor=await readStoredValue('appState','authorName');if(typeof savedAuthor==='string')authorName.value=savedAuthor;await restoreInternalBackupIfNeeded();await loadProfile();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];const cleaned=conditions.filter(c=>!(starterNames.includes(c.name)&&!c.since&&!c.note));if(cleaned.length!==conditions.length){conditions=cleaned;await saveConditions();}setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();await ensureAppUnlocked();}
+async function init(){buildRatings();db=await openDB();await migrateLegacyLocalStorage();const savedFont=await readStoredValue('appState','fontSize');if(savedFont)applyFontSize(savedFont,{persist:false});const savedAuthor=await readStoredValue('appState','authorName');if(typeof savedAuthor==='string')authorName.value=savedAuthor;await restoreInternalBackupIfNeeded();await migrateHealthDataEncryption();await loadProfile();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];const cleaned=conditions.filter(c=>!(starterNames.includes(c.name)&&!c.since&&!c.note));if(cleaned.length!==conditions.length){conditions=cleaned;await saveConditions();}setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();await ensureAppUnlocked();}
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){
     flushAutoSave().then(()=>flushInternalBackup()).catch(error=>console.warn('Sicherung beim Verlassen fehlgeschlagen:',error));
