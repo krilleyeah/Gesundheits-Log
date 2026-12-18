@@ -1154,6 +1154,11 @@ async function migrateLegacyLocalStorage(){
   if(legacyWelcome!==null){if(await readStoredValue('appState','welcomeSeen')===null)await writeStoredValue('appState','welcomeSeen',legacyWelcome);if(await readStoredValue('appState','welcomeSeen')!==null)localStorage.removeItem('gesundheitslog_welcome_seen_v2');}
 }
 
+const HEALTH_DATA_KEY_PROMISE=(async()=>{const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('Gesundheits-Log fixed local data key v1 - embedded'));return crypto.subtle.importKey('raw',digest,{name:'AES-GCM'},false,['encrypt','decrypt']);})();
+const ENCRYPTED_STORES=new Set(['entries','meds','conditions','events']);
+function recordKeyField(store){return store==='entries'?'date':'id';}
+async function encryptRecord(store,value){const key=await HEALTH_DATA_KEY_PROMISE;const iv=crypto.getRandomValues(new Uint8Array(12));const plaintext=new TextEncoder().encode(JSON.stringify(value));const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plaintext);return {[recordKeyField(store)]:value[recordKeyField(store)],__encrypted:1,iv:bytesToBase64(iv),ciphertext:bytesToBase64(new Uint8Array(ciphertext))};}
+async function decryptRecord(store,value){if(!value||value.__encrypted!==1)return value;const key=await HEALTH_DATA_KEY_PROMISE;const plaintext=await crypto.subtle.decrypt({name:'AES-GCM',iv:base64ToBytes(value.iv)},key,base64ToBytes(value.ciphertext));return JSON.parse(new TextDecoder().decode(plaintext));}
 function getAll(store){
   return new Promise((resolve,reject)=>{
     let transaction;
@@ -1185,13 +1190,13 @@ function getAll(store){
         return;
       }
       settled=true;
-      resolve(result);
+      (async()=>{try{resolve(ENCRYPTED_STORES.has(store)?await Promise.all(result.map(item=>decryptRecord(store,item))):result);}catch(error){fail(error);}})();
     };
     transaction.onerror=()=>fail(transaction.error||request.error||new Error('Lesetransaktion fehlgeschlagen.'));
     transaction.onabort=()=>fail(transaction.error||request.error||new Error('Lesetransaktion wurde abgebrochen.'));
   });
 }
-function put(store,value){return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readwrite');transaction.objectStore(store).put(value);transaction.oncomplete=resolve;transaction.onerror=()=>reject(transaction.error||new Error('Speichervorgang fehlgeschlagen.'));transaction.onabort=()=>reject(transaction.error||new Error('Speichervorgang wurde abgebrochen.'));});}
+async function put(store,value){const stored=ENCRYPTED_STORES.has(store)?await encryptRecord(store,value):value;return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readwrite');transaction.objectStore(store).put(stored);transaction.oncomplete=resolve;transaction.onerror=()=>reject(transaction.error||new Error('Speichervorgang fehlgeschlagen.'));transaction.onabort=()=>reject(transaction.error||new Error('Speichervorgang wurde abgebrochen.'));});}
 function clearStore(store){
   return new Promise((resolve,reject)=>{
     let transaction;
@@ -1405,9 +1410,10 @@ async function saveMeds(){
   meds.list=meds.list.map(normalizeMedication);
   const saved=meds.list.map(m=>({...m}));
   await runMainDatabaseMutation(()=>new Promise((resolve,reject)=>{
+    const encryptedItems=await Promise.all(saved.map(item=>encryptRecord('meds',item)));
     const transaction=db.transaction(['meds'],'readwrite');
     transaction.objectStore('meds').clear();
-    saved.forEach(item=>transaction.objectStore('meds').put(item));
+    encryptedItems.forEach(item=>transaction.objectStore('meds').put(item));
     transaction.oncomplete=resolve;
     transaction.onerror=()=>reject(transaction.error||new Error('Medikamente konnten nicht gespeichert werden.'));
     transaction.onabort=()=>reject(transaction.error||new Error('Speichern der Medikamente wurde abgebrochen.'));
@@ -1457,6 +1463,7 @@ async function exportBackup(){
     transaction.onerror=()=>fail(transaction.error);
     transaction.onabort=()=>fail(transaction.error||new Error('Lesetransaktion wurde abgebrochen.'));
   });
+  for(const name of ['entries','meds','conditions','events'])snapshot[name]=await Promise.all(snapshot[name].map(item=>decryptRecord(name,item)));
   const backupEntries=snapshot.entries.map(normalizeDiaryEntryForJson);
   return {format:'gesundheitstagebuch-backup',version:3,exportedAt:new Date().toISOString(),authorName:authorName.value,profile:await readProfile(),entries:backupEntries,medications:snapshot.medications.map(normalizeMedication),conditions:snapshot.conditions,events:snapshot.events};
 }
@@ -1541,6 +1548,7 @@ async function importBackupAtomically(data,{recovery=false}={}){
   const importedPayload={format:'gesundheitstagebuch-backup',version:3,authorName:typeof data.authorName==='string'?data.authorName:'',profile:data.profile&&typeof data.profile==='object'?data.profile:{},entries:importedEntries,medications:importedMeds,conditions:importedConditions,events:importedEvents};
   if(!validateBackupData(importedPayload))throw new Error('Die Sicherungsdatei enthält unvollständige, ungültige oder doppelte Datensätze. Der bisherige Datenbestand wurde nicht verändert.');
   const stores=['entries','meds','conditions','events'];
+  const encryptedImport={entries:await Promise.all(importedEntries.map(item=>encryptRecord('entries',item))),meds:await Promise.all(importedMeds.map(item=>encryptRecord('meds',item))),conditions:await Promise.all(importedConditions.map(item=>encryptRecord('conditions',item))),events:await Promise.all(importedEvents.map(item=>encryptRecord('events',item)))};
   await runMainDatabaseMutation(()=>new Promise((resolve,reject)=>{
     const transaction=db.transaction(stores,'readwrite');
     let operationError=null;
@@ -1549,10 +1557,10 @@ async function importBackupAtomically(data,{recovery=false}={}){
     transaction.onerror=()=>reject(operationError||transaction.error||new Error('Datenbankfehler beim Import.'));
     transaction.onabort=()=>reject(operationError||transaction.error||new Error('Import wurde abgebrochen.'));
     for(const store of stores)transaction.objectStore(store).clear();
-    importedEntries.forEach(item=>transaction.objectStore('entries').put(item));
-    importedMeds.forEach(item=>transaction.objectStore('meds').put(item));
-    importedConditions.forEach(item=>transaction.objectStore('conditions').put(item));
-    importedEvents.forEach(item=>transaction.objectStore('events').put(item));
+    encryptedImport.entries.forEach(item=>transaction.objectStore('entries').put(item));
+    encryptedImport.meds.forEach(item=>transaction.objectStore('meds').put(item));
+    encryptedImport.conditions.forEach(item=>transaction.objectStore('conditions').put(item));
+    encryptedImport.events.forEach(item=>transaction.objectStore('events').put(item));
     const expected={entries:importedEntries,meds:importedMeds,conditions:importedConditions,events:importedEvents};
     const actual={};
     let completedReads=0;
@@ -1560,7 +1568,7 @@ async function importBackupAtomically(data,{recovery=false}={}){
       const request=transaction.objectStore(storeName).getAll();
       request.onerror=()=>abortWithError(request.error);
       request.onsuccess=()=>{
-        actual[storeName]=request.result||[];
+        actual[storeName]=await Promise.all((request.result||[]).map(item=>decryptRecord(storeName,item)));
         completedReads++;
         if(completedReads===stores.length){
           const keyFor={entries:'date',meds:'id',conditions:'id',events:'id'};
@@ -1625,9 +1633,10 @@ function renderConditions(){
 async function saveConditions(){
   const saved=conditions.map(c=>({...c}));
   await runMainDatabaseMutation(()=>new Promise((resolve,reject)=>{
+    const encryptedItems=await Promise.all(saved.map(item=>encryptRecord('conditions',item)));
     const transaction=db.transaction(['conditions'],'readwrite');
     transaction.objectStore('conditions').clear();
-    saved.forEach(item=>transaction.objectStore('conditions').put(item));
+    encryptedItems.forEach(item=>transaction.objectStore('conditions').put(item));
     transaction.oncomplete=resolve;
     transaction.onerror=()=>reject(transaction.error||new Error('Krankheiten konnten nicht gespeichert werden.'));
     transaction.onabort=()=>reject(transaction.error||new Error('Speichern der Krankheiten wurde abgebrochen.'));
@@ -1666,9 +1675,10 @@ function renderEvents(){
 async function saveEvents(){
   const saved=events.map(item=>({...item}));
   await runMainDatabaseMutation(()=>new Promise((resolve,reject)=>{
+    const encryptedItems=await Promise.all(saved.map(item=>encryptRecord('events',item)));
     const transaction=db.transaction(['events'],'readwrite');
     transaction.objectStore('events').clear();
-    saved.forEach(item=>transaction.objectStore('events').put(item));
+    encryptedItems.forEach(item=>transaction.objectStore('events').put(item));
     transaction.oncomplete=resolve;
     transaction.onerror=()=>reject(transaction.error||new Error('Ereignisse konnten nicht gespeichert werden.'));
     transaction.onabort=()=>reject(transaction.error||new Error('Speichern der Ereignisse wurde abgebrochen.'));
