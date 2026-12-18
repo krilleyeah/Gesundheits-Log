@@ -195,6 +195,21 @@ html:not(.welcome-seen),html:not(.welcome-seen) body{overflow:hidden!important;o
 html.welcome-seen #welcomeScreen{display:none!important;}
     .personal-data-submenu{padding-left:12px;border-left:2px solid var(--line);margin:2px 0 4px 12px}.personal-data-submenu button{min-height:44px;padding-left:14px}
 .emergency-phone-row{display:flex;align-items:stretch;gap:8px;width:100%;}.emergency-phone-row #profileEmergencyPhone{width:50%;flex:0 0 50%;}.emergency-call-button{display:flex;align-items:center;justify-content:center;flex:1;margin:0;padding:8px 12px;background:#c62828;color:#fff;text-decoration:none;border:0;border-radius:8px;font-size:0.95em;font-weight:600;line-height:1.2;min-height:44px;}.emergency-call-button.disabled{background:#555;color:#ddd;cursor:not-allowed;pointer-events:none;}
+  .lock-screen{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;background:var(--bg, #f6f4ef);padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));}
+  .lock-screen.hidden{display:none!important}
+  .lock-content{width:100%;max-width:320px;text-align:center}
+  .lock-logo{width:72px;height:72px;margin:0 auto 16px;border-radius:16px}
+  .lock-content h1{font-size:1.4rem;margin:0 0 8px}
+  .lock-hint{color:var(--mute);margin:0 0 20px}
+  .lock-biometric{margin-bottom:16px}
+  .lock-pin-area input{text-align:center;font-size:1.5rem;letter-spacing:0.4em;margin-bottom:12px}
+  .lock-error{color:#c04444;min-height:1.2em;margin-top:10px}
+  .lock-footer{margin-top:24px;font-size:var(--font-small)}
+  .security-setup{margin-top:12px}
+  .security-setup input[type=password]{letter-spacing:0.3em;text-align:center}
+  .welcome-security-prompt{margin:18px 0 8px;padding:14px 12px;border:1px solid var(--line);border-radius:12px;background:var(--field)}
+  .welcome-security-text{margin:0 0 12px;font-weight:600;font-size:var(--font-body)}
+  .welcome-security-prompt .primary,.welcome-security-prompt .secondary{width:100%;margin-top:8px}
 </style>
 
 
@@ -213,12 +228,35 @@ html.welcome-seen #welcomeScreen{display:none!important;}
         <p><span aria-hidden="true">✓</span> Keine Registrierung erforderlich</p>
         <p><span aria-hidden="true">✓</span> Daten bleiben lokal auf deinem Gerät</p>
       </div>
+      <div id="welcomeSecurityPrompt" class="welcome-security-prompt hidden">
+        <p class="welcome-security-text">Möchtest du die App mit PIN oder Biometrie schützen?</p>
+        <button type="button" class="primary" id="welcomeSecuritySetup">Jetzt einrichten</button>
+        <button type="button" class="secondary" id="welcomeSecurityLater">Später</button>
+      </div>
       <p class="sr-only" id="welcomeUpdateStatus" role="status" aria-live="polite">App wird vorbereitet und auf Aktualisierungen geprüft …</p>
       <button class="primary welcome-start" id="welcomeStart" type="button" hidden disabled>Weiter</button>
       <button class="secondary welcome-bypass" id="welcomeBypass" type="button" hidden>Weiter</button>
     </div>
     <p class="welcome-version" id="welcomeVersion">V <span data-app-version></span></p>
   </section>
+
+  <div id="lockScreen" class="lock-screen hidden" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+    <div class="lock-content">
+      <img class="lock-logo" src="./icon-192-v223.png" alt="">
+      <h1 id="lockTitle">App geschützt</h1>
+      <p class="lock-hint" id="lockHint">Bitte entsperren</p>
+      <div id="lockBiometricArea" class="lock-biometric hidden">
+        <button type="button" class="primary" id="lockBiometricBtn">Mit Biometrie entsperren</button>
+      </div>
+      <div id="lockPinArea" class="lock-pin-area">
+        <label for="lockPinInput" class="sr-only">4-stellige PIN</label>
+        <input id="lockPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="••••">
+        <button type="button" class="primary" id="lockPinBtn">Entsperren</button>
+        <p class="lock-error status" id="lockError" role="status" aria-live="polite"></p>
+      </div>
+      <p class="lock-footer hint">Bei vergessener PIN hilft nur ein Daten-Backup.</p>
+    </div>
+  </div>
 
   <div class="app-heading"><button type="button" class="app-title-home" id="appTitleHome" aria-label="Zum Tagebuch"><img class="app-brand-logo" src="./gesundheitslog-logo.png" alt="Gesundheitslog"></button><span class="app-version" data-app-version aria-label="App-Version"></span></div>
   <p class="sub" id="today"></p>
@@ -398,6 +436,33 @@ html.welcome-seen #welcomeScreen{display:none!important;}
 
   <main id="settings" class="hidden">
     <section style="border-top:0;margin-top:20px;padding-top:0">
+      <h2>Sicherheit</h2>
+      <p class="hint">Schütze die App mit Biometrie (wenn verfügbar) und einer 4-stelligen PIN. Nach dem Entsperren bleibt die App 1 Stunde freigeschaltet.</p>
+      <div class="field">
+        <label><input type="checkbox" id="securityEnabled"> App-Schutz aktivieren</label>
+      </div>
+      <div id="securitySetupArea" class="security-setup hidden">
+        <div class="field">
+          <label for="securityPinNew">Neue PIN (4 Ziffern)</label>
+          <input id="securityPinNew" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password">
+        </div>
+        <div class="field">
+          <label for="securityPinConfirm">PIN bestätigen</label>
+          <input id="securityPinConfirm" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password">
+        </div>
+        <div class="field">
+          <label><input type="checkbox" id="securityBiometric"> Biometrie verwenden, wenn verfügbar</label>
+        </div>
+        <button type="button" class="primary" id="securitySaveBtn">Schutz speichern</button>
+        <p class="status" id="securityStatus" role="status" aria-live="polite"></p>
+      </div>
+      <div id="securityActiveInfo" class="hidden">
+        <p class="hint">App-Schutz ist aktiv. PIN und ggf. Biometrie sind eingerichtet.</p>
+        <button type="button" class="small secondary" id="securityDisableBtn">Schutz deaktivieren</button>
+        <p class="status" id="securityDisableStatus" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+    <section>
       <h2>Darstellung und Lesbarkeit</h2>
       <div class="field">
         <label for="fontSizeSetting">Schriftgröße</label>
@@ -437,6 +502,7 @@ function hideWelcomeScreen(){
   document.getElementById('welcomeScreen').classList.add('hidden');
   document.documentElement.classList.add('welcome-seen');
   writeStoredValue('appState','welcomeSeen','1').catch(error=>console.warn('Begrüßungsstatus konnte nicht gespeichert werden:',error));
+  ensureAppUnlocked().catch(()=>{});
 }
 
 const $=s=>document.querySelector(s);
@@ -1625,8 +1691,268 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeMainMenu();})
 document.getElementById('welcomeStart').addEventListener('click',hideWelcomeScreen);
 document.getElementById('welcomeBypass').addEventListener('click',hideWelcomeScreen);
 document.getElementById('showWelcome').addEventListener('click',()=>{showWelcomeScreen();window.scrollTo({top:0,behavior:'instant'});});
+// ---------- App-Schutz (Biometrie + 4-stellige PIN, 1h Sitzung) ----------
+const SECURITY_UNLOCK_MS=60*60*1000; // 1 Stunde
+const SECURITY_UNLOCK_KEY='gesundheitslog_unlock_until';
+let securityConfig={enabled:false,pinHash:null,pinSalt:null,biometric:false,credentialId:null};
+
+async function hashPin(pin,saltB64){
+  const enc=new TextEncoder();
+  let salt;
+  if(saltB64){
+    salt=Uint8Array.from(atob(saltB64),c=>c.charCodeAt(0));
+  }else{
+    salt=crypto.getRandomValues(new Uint8Array(16));
+  }
+  const keyMaterial=await crypto.subtle.importKey('raw',enc.encode(pin),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:120000,hash:'SHA-256'},keyMaterial,256);
+  const hash=btoa(String.fromCharCode(...new Uint8Array(bits)));
+  const saltOut=btoa(String.fromCharCode(...salt));
+  return {hash,salt:saltOut};
+}
+
+async function loadSecurityConfig(){
+  try{
+    const raw=await readStoredValue('appState','security');
+    if(raw&&typeof raw==='object'){
+      securityConfig={
+        enabled:!!raw.enabled,
+        pinHash:typeof raw.pinHash==='string'?raw.pinHash:null,
+        pinSalt:typeof raw.pinSalt==='string'?raw.pinSalt:null,
+        biometric:!!raw.biometric,
+        credentialId:typeof raw.credentialId==='string'?raw.credentialId:null
+      };
+    }
+  }catch(e){console.warn('Security-Config konnte nicht geladen werden',e);}
+}
+
+async function saveSecurityConfig(){
+  await writeStoredValue('appState','security',{
+    enabled:securityConfig.enabled,
+    pinHash:securityConfig.pinHash,
+    pinSalt:securityConfig.pinSalt,
+    biometric:securityConfig.biometric,
+    credentialId:securityConfig.credentialId
+  });
+}
+
+function isUnlockValid(){
+  try{
+    // Nur sessionStorage: Beim Schließen des Fensters/Tabs ist die Sitzung weg
+    // und beim erneuten Öffnen muss wieder authentifiziert werden.
+    // Innerhalb derselben Sitzung gilt weiterhin die 1-Stunden-Frist.
+    const until=Number(sessionStorage.getItem(SECURITY_UNLOCK_KEY)||0);
+    return until>Date.now();
+  }catch(e){return false;}
+}
+
+function markUnlocked(){
+  const until=String(Date.now()+SECURITY_UNLOCK_MS);
+  try{sessionStorage.setItem(SECURITY_UNLOCK_KEY,until);}catch(e){}
+  // Alten localStorage-Wert aufräumen (frühere Version)
+  try{localStorage.removeItem(SECURITY_UNLOCK_KEY);}catch(e){}
+}
+
+function clearUnlock(){
+  try{sessionStorage.removeItem(SECURITY_UNLOCK_KEY);}catch(e){}
+  try{localStorage.removeItem(SECURITY_UNLOCK_KEY);}catch(e){}
+}
+
+function showPinFallback(message){
+  const pinArea=$('#lockPinArea');
+  const bioArea=$('#lockBiometricArea');
+  if(pinArea)pinArea.classList.remove('hidden');
+  if(bioArea)bioArea.classList.add('hidden');
+  if(message)$('#lockHint').textContent=message;
+  $('#lockError').textContent='';
+  setTimeout(()=>{$('#lockPinInput')?.focus();},50);
+}
+
+function showLockScreen(){
+  const screen=$('#lockScreen');
+  if(!screen)return;
+  screen.classList.remove('hidden');
+  const bioArea=$('#lockBiometricArea');
+  const pinArea=$('#lockPinArea');
+  const canBio=!!(securityConfig.biometric&&securityConfig.credentialId&&window.PublicKeyCredential);
+  $('#lockError').textContent='';
+  $('#lockPinInput').value='';
+  if(canBio){
+    // Biometrie zuerst: PIN-Feld verstecken, Dialog sofort starten
+    if(pinArea)pinArea.classList.add('hidden');
+    if(bioArea)bioArea.classList.add('hidden'); // Button nicht nötig, startet automatisch
+    $('#lockHint').textContent='Biometrische Freigabe …';
+    setTimeout(()=>tryBiometricUnlock(),200);
+  }else{
+    // Keine Biometrie → direkt PIN
+    if(bioArea)bioArea.classList.add('hidden');
+    showPinFallback('Bitte PIN eingeben');
+  }
+}
+
+function hideLockScreen(){
+  const screen=$('#lockScreen');
+  if(screen)screen.classList.add('hidden');
+}
+
+async function tryBiometricUnlock(){
+  if(!securityConfig.biometric||!window.PublicKeyCredential||!securityConfig.credentialId){
+    showPinFallback('Bitte PIN eingeben');
+    return false;
+  }
+  try{
+    const credId=Uint8Array.from(atob(securityConfig.credentialId),c=>c.charCodeAt(0));
+    const challenge=crypto.getRandomValues(new Uint8Array(32));
+    await navigator.credentials.get({
+      publicKey:{
+        challenge,
+        timeout:60000,
+        userVerification:'required',
+        allowCredentials:[{type:'public-key',id:credId,transports:['internal']}]
+      }
+    });
+    markUnlocked();
+    hideLockScreen();
+    return true;
+  }catch(e){
+    // Abbruch, Fehler oder nicht verfügbar → PIN als Fallback
+    showPinFallback('Biometrie nicht möglich – bitte PIN eingeben');
+    return false;
+  }
+}
+
+async function tryPinUnlock(pin){
+  if(!/^\d{4}$/.test(pin)){
+    $('#lockError').textContent='Bitte 4 Ziffern eingeben.';
+    return false;
+  }
+  if(!securityConfig.pinHash||!securityConfig.pinSalt){
+    $('#lockError').textContent='Kein PIN hinterlegt.';
+    return false;
+  }
+  const {hash}=await hashPin(pin,securityConfig.pinSalt);
+  if(hash!==securityConfig.pinHash){
+    $('#lockError').textContent='PIN ist falsch.';
+    return false;
+  }
+  markUnlocked();
+  hideLockScreen();
+  return true;
+}
+
+async function registerBiometric(){
+  if(!window.PublicKeyCredential)return null;
+  try{
+    const challenge=crypto.getRandomValues(new Uint8Array(32));
+    const userId=crypto.getRandomValues(new Uint8Array(16));
+    const cred=await navigator.credentials.create({
+      publicKey:{
+        challenge,
+        rp:{name:'Gesundheits-Log',id:location.hostname||'localhost'},
+        user:{id:userId,name:'gesundheitslog-user',displayName:'Gesundheits-Log'},
+        pubKeyCredParams:[{alg:-7,type:'public-key'},{alg:-257,type:'public-key'}],
+        authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},
+        timeout:60000
+      }
+    });
+    if(!cred)return null;
+    return btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
+  }catch(e){
+    console.warn('Biometrie-Registrierung fehlgeschlagen',e);
+    return null;
+  }
+}
+
+function updateSecurityUI(){
+  const setup=$('#securitySetupArea');
+  const active=$('#securityActiveInfo');
+  const enabled=$('#securityEnabled');
+  if(!setup||!active||!enabled)return;
+  enabled.checked=securityConfig.enabled;
+  if(securityConfig.enabled&&securityConfig.pinHash){
+    setup.classList.add('hidden');
+    active.classList.remove('hidden');
+  }else{
+    setup.classList.toggle('hidden',!enabled.checked);
+    active.classList.add('hidden');
+  }
+}
+
+async function ensureAppUnlocked(){
+  await loadSecurityConfig();
+  updateSecurityUI();
+  if(!securityConfig.enabled||!securityConfig.pinHash){
+    hideLockScreen();
+    return;
+  }
+  if(isUnlockValid()){
+    hideLockScreen();
+    return;
+  }
+  showLockScreen();
+}
+
+// Event-Listener für Lock-Screen und Settings
+document.getElementById('lockPinBtn')?.addEventListener('click',async()=>{
+  await tryPinUnlock($('#lockPinInput').value.trim());
+});
+document.getElementById('lockPinInput')?.addEventListener('keydown',async(ev)=>{
+  if(ev.key==='Enter')await tryPinUnlock($('#lockPinInput').value.trim());
+});
+document.getElementById('lockBiometricBtn')?.addEventListener('click',()=>tryBiometricUnlock());
+
+document.getElementById('securityEnabled')?.addEventListener('change',(ev)=>{
+  const setup=$('#securitySetupArea');
+  if(setup)setup.classList.toggle('hidden',!ev.target.checked);
+  if(!ev.target.checked){
+    $('#securityStatus').textContent='';
+  }
+});
+
+document.getElementById('securitySaveBtn')?.addEventListener('click',async()=>{
+  const pin=$('#securityPinNew').value.trim();
+  const confirm=$('#securityPinConfirm').value.trim();
+  const status=$('#securityStatus');
+  if(!/^\d{4}$/.test(pin)){status.textContent='PIN muss genau 4 Ziffern haben.';return;}
+  if(pin!==confirm){status.textContent='PINs stimmen nicht überein.';return;}
+  const {hash,salt}=await hashPin(pin);
+  securityConfig.enabled=true;
+  securityConfig.pinHash=hash;
+  securityConfig.pinSalt=salt;
+  securityConfig.biometric=!!$('#securityBiometric').checked;
+  securityConfig.credentialId=null;
+  if(securityConfig.biometric){
+    status.textContent='Biometrie wird eingerichtet …';
+    const credId=await registerBiometric();
+    if(credId){
+      securityConfig.credentialId=credId;
+      status.textContent='Schutz mit Biometrie und PIN gespeichert.';
+    }else{
+      securityConfig.biometric=false;
+      status.textContent='Biometrie nicht verfügbar. Schutz nur mit PIN gespeichert.';
+    }
+  }else{
+    status.textContent='Schutz mit PIN gespeichert.';
+  }
+  await saveSecurityConfig();
+  markUnlocked();
+  updateSecurityUI();
+  $('#securityPinNew').value='';
+  $('#securityPinConfirm').value='';
+});
+
+document.getElementById('securityDisableBtn')?.addEventListener('click',async()=>{
+  if(!confirm('App-Schutz wirklich deaktivieren?'))return;
+  securityConfig={enabled:false,pinHash:null,pinSalt:null,biometric:false,credentialId:null};
+  await saveSecurityConfig();
+  clearUnlock();
+  updateSecurityUI();
+  $('#securityDisableStatus').textContent='Schutz deaktiviert.';
+  hideLockScreen();
+});
+
 // First-time visitors see the welcome screen; returning users skip it.
-async function init(){buildRatings();db=await openDB();await migrateLegacyLocalStorage();const savedFont=await readStoredValue('appState','fontSize');if(savedFont)applyFontSize(savedFont,{persist:false});const savedAuthor=await readStoredValue('appState','authorName');if(typeof savedAuthor==='string')authorName.value=savedAuthor;const welcomeSeen=await readStoredValue('appState','welcomeSeen');if(welcomeSeen==='1')document.documentElement.classList.add('welcome-seen');await restoreInternalBackupIfNeeded();await loadProfile();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];const cleaned=conditions.filter(c=>!(starterNames.includes(c.name)&&!c.since&&!c.note));if(cleaned.length!==conditions.length){conditions=cleaned;await saveConditions();}setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();}
+async function init(){buildRatings();db=await openDB();await migrateLegacyLocalStorage();const savedFont=await readStoredValue('appState','fontSize');if(savedFont)applyFontSize(savedFont,{persist:false});const savedAuthor=await readStoredValue('appState','authorName');if(typeof savedAuthor==='string')authorName.value=savedAuthor;const welcomeSeen=await readStoredValue('appState','welcomeSeen');if(welcomeSeen==='1')document.documentElement.classList.add('welcome-seen');await restoreInternalBackupIfNeeded();await loadProfile();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];const cleaned=conditions.filter(c=>!(starterNames.includes(c.name)&&!c.since&&!c.note));if(cleaned.length!==conditions.length){conditions=cleaned;await saveConditions();}setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();await ensureAppUnlocked();}
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){
     flushAutoSave().then(()=>flushInternalBackup()).catch(error=>console.warn('Sicherung beim Verlassen fehlgeschlagen:',error));
@@ -1637,15 +1963,47 @@ document.addEventListener('visibilitychange',()=>{
 const startupStatus=$('#welcomeUpdateStatus');
 const startupContinue=$('#welcomeStart');
 const startupBypass=$('#welcomeBypass');
+function openSecurityFromWelcome(){
+  hideWelcomeScreen();
+  const settingsBtn=document.querySelector('#menuPanel button[data-tab="settings"]');
+  if(settingsBtn)settingsBtn.click();
+  const enabled=$('#securityEnabled');
+  if(enabled&&!securityConfig.enabled){
+    enabled.checked=true;
+    const setup=$('#securitySetupArea');
+    if(setup)setup.classList.remove('hidden');
+  }
+  setTimeout(()=>{
+    const section=document.querySelector('#settings h2');
+    if(section)section.scrollIntoView({behavior:'smooth',block:'start'});
+  },150);
+}
+
+document.getElementById('welcomeSecuritySetup')?.addEventListener('click',()=>{
+  openSecurityFromWelcome();
+});
+document.getElementById('welcomeSecurityLater')?.addEventListener('click',()=>{
+  hideWelcomeScreen();
+});
+
 const databaseReady=init().then(async()=>{
   await restoreViewAfterReload();
   updateDiaryDateNavigation();
   appDatabaseInitialized=true;
   startupStatus.textContent='Gesundheits-Log ist bereit.';
-  startupContinue.hidden=false;
-  startupContinue.disabled=false;
-  startupContinue.textContent='Weiter';
-  startupBypass.hidden=true;
+  const showWelcome=!document.documentElement.classList.contains('welcome-seen');
+  const prompt=$('#welcomeSecurityPrompt');
+  // Sicherheitshinweis nur beim ersten Start und nur wenn noch kein Schutz aktiv ist
+  if(showWelcome&&prompt&&!(securityConfig.enabled&&securityConfig.pinHash)){
+    prompt.classList.remove('hidden');
+    startupContinue.hidden=true;
+    startupBypass.hidden=true;
+  }else{
+    startupContinue.hidden=false;
+    startupContinue.disabled=false;
+    startupContinue.textContent='Weiter';
+    startupBypass.hidden=true;
+  }
   if(serviceWorkerRegistration && serviceWorkerRegistration.waiting){
     serviceWorkerRegistration.waiting.postMessage({type:'SKIP_WAITING'});
   }
