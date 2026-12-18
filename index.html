@@ -109,7 +109,7 @@
      and account for iOS safe areas. Keep content centered with more room
      on regular displays, while allowing scrolling on shorter displays. */
   .welcome-screen{
-    position:fixed;inset:0;width:100%;height:100vh;height:100dvh;min-height:100svh;
+    position:fixed;inset:0;width:100%;height:auto;min-height:100vh;min-height:100dvh;
     max-width:none;box-sizing:border-box;z-index:10000;background:var(--bg);color:var(--ink);
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     padding-top:max(18px,env(safe-area-inset-top));
