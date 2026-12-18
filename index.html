@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2b6b8a">
   <meta name="description" content="Persönliches Tagebuch für Stimmung und Wohlbefinden.">
   <script src="./app-config.js"></script>
-  <script>try{const returnToApp=new URLSearchParams(location.search).get("return")==="app";if(localStorage.getItem("gesundheitslog_welcome_completed_v3")==="1"||returnToApp){document.documentElement.classList.add("welcome-seen");if(returnToApp)localStorage.setItem("gesundheitslog_welcome_completed_v3","1")}}catch(e){if(new URLSearchParams(location.search).get("return")==="app")document.documentElement.classList.add("welcome-seen")}</script>
+  <script>try{const returnToApp=new URLSearchParams(location.search).get("return")==="app";if(window.opener)sessionStorage.removeItem("gesundheitslog_welcome_seen_tab");if(sessionStorage.getItem("gesundheitslog_welcome_seen_tab")==="1"||returnToApp){document.documentElement.classList.add("welcome-seen");if(returnToApp)sessionStorage.setItem("gesundheitslog_welcome_seen_tab","1")}}catch(e){if(new URLSearchParams(location.search).get("return")==="app")document.documentElement.classList.add("welcome-seen")}</script>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192-v223.png" type="image/png"><link rel="apple-touch-icon" href="./apple-touch-icon-v223.png">
   <title>Gesundheits-Log</title>
@@ -503,8 +503,7 @@ renderAppVersion();
 function hideWelcomeScreen(){
   document.getElementById('welcomeScreen').classList.add('hidden');
   document.documentElement.classList.add('welcome-seen');
-  try{localStorage.setItem('gesundheitslog_welcome_completed_v3','1');}catch(error){console.warn('Begrüßungsstatus konnte nicht gespeichert werden:',error);}
-  writeStoredValue('appState','welcomeSeen','1').catch(error=>console.warn('Begrüßungsstatus konnte nicht in der App-Datenbank gespeichert werden:',error));
+  try{sessionStorage.setItem('gesundheitslog_welcome_seen_tab','1');}catch(error){console.warn('Begrüßungsstatus für diesen Tab konnte nicht gespeichert werden:',error);}
   ensureAppUnlocked().catch(()=>{});
 }
 
@@ -2064,17 +2063,17 @@ const databaseReady=init().then(async()=>{
   updateDiaryDateNavigation();
   appDatabaseInitialized=true;
   startupStatus.textContent='Gesundheits-Log ist bereit.';
-  const welcomeCompleted=localStorage.getItem('gesundheitslog_welcome_completed_v3')==='1'||(await readStoredValue('appState','welcomeSeen'))==='1';
+  const welcomeSeenThisTab=sessionStorage.getItem('gesundheitslog_welcome_seen_tab')==='1';
   const hasConfiguredSecurity=!!(securityConfig.enabled&&securityConfig.pinHash);
-  if(welcomeCompleted||hasConfiguredSecurity){
-    document.documentElement.classList.add('welcome-seen');
-    $('#welcomeScreen').classList.add('hidden');
-    if(hasConfiguredSecurity){try{localStorage.setItem('gesundheitslog_welcome_completed_v3','1');}catch(error){}}
-  }else{
+  const showWelcome=!welcomeSeenThisTab&&!hasConfiguredSecurity;
+  if(showWelcome){
     document.documentElement.classList.remove('welcome-seen');
     $('#welcomeScreen').classList.remove('hidden');
+  }else{
+    document.documentElement.classList.add('welcome-seen');
+    $('#welcomeScreen').classList.add('hidden');
+    if(hasConfiguredSecurity){try{sessionStorage.setItem('gesundheitslog_welcome_seen_tab','1');}catch(error){}}
   }
-  const showWelcome=!welcomeCompleted&&!hasConfiguredSecurity;
   const prompt=$('#welcomeSecurityPrompt');
   // Sicherheitshinweis nur beim ersten Start und nur wenn noch kein Schutz aktiv ist
   if(showWelcome&&prompt&&!(securityConfig.enabled&&securityConfig.pinHash)){
