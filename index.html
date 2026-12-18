@@ -53,7 +53,7 @@
     body[data-font-size="large"] .feeling-grid label,body[data-font-size="xlarge"] .feeling-grid label{min-height:40px;padding:3px 0}
     h1{font-size:var(--font-h1);line-height:1.15;margin:8px 0 5px}
 .condition-title{display:block;font-size:calc(19px * var(--font-scale));line-height:1.35;font-weight:700;overflow-wrap:normal;word-break:normal;hyphens:none;white-space:normal}.condition-name-input{min-height:3.2em;line-height:1.45;resize:vertical}
-.app-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.app-brand{display:flex;flex:1;flex-direction:column;align-items:flex-start;min-width:0}.app-title-home{display:block;width:100%;min-width:0;max-width:100%;padding:0;margin:0;border:0;background:transparent;text-align:left;cursor:pointer}.app-brand-logo{display:block;width:100%;max-width:430px;height:auto;max-height:112px;object-fit:contain;object-position:left center}.app-title-home:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:3px}.app-version{display:block;margin:4px 0 0 2px;font-size:var(--font-tiny);line-height:1;color:var(--mute);white-space:nowrap;font-weight:500;letter-spacing:.02em}.app-lock-button{display:flex;align-self:center;align-items:center;justify-content:center;flex:0 0 76px;width:76px;height:76px;margin:0;padding:4px;border:0;border-radius:18px;background:transparent;line-height:1;transform:translateY(-3px)}.app-lock-button img{display:block;width:66px;height:66px;object-fit:contain}.app-lock-button:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:12px}h2{font-size:var(--font-h2);margin:0 0 12px}.sub,.hint{color:var(--mute)}.sub{margin:0}
+.app-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.app-brand{display:flex;flex:1;flex-direction:column;align-items:flex-start;min-width:0}.app-title-home{display:block;width:100%;min-width:0;max-width:100%;padding:0;margin:0;border:0;background:transparent;text-align:left;cursor:pointer}.app-brand-logo{display:block;width:100%;max-width:430px;height:auto;max-height:112px;object-fit:contain;object-position:left center}.app-title-home:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:3px}.app-version{display:block;margin:4px 0 0 2px;font-size:var(--font-tiny);line-height:1;color:var(--mute);white-space:nowrap;font-weight:500;letter-spacing:.02em}.app-lock-button{display:flex;align-self:center;align-items:center;justify-content:center;flex:0 0 76px;width:76px;height:76px;margin:0;padding:4px;border:0;border-radius:18px;background:transparent;line-height:1;transform:translateY(-5px)}.app-lock-button img{display:block;width:66px;height:66px;object-fit:contain}.app-lock-button:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:12px}h2{font-size:var(--font-h2);margin:0 0 12px}.sub,.hint{color:var(--mute)}.sub{margin:0}
     section{border-top:1px solid var(--line);margin-top:26px;padding-top:20px}.field{margin-bottom:16px}label,.lb{display:block;font-weight:700;margin-bottom:4px}
     input,textarea,select{display:block;width:100%;max-width:100%;min-width:0;font:inherit;font-size:var(--font-control);color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 12px}input:-webkit-autofill,textarea:-webkit-autofill,select:-webkit-autofill,input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-autofill:focus{-webkit-text-fill-color:var(--ink);-webkit-box-shadow:0 0 0 1000px var(--field) inset;box-shadow:0 0 0 1000px var(--field) inset;caret-color:var(--ink);transition:background-color 99999s ease-out 0s}textarea{resize:vertical}#notes{min-height:160px;resize:none;overflow-y:auto;-webkit-overflow-scrolling:touch;scroll-margin-block:35vh}
     /* Hide the increment and decrement controls in number fields. */
@@ -96,7 +96,7 @@
   .mood-empty{color:var(--mute);font-size:var(--font-small)}
   .search-hit{font-weight:700;}
   .range-line{display:flex;align-items:center;gap:14px;min-height:44px}
-  .range-line input[type=range]{flex:1;min-width:0;width:100%;height:44px;padding:0;margin:0;accent-color:var(--acc);background:transparent;border:0;cursor:pointer;touch-action:pan-y}
+  .range-line input[type=range]{flex:1;min-width:0;width:100%;height:44px;padding:0;margin:0;accent-color:var(--acc);background:transparent;border:0;cursor:pointer;touch-action:auto}
   .range-line input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:999px;background:var(--line)}
   .range-line input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;margin-top:-8px;border:2px solid var(--acc);border-radius:50%;background:var(--field)}
   .range-line input[type=range]::-moz-range-track{height:10px;border-radius:999px;background:var(--line)}
@@ -464,8 +464,7 @@ html.welcome-seen #welcomeScreen{display:none!important;}
       </div>
       <div id="securityActiveInfo" class="hidden">
         <p class="hint">App-Schutz ist aktiv. PIN und ggf. Biometrie sind eingerichtet.</p>
-        <button type="button" class="small secondary" id="securityDisableBtn">Schutz deaktivieren</button>
-        <p class="status" id="securityDisableStatus" role="status" aria-live="polite"></p>
+        
       </div>
     </section>
     <section>
@@ -1906,6 +1905,8 @@ function updateSecurityUI(){
   const enabled=$('#securityEnabled');
   if(!setup||!active||!enabled)return;
   enabled.checked=securityConfig.enabled;
+  const toggleText=enabled.closest('label')?.querySelector('span');
+  if(toggleText)toggleText.textContent=enabled.checked?'App-Schutz deaktivieren':'App-Schutz aktivieren';
   if(securityConfig.enabled&&securityConfig.pinHash){
     setup.classList.add('hidden');
     active.classList.remove('hidden');
@@ -1944,9 +1945,12 @@ document.getElementById('lockBiometricBtn')?.addEventListener('click',()=>tryBio
 
 document.getElementById('securityEnabled')?.addEventListener('change',async(ev)=>{
   const setup=$('#securitySetupArea');
+  const toggleText=ev.target.closest('label')?.querySelector('span');
+  if(toggleText)toggleText.textContent=ev.target.checked?'App-Schutz deaktivieren':'App-Schutz aktivieren';
   if(!ev.target.checked&&securityConfig.enabled){
     if(!confirm('App-Schutz wirklich deaktivieren?')){
       ev.target.checked=true;
+      if(toggleText)toggleText.textContent='App-Schutz deaktivieren';
       return;
     }
     securityConfig={enabled:false,pinHash:null,pinSalt:null,biometric:false,credentialId:null};
@@ -2024,16 +2028,6 @@ document.getElementById('securitySaveBtn')?.addEventListener('click',async()=>{
   $('#securityPinConfirm').value='';
 });
 
-document.getElementById('securityDisableBtn')?.addEventListener('click',async()=>{
-  if(!confirm('App-Schutz wirklich deaktivieren?'))return;
-  securityConfig={enabled:false,pinHash:null,pinSalt:null,biometric:false,credentialId:null};
-  await saveSecurityConfig();
-  clearUnlock();
-  hideLockScreen();
-  $('#lockPinInput').value='';
-  updateSecurityUI();
-  $('#securityDisableStatus').textContent='Schutz deaktiviert.';
-});
 
 // First-time visitors see the welcome screen; returning users skip it.
 async function init(){buildRatings();db=await openDB();await migrateLegacyLocalStorage();const savedFont=await readStoredValue('appState','fontSize');if(savedFont)applyFontSize(savedFont,{persist:false});const savedAuthor=await readStoredValue('appState','authorName');if(typeof savedAuthor==='string')authorName.value=savedAuthor;const welcomeSeen=await readStoredValue('appState','welcomeSeen');if(welcomeSeen==='1')document.documentElement.classList.add('welcome-seen');await restoreInternalBackupIfNeeded();await loadProfile();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];const cleaned=conditions.filter(c=>!(starterNames.includes(c.name)&&!c.since&&!c.note));if(cleaned.length!==conditions.length){conditions=cleaned;await saveConditions();}setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();await ensureAppUnlocked();}
