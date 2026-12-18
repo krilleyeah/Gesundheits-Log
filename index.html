@@ -1463,31 +1463,39 @@ async function exportBackup(){
 }
 async function downloadBackupFile(json,filename){
   const blob=new Blob([json],{type:'application/json;charset=utf-8'});
-  // On iOS, share the JSON file itself so the user can choose "In Dateien sichern"
-  // and select the destination. Do not add a text payload: that can create a second item.
+  // Prefer the native iOS share sheet when it is available.
   try{
     const file=new File([blob],filename,{type:'application/json'});
     if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
       await navigator.share({files:[file]});
-      return;
+      return 'shared';
     }
   }catch(error){
     if(error&&error.name==='AbortError')throw error;
-    console.warn('Dateifreigabe nicht verfügbar; verwende normalen Download:',error);
+    console.warn('Dateifreigabe nicht verfügbar; biete den Datei-Download an:',error);
   }
-  // Fallback for browsers without file sharing (for example desktop browsers).
+  // A second, visible tap is more reliable on iOS than a scripted download
+  // after asynchronous encryption has consumed the original user activation.
   const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  a.href=url;
-  a.download=filename;
-  a.rel='noopener';
-  a.style.position='fixed';
-  a.style.left='-9999px';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  // Keep the object URL alive long enough for the browser to begin saving.
-  setTimeout(()=>URL.revokeObjectURL(url),120000);
+  const oldLink=document.getElementById('backupDownloadLink');
+  if(oldLink){
+    const oldUrl=oldLink.dataset.objectUrl;
+    oldLink.remove();
+    if(oldUrl)URL.revokeObjectURL(oldUrl);
+  }
+  const link=document.createElement('a');
+  link.id='backupDownloadLink';
+  link.className='primary';
+  link.href=url;
+  link.download=filename;
+  link.rel='noopener';
+  link.textContent='JSON-Datei jetzt speichern';
+  link.style.display='inline-flex';
+  link.style.alignItems='center';
+  link.style.textDecoration='none';
+  link.dataset.objectUrl=url;
+  document.querySelector('.backup').appendChild(link);
+  return 'link';
 }
 $('#export').onclick=async()=>{
   const button=$('#export');
@@ -1504,8 +1512,10 @@ $('#export').onclick=async()=>{
     const filename=timestamp+'-Gesundheits-Log-verschluesselt.json';
     const json=JSON.stringify(encryptedBackup,null,2);
     // Share only the JSON file on iOS; do not attach a text payload.
-    await downloadBackupFile(json,filename);
-    $('#backupStatus').textContent='Dein JSON-Backup wurde zum Speichern bereitgestellt.';
+    const delivery=await downloadBackupFile(json,filename);
+    $('#backupStatus').textContent=delivery==='shared'
+      ?'Dein JSON-Backup wurde zum Speichern bereitgestellt.'
+      :'Die JSON-Datei ist fertig. Tippe jetzt auf „JSON-Datei jetzt speichern“.';
   }catch(err){
     if(err&&err.name==='AbortError')$('#backupStatus').textContent='Speichern abgebrochen. Es wurde keine Datei gespeichert.';
     else $('#backupStatus').textContent='Export fehlgeschlagen: '+err.message+'. Bitte erneut versuchen.';
