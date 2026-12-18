@@ -1778,13 +1778,11 @@ function showLockScreen(){
   $('#lockError').textContent='';
   $('#lockPinInput').value='';
   if(canBio){
-    // Biometrie zuerst: PIN-Feld verstecken, Dialog sofort starten
+    // iOS Safari requires WebAuthn to start from a direct user gesture.
     if(pinArea)pinArea.classList.add('hidden');
-    if(bioArea)bioArea.classList.add('hidden'); // Button nicht nötig, startet automatisch
-    $('#lockHint').textContent='Biometrische Freigabe …';
-    setTimeout(()=>tryBiometricUnlock(),200);
+    if(bioArea)bioArea.classList.remove('hidden');
+    $('#lockHint').textContent='Mit Face ID / Touch ID entsperren oder PIN verwenden.';
   }else{
-    // Keine Biometrie → direkt PIN
     if(bioArea)bioArea.classList.add('hidden');
     showPinFallback('Bitte PIN eingeben');
   }
@@ -1882,7 +1880,11 @@ async function ensureAppUnlocked(){
   await loadSecurityConfig();
   updateSecurityUI();
   if(!securityConfig.enabled||!securityConfig.pinHash){
+    clearUnlock();
     hideLockScreen();
+    $('#lockPinInput').value='';
+    $('#lockPinArea').classList.remove('hidden');
+    $('#lockBiometricArea').classList.add('hidden');
     return;
   }
   if(isUnlockValid()){
@@ -1901,12 +1903,24 @@ document.getElementById('lockPinInput')?.addEventListener('keydown',async(ev)=>{
 });
 document.getElementById('lockBiometricBtn')?.addEventListener('click',()=>tryBiometricUnlock());
 
-document.getElementById('securityEnabled')?.addEventListener('change',(ev)=>{
+document.getElementById('securityEnabled')?.addEventListener('change',async(ev)=>{
   const setup=$('#securitySetupArea');
-  if(setup)setup.classList.toggle('hidden',!ev.target.checked);
-  if(!ev.target.checked){
+  if(!ev.target.checked&&securityConfig.enabled){
+    if(!confirm('App-Schutz wirklich deaktivieren?')){
+      ev.target.checked=true;
+      return;
+    }
+    securityConfig={enabled:false,pinHash:null,pinSalt:null,biometric:false,credentialId:null};
+    await saveSecurityConfig();
+    clearUnlock();
+    hideLockScreen();
+    $('#lockPinInput').value='';
     $('#securityStatus').textContent='';
+    updateSecurityUI();
+    return;
   }
+  if(setup)setup.classList.toggle('hidden',!ev.target.checked);
+  if(!ev.target.checked)$('#securityStatus').textContent='';
 });
 
 document.getElementById('securitySaveBtn')?.addEventListener('click',async()=>{
@@ -1915,21 +1929,24 @@ document.getElementById('securitySaveBtn')?.addEventListener('click',async()=>{
   const status=$('#securityStatus');
   if(!/^\d{4}$/.test(pin)){status.textContent='PIN muss genau 4 Ziffern haben.';return;}
   if(pin!==confirm){status.textContent='PINs stimmen nicht überein.';return;}
+  const useBiometric=!!$('#securityBiometric').checked;
+  status.textContent=useBiometric?'Biometrie wird eingerichtet …':'PIN wird gespeichert …';
+  // Begin WebAuthn synchronously in the click handler, before awaiting PIN hashing.
+  const biometricPromise=useBiometric?registerBiometric():Promise.resolve(null);
   const {hash,salt}=await hashPin(pin);
   securityConfig.enabled=true;
   securityConfig.pinHash=hash;
   securityConfig.pinSalt=salt;
-  securityConfig.biometric=!!$('#securityBiometric').checked;
+  securityConfig.biometric=false;
   securityConfig.credentialId=null;
-  if(securityConfig.biometric){
-    status.textContent='Biometrie wird eingerichtet …';
-    const credId=await registerBiometric();
+  if(useBiometric){
+    const credId=await biometricPromise;
     if(credId){
+      securityConfig.biometric=true;
       securityConfig.credentialId=credId;
       status.textContent='Schutz mit Biometrie und PIN gespeichert.';
     }else{
-      securityConfig.biometric=false;
-      status.textContent='Biometrie nicht verfügbar. Schutz nur mit PIN gespeichert.';
+      status.textContent='Biometrie konnte nicht eingerichtet werden. Schutz nur mit PIN gespeichert.';
     }
   }else{
     status.textContent='Schutz mit PIN gespeichert.';
@@ -1946,9 +1963,10 @@ document.getElementById('securityDisableBtn')?.addEventListener('click',async()=
   securityConfig={enabled:false,pinHash:null,pinSalt:null,biometric:false,credentialId:null};
   await saveSecurityConfig();
   clearUnlock();
+  hideLockScreen();
+  $('#lockPinInput').value='';
   updateSecurityUI();
   $('#securityDisableStatus').textContent='Schutz deaktiviert.';
-  hideLockScreen();
 });
 
 // First-time visitors see the welcome screen; returning users skip it.
