@@ -229,9 +229,8 @@ html.welcome-seen #welcomeScreen{display:none!important;}
         <p><span aria-hidden="true">✓</span> Daten bleiben lokal auf deinem Gerät</p>
       </div>
       <div id="welcomeSecurityPrompt" class="welcome-security-prompt hidden">
-        <p class="welcome-security-text">Möchtest du die App mit PIN oder Biometrie schützen?</p>
-        <button type="button" class="primary" id="welcomeSecuritySetup">Jetzt einrichten</button>
-        <button type="button" class="secondary" id="welcomeSecurityLater">Jetzt nicht einrichten</button>
+        <p class="welcome-security-text">Zum Fortfahren ist ein PIN-Schutz erforderlich. Richte jetzt deinen vierstelligen PIN ein, um den Zugang zu deiner App zu schützen.</p>
+        <button type="button" class="primary" id="welcomeSecuritySetup">PIN jetzt einrichten</button>
       </div>
       <p class="sr-only" id="welcomeUpdateStatus" role="status" aria-live="polite">App wird vorbereitet und auf Aktualisierungen geprüft …</p>
       <button class="primary welcome-start" id="welcomeStart" type="button" hidden disabled>Weiter</button>
@@ -2158,10 +2157,6 @@ function openSecurityFromWelcome(){
 document.getElementById('welcomeSecuritySetup')?.addEventListener('click',()=>{
   openSecurityFromWelcome();
 });
-document.getElementById('welcomeSecurityLater')?.addEventListener('click',()=>{
-  hideWelcomeScreen();
-});
-
 const databaseReady=init().then(async()=>{
   await restoreViewAfterReload();
   updateDiaryDateNavigation();
