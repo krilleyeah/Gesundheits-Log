@@ -1584,7 +1584,7 @@ $('#importFile').onchange=async ev=>{
     if(data?.format==='gesundheitslog-encrypted-backup'){
       const pin=window.prompt('Bitte den vierstelligen PIN eingeben, mit dem dieses Backup verschlüsselt wurde:');
       if(pin===null)return;
-      if(!/^\\d{4}$/.test(pin))throw new Error('Bitte genau vier Ziffern eingeben.');
+      if(!/^\d{4}$/.test(pin))throw new Error('Bitte genau vier Ziffern eingeben.');
       data=await decryptBackupFile(data,pin);
     }else if(data?.format==='gesundheitstagebuch-backup'){
       if(!confirm('Diese Sicherungsdatei ist noch unverschlüsselt. Sie wird aus Kompatibilitätsgründen importiert. Fortfahren?'))return;
