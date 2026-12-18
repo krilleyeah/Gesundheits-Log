@@ -1813,12 +1813,22 @@ async function lockAppNow(){
 }
 document.getElementById('lockAppNow')?.addEventListener('click',()=>lockAppNow());
 
+let biometricUnlockPending=false;
+function enforceAppLock(){
+  if(appDatabaseInitialized&&securityConfig.enabled&&securityConfig.pinHash&&!isUnlockValid())showLockScreen();
+}
+window.addEventListener('focus',enforceAppLock);
+window.addEventListener('pageshow',enforceAppLock);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')enforceAppLock();});
+
 async function tryBiometricUnlock(){
   if(!securityConfig.biometric||!window.PublicKeyCredential||!securityConfig.credentialId){
     showPinFallback('Bitte PIN eingeben');
     return false;
   }
   try{
+    biometricUnlockPending=true;
+    showLockScreen();
     const credId=Uint8Array.from(atob(securityConfig.credentialId),c=>c.charCodeAt(0));
     const challenge=crypto.getRandomValues(new Uint8Array(32));
     await navigator.credentials.get({
@@ -1829,11 +1839,14 @@ async function tryBiometricUnlock(){
         allowCredentials:[{type:'public-key',id:credId,transports:['internal']}]
       }
     });
+    biometricUnlockPending=false;
     markUnlocked();
     hideLockScreen();
     return true;
   }catch(e){
-    // Abbruch, Fehler oder nicht verfügbar → PIN als Fallback
+    biometricUnlockPending=false;
+    // Keep protected content covered after a failed or cancelled biometric attempt.
+    showLockScreen();
     showPinFallback('Biometrie nicht möglich – bitte PIN eingeben');
     return false;
   }
