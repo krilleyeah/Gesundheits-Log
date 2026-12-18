@@ -2190,13 +2190,37 @@ document.addEventListener('visibilitychange',()=>{
 const startupStatus=$('#welcomeUpdateStatus');
 const startupContinue=$('#welcomeStart');
 const startupBypass=$('#welcomeBypass');
-function openSecurityFromWelcome(){
-  hideWelcomeScreen();
+async function openSecurityFromWelcome(){
+  // Load the saved security state before changing the setup controls.
+  await loadSecurityConfig();
+
+  // Hide the welcome screen without starting a competing unlock/UI refresh.
+  document.getElementById('welcomeScreen').classList.add('hidden');
+  document.documentElement.classList.add('welcome-seen');
+  try{sessionStorage.setItem('gesundheitslog_welcome_seen_tab','1');}catch(error){}
+
+  // Open the settings tab directly; the previous click-based navigation raced
+  // with ensureAppUnlocked() and could hide the PIN and biometric setup fields.
+  const tab='settings';
+  ['diary','meds','conditions','profile','events','search','data','settings','analysis'].forEach(id=>{
+    $('#'+id).classList.toggle('hidden',id!==tab);
+  });
   const settingsBtn=document.querySelector('#menuPanel button[data-tab="settings"]');
-  if(settingsBtn)settingsBtn.click();
+  menuPanel.querySelectorAll('button[data-tab]').forEach(button=>{
+    const active=button===settingsBtn;
+    if(active)button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+    const check=button.querySelector('.menu-check');
+    if(check)check.textContent=active?'✓':'';
+  });
+  $('#currentSection').textContent='Einstellungen';
+  closeMainMenu();
+  await storeCurrentView(tab,0);
+
   const enabled=$('#securityEnabled');
   if(enabled&&!securityConfig.enabled){
     enabled.checked=true;
+    updateSecurityUI();
     const setup=$('#securitySetupArea');
     if(setup)setup.classList.remove('hidden');
   }
