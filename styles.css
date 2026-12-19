@@ -1597,3 +1597,28 @@ section,
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
 }
+
+
+/* Category creation controls for both feeling groups. */
+.feeling-category-add-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.feeling-category-add-row input {
+  flex: 0 0 50%;
+  width: 50%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.feeling-category-add-row button {
+  flex: 0 0 auto;
+  margin-left: auto;
+  min-height: 48px;
+  padding: 8px 18px;
+  background: var(--acc);
+  color: #fff;
+  border-color: var(--acc);
+  white-space: nowrap;
+}
