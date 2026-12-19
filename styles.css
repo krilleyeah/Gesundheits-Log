@@ -115,14 +115,14 @@ h2 {
   font-size: var(--font-h2);
   font-weight: 500;
   line-height: 1.3;
-  margin: 0 0 5px;
+  margin: 8px 0 8px;
 }
 
 h3 {
   font-size: calc(15px * var(--font-scale));
   font-weight: 500;
   line-height: 1.3;
-  margin: 0 0 5px;
+  margin: 8px 0 8px;
 }
 
 .sub,
@@ -160,8 +160,7 @@ h3 {
   margin-bottom: 16px;
 }
 
-label,
-.lb {
+label {
   display: block;
   font-weight: 700;
   margin-bottom: 4px;
@@ -398,10 +397,6 @@ section {
   margin-bottom: 4px;
 }
 
-.rating-heading .lb {
-  margin: 0;
-}
-
 .rating-heading .hint {
   margin: 0;
   text-align: right;
@@ -557,7 +552,6 @@ section {
 
 .menu-panel {
   position: absolute;
-  top: calc(100% + 6px);
   left: 0;
   right: 112px;
   padding: 0;
@@ -569,6 +563,14 @@ section {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
+}
+
+.menu-dropdown {
+  top: 100%;
+}
+
+.menu-panel > button[data-tab="diary"][aria-current="page"] {
+  display: none;
 }
 
 .menu-panel button {
@@ -777,10 +779,6 @@ section {
 }
 
 /* ---------- Feelings ---------- */
-.feelings-section h2 {
-  margin-bottom: 5px;
-}
-
 .feelings-section .hint {
   margin-bottom: 18px;
 }
@@ -791,10 +789,6 @@ section {
 
 .feelings-section .other-feeling {
   margin-bottom: 28px;
-}
-
-.feelings-section h2:not(:first-child) {
-  margin-top: 30px;
 }
 
 .feeling-grid {
@@ -1107,7 +1101,6 @@ body[data-font-size="xlarge"] .feeling-grid label {
 /* ---------- Settings ---------- */
 .settings-subheading,
 h2.settings-subheading {
-  margin: 22px 0 5px;
   font-size: var(--font-body);
 }
 
@@ -1532,7 +1525,6 @@ html.welcome-seen #welcomeScreen {
 }
 
 .backup-pin-card h2 {
-  margin: 0 0 10px;
   font-size: 1.25rem;
 }
 

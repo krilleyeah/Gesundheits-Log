@@ -123,10 +123,10 @@
         </div>
         <div class="field other-feeling"><label for="positiveOther">Anderes positives Gefühl</label><input id="positiveOther" type="text" placeholder="Falls etwas fehlt …"></div>
       </section>
-      <div class="field"><label for="sleep">Schlaf</label><textarea id="sleep" rows="2" placeholder="Zum Beispiel: 7 Stunden, zweimal wach"></textarea></div>
-      <div class="field"><span class="lb">Blutdruck und Puls</span><div class="row"><input type="text" id="sys" inputmode="numeric" pattern="[0-9]*" placeholder="oben" aria-label="Blutdruck oben"><input type="text" id="dia" inputmode="numeric" pattern="[0-9]*" placeholder="unten" aria-label="Blutdruck unten"><input type="text" id="pulse" inputmode="numeric" pattern="[0-9]*" placeholder="Puls" aria-label="Puls"></div></div>
-      <div class="field"><label for="medChanges">Medikamente und Änderungen</label><textarea id="medChanges" rows="2" placeholder="Zum Beispiel: Präparat, Dosisänderung, Uhrzeit"></textarea></div>
-      <div class="field"><span class="lb">Bedarfsmedikament</span><div class="seg" id="needMedication"><button type="button" data-value="nein" aria-pressed="false">Nein</button><button type="button" class="btn-red" data-value="ja" aria-pressed="false">Ja</button></div><div id="needMedicationDetails" class="hidden" style="margin-top:8px"><input id="needMedicationText" placeholder="Medikament, Alkohol, Droge" aria-label="Bedarfsmedikament Details" type="text"></div></div>
+      <div class="field"><h2 id="sleepHeading">Schlaf</h2><textarea id="sleep" aria-labelledby="sleepHeading" rows="2" placeholder="Zum Beispiel: 7 Stunden, zweimal wach"></textarea></div>
+      <div class="field"><h2>Blutdruck und Puls</h2><div class="row"><input type="text" id="sys" inputmode="numeric" pattern="[0-9]*" placeholder="oben" aria-label="Blutdruck oben"><input type="text" id="dia" inputmode="numeric" pattern="[0-9]*" placeholder="unten" aria-label="Blutdruck unten"><input type="text" id="pulse" inputmode="numeric" pattern="[0-9]*" placeholder="Puls" aria-label="Puls"></div></div>
+      <div class="field"><h2 id="medChangesHeading">Medikamente und Änderungen</h2><textarea id="medChanges" aria-labelledby="medChangesHeading" rows="2" placeholder="Zum Beispiel: Präparat, Dosisänderung, Uhrzeit"></textarea></div>
+      <div class="field"><h2>Bedarfsmedikament</h2><div class="seg" id="needMedication"><button type="button" data-value="nein" aria-pressed="false">Nein</button><button type="button" class="btn-red" data-value="ja" aria-pressed="false">Ja</button></div><div id="needMedicationDetails" class="hidden" style="margin-top:8px"><input id="needMedicationText" placeholder="Medikament, Alkohol, Droge" aria-label="Bedarfsmedikament Details" type="text"></div></div>
       <div class="field"><label for="notes">Notizen</label><textarea id="notes" rows="6" placeholder="Was war heute los? Was möchtest du festhalten?"></textarea></div>
       <p class="status" id="status" role="status" aria-live="polite"></p>
     </section>
@@ -181,17 +181,17 @@
   <main id="profile" class="hidden">
     <section style="border-top:0;margin-top:20px;padding-top:0">
       <p class="hint">Persönliche und medizinische Kontaktdaten. Nur der Name ist erforderlich; alle weiteren Angaben sind optional.</p>
-      <div class="field"><label for="profileName">Name *</label><input id="profileName" type="text" autocomplete="name" required></div>
-      <div class="field"><label for="profileAddress">Adresse / Anschrift</label><textarea id="profileAddress" rows="3" autocomplete="street-address"></textarea></div>
-      <div class="field"><label for="profilePhone">Telefonnummer</label><input id="profilePhone" type="tel" autocomplete="tel"></div>
-      <div class="field"><label for="profileEmail">E-Mail</label><input id="profileEmail" type="email" autocomplete="email"></div>
-      <div class="field"><label for="profileBirthDate">Geburtsdatum</label><input id="profileBirthDate" type="text" autocomplete="bday"></div>
+      <div class="field"><h1 id="profileNameHeading">Name *</h1><input id="profileName" type="text" autocomplete="name" required aria-labelledby="profileNameHeading"></div>
+      <div class="field"><h1 id="profileAddressHeading">Adresse / Anschrift</h1><textarea id="profileAddress" rows="3" autocomplete="street-address" aria-labelledby="profileAddressHeading"></textarea></div>
+      <div class="field"><h1 id="profilePhoneHeading">Telefonnummer</h1><input id="profilePhone" type="tel" autocomplete="tel" aria-labelledby="profilePhoneHeading"></div>
+      <div class="field"><h1 id="profileEmailHeading">E-Mail</h1><input id="profileEmail" type="email" autocomplete="email" aria-labelledby="profileEmailHeading"></div>
+      <div class="field"><h1 id="profileBirthDateHeading">Geburtsdatum</h1><input id="profileBirthDate" type="text" autocomplete="bday" aria-labelledby="profileBirthDateHeading"></div>
       <h3>Notfallkontakt</h3>
-      <div class="field"><label for="profileEmergencyName">Name</label><input id="profileEmergencyName" type="text" autocomplete="off"></div>
-      <div class="field"><label for="profileEmergencyPhone">Telefonnummer</label><div class="emergency-phone-row"><input id="profileEmergencyPhone" type="tel" autocomplete="off"><a id="profileEmergencyCall" class="emergency-call-button hidden" href="tel:">Anrufen</a></div></div>
-      <div class="field"><label for="profileInsurance">Krankenversicherung</label><input id="profileInsurance" type="text"></div>
-      <div class="field"><label for="profileInsuranceNumber">Versicherungsnummer</label><input id="profileInsuranceNumber" type="text"></div>
-      <div class="field"><label for="profileDoctors">Behandelnder Arzt / behandelnde Ärzte</label><textarea id="profileDoctors" rows="6" placeholder="Namen, Fachrichtungen, Kontaktdaten oder weitere Hinweise"></textarea></div>
+      <div class="field"><h1 id="profileEmergencyNameHeading">Name</h1><input id="profileEmergencyName" type="text" autocomplete="off" aria-labelledby="profileEmergencyNameHeading"></div>
+      <div class="field"><h1 id="profileEmergencyPhoneHeading">Telefonnummer</h1><div class="emergency-phone-row"><input id="profileEmergencyPhone" type="tel" autocomplete="off" aria-labelledby="profileEmergencyPhoneHeading"><a id="profileEmergencyCall" class="emergency-call-button hidden" href="tel:">Anrufen</a></div></div>
+      <div class="field"><h1 id="profileInsuranceHeading">Krankenversicherung</h1><input id="profileInsurance" type="text" aria-labelledby="profileInsuranceHeading"></div>
+      <div class="field"><h1 id="profileInsuranceNumberHeading">Versicherungsnummer</h1><input id="profileInsuranceNumber" type="text" aria-labelledby="profileInsuranceNumberHeading"></div>
+      <div class="field"><h1 id="profileDoctorsHeading">Behandelnder Arzt / behandelnde Ärzte</h1><textarea id="profileDoctors" rows="6" placeholder="Namen, Fachrichtungen, Kontaktdaten oder weitere Hinweise" aria-labelledby="profileDoctorsHeading"></textarea></div>
       <button class="primary" id="saveProfile" type="button">Meine Daten speichern</button>
       <p class="status" id="profileStatus" role="status" aria-live="polite"></p>
     </section>
@@ -1127,7 +1127,7 @@ document.getElementById('saveProfile').addEventListener('click',async()=>{const 
 updateEmergencyCallLink();
 const authorName={value:localStorage.getItem('gesundheitstagebuch-author')||''};
 const persistAuthorName=()=>localStorage.setItem('gesundheitstagebuch-author',authorName.value);
-function buildRatings(){fields.forEach(([key,label,hint])=>{const wrap=document.createElement('div');wrap.className='field';wrap.innerHTML=`<div class="rating-heading"><span class="lb">${label}</span><span class="hint">${hint}</span></div><div class="rating" data-key="${key}"></div>`;for(let i=1;i<=10;i++){const b=document.createElement('button');b.type='button';b.textContent=i;b.setAttribute('aria-pressed','false');b.onclick=()=>{current[key]=current[key]===i?null:i;paintRatings();scheduleAutoSave();};wrap.querySelector('.rating').append(b);}$('#ratings').append(wrap);});}
+function buildRatings(){fields.forEach(([key,label,hint])=>{const wrap=document.createElement('div');wrap.className='field';wrap.innerHTML=`<div class="rating-heading"><h2>${label}</h2><span class="hint">${hint}</span></div><div class="rating" data-key="${key}"></div>`;for(let i=1;i<=10;i++){const b=document.createElement('button');b.type='button';b.textContent=i;b.setAttribute('aria-pressed','false');b.onclick=()=>{current[key]=current[key]===i?null:i;paintRatings();scheduleAutoSave();};wrap.querySelector('.rating').append(b);}$('#ratings').append(wrap);});}
 function paintRatings(){document.querySelectorAll('.rating').forEach(r=>r.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',current[r.dataset.key]===i+1?'true':'false')));}
 function setAsNeededMedication(v){current.asNeededMedication=v;$('#needMedication').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.value===v?'true':'false'));$('#needMedicationDetails').classList.toggle('hidden',v!=='ja');}
 $('#needMedication').querySelectorAll('button').forEach(b=>b.onclick=()=>{setAsNeededMedication(current.asNeededMedication===b.dataset.value?null:b.dataset.value);scheduleAutoSave();});
