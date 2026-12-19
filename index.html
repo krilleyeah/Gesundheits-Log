@@ -221,10 +221,18 @@ html.welcome-seen #welcomeScreen{display:none!important;}
   <section id="welcomeScreen" class="welcome-screen" aria-labelledby="welcomeTitle">
     <div class="welcome-content">
       <img class="welcome-brand-logo" src="./gesundheitslog-logo.png" alt="Gesundheits-Log">
+      <p class="welcome-subtitle">Dein persönliches Gesundheitslogbuch</p>
+      <span class="prototype-label">PROTOTYP – BITTE NICHT WEITERREICHEN</span>
+      <p class="welcome-description">Dokumentiere deine Stimmung, Medikamente und gesundheitlichen Entwicklungen. Behalte deinen persönlichen Verlauf im Blick.</p>
+      <div class="welcome-benefits">
+        <p><span>✓</span> Deine Gesundheitsdaten bleiben privat.</p>
+        <p><span>✓</span> Du entscheidest, wie du deine App schützt.</p>
+        <p><span>✓</span> Biometrie oder PIN – passend zu deinem Gerät.</p>
+      </div>
       <div id="welcomeSecurityPrompt" class="welcome-security-prompt">
-        <h1 id="welcomeTitle">Schütze deine Gesundheitsdaten</h1>
-        <p class="welcome-security-text">Zum Fortfahren musst du einen vierstelligen PIN einrichten. Damit schützt du den Zugang zu deiner Gesundheits-Log-App.</p>
-        <button type="button" class="primary" id="welcomeSecuritySetup">PIN jetzt einrichten</button>
+        <h1 id="welcomeTitle">Sicherheit und Verschlüsselung einrichten</h1>
+        <p class="welcome-security-text">Richte den Schutz deiner Gesundheitsdaten ein. Du kannst Biometrie (Face ID / Touch ID) nutzen oder deine App mit einem vierstelligen PIN entsperren.</p>
+        <button type="button" class="primary" id="welcomeSecuritySetup">Sicherheit jetzt einrichten</button>
       </div>
       <p class="sr-only" id="welcomeUpdateStatus" role="status" aria-live="polite">App wird vorbereitet …</p>
       <button class="secondary welcome-bypass" id="welcomeReload" type="button" hidden>App neu laden</button>
