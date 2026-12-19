@@ -1119,7 +1119,7 @@ function normalizeFeelingCategories(value){
   return negative&&positive?{negative,positive}:{negative:[...DEFAULT_FEELING_CATEGORIES.negative],positive:[...DEFAULT_FEELING_CATEGORIES.positive]};
 }
 async function persistFeelingCategories(){
-  await runMainDatabaseMutation(()=>writeStoredValue('appState','feelingCategories',feelingCategories));
+  await runMainDatabaseMutation(()=>writeStoredValue('profile','feelingCategories',feelingCategories));
   scheduleInternalBackup();
 }
 function renderFeelingCategories(){
@@ -1364,7 +1364,7 @@ async function exportBackup(){
   });
   for(const [storeName,resultKey] of [['entries','entries'],['meds','medications'],['conditions','conditions'],['events','events']])snapshot[resultKey]=await Promise.all(snapshot[resultKey].map(item=>decryptRecord(storeName,item)));
   const backupEntries=snapshot.entries.map(normalizeDiaryEntryForJson);
-  return {format:'gesundheitstagebuch-backup',version:3,exportedAt:new Date().toISOString(),authorName:authorName.value,profile:await readProfile(),entries:backupEntries,medications:snapshot.medications.map(normalizeMedication),conditions:snapshot.conditions,events:snapshot.events,feelingCategories:normalizeFeelingCategories(await readStoredValue('appState','feelingCategories'))};
+  return {format:'gesundheitstagebuch-backup',version:3,exportedAt:new Date().toISOString(),authorName:authorName.value,profile:await readProfile(),entries:backupEntries,medications:snapshot.medications.map(normalizeMedication),conditions:snapshot.conditions,events:snapshot.events,feelingCategories:normalizeFeelingCategories(await readStoredValue('profile','feelingCategories'))};
 }
 async function downloadBackupFile(json,filename){
   const blob=new Blob([json],{type:'application/json;charset=utf-8'});
@@ -1543,7 +1543,7 @@ async function importBackupAtomically(data,{recovery=false}={}){
       };
     });
   }));
-  await runMainDatabaseMutation(()=>writeStoredValue('appState','feelingCategories',importedFeelingCategories));
+  await runMainDatabaseMutation(()=>writeStoredValue('profile','feelingCategories',importedFeelingCategories));
   // Update the visible application state only after the transaction has completed successfully.
   feelingCategories=importedFeelingCategories;
   renderFeelingCategories();
@@ -2158,7 +2158,7 @@ async function init(){buildRatings();db=await openDB();const storedDataKey=await
     applyFontSize(initialFont);
     await writeStoredValue('appState','fontSize',initialFont);
     try{localStorage.removeItem(FONT_SIZE_KEY);}catch(error){}
-  }const savedAuthor=await readStoredValue('appState','authorName');if(typeof savedAuthor==='string')authorName.value=savedAuthor;await restoreInternalBackupIfNeeded();await migrateHealthDataEncryption();await loadProfile();feelingCategories=normalizeFeelingCategories(await readStoredValue('appState','feelingCategories'));if(await readStoredValue('appState','feelingCategories')===null)await writeStoredValue('appState','feelingCategories',feelingCategories);renderFeelingCategories();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];const cleaned=conditions.filter(c=>!(starterNames.includes(c.name)&&!c.since&&!c.note));if(cleaned.length!==conditions.length){conditions=cleaned;await saveConditions();}setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();await ensureAppUnlocked();}
+  }const savedAuthor=await readStoredValue('appState','authorName');if(typeof savedAuthor==='string')authorName.value=savedAuthor;await restoreInternalBackupIfNeeded();await migrateHealthDataEncryption();await loadProfile();feelingCategories=normalizeFeelingCategories(await readStoredValue('profile','feelingCategories'));if(await readStoredValue('profile','feelingCategories')===null)await writeStoredValue('profile','feelingCategories',feelingCategories);renderFeelingCategories();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];const cleaned=conditions.filter(c=>!(starterNames.includes(c.name)&&!c.since&&!c.note));if(cleaned.length!==conditions.length){conditions=cleaned;await saveConditions();}setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();await ensureAppUnlocked();}
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){
     flushAutoSave().then(()=>flushInternalBackup()).catch(error=>console.warn('Sicherung beim Verlassen fehlgeschlagen:',error));
