@@ -1423,8 +1423,8 @@ function normalizeMedication(m){
 async function saveMeds(){
   meds.list=meds.list.map(normalizeMedication);
   const saved=meds.list.map(m=>({...m}));
+  const encryptedItems=await Promise.all(saved.map(item=>encryptRecord('meds',item)));
   await runMainDatabaseMutation(()=>new Promise((resolve,reject)=>{
-    const encryptedItems=await Promise.all(saved.map(item=>encryptRecord('meds',item)));
     const transaction=db.transaction(['meds'],'readwrite');
     transaction.objectStore('meds').clear();
     encryptedItems.forEach(item=>transaction.objectStore('meds').put(item));
@@ -1646,8 +1646,8 @@ function renderConditions(){
 }
 async function saveConditions(){
   const saved=conditions.map(c=>({...c}));
+  const encryptedItems=await Promise.all(saved.map(item=>encryptRecord('conditions',item)));
   await runMainDatabaseMutation(()=>new Promise((resolve,reject)=>{
-    const encryptedItems=await Promise.all(saved.map(item=>encryptRecord('conditions',item)));
     const transaction=db.transaction(['conditions'],'readwrite');
     transaction.objectStore('conditions').clear();
     encryptedItems.forEach(item=>transaction.objectStore('conditions').put(item));
@@ -1688,8 +1688,8 @@ function renderEvents(){
 }
 async function saveEvents(){
   const saved=events.map(item=>({...item}));
+  const encryptedItems=await Promise.all(saved.map(item=>encryptRecord('events',item)));
   await runMainDatabaseMutation(()=>new Promise((resolve,reject)=>{
-    const encryptedItems=await Promise.all(saved.map(item=>encryptRecord('events',item)));
     const transaction=db.transaction(['events'],'readwrite');
     transaction.objectStore('events').clear();
     encryptedItems.forEach(item=>transaction.objectStore('events').put(item));
