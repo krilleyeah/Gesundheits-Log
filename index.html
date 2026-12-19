@@ -39,8 +39,8 @@
         <button type="button" class="primary" id="lockBiometricBtn">Mit Biometrie entsperren</button>
       </div>
       <div id="lockPinArea" class="lock-pin-area">
-        <label for="lockPinInput" class="sr-only">4-stellige PIN</label>
-        <input id="lockPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="••••">
+        <h2 id="lockPinHeading" class="sr-only">4-stellige PIN</h2>
+        <input id="lockPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="••••" aria-labelledby="lockPinHeading">
         <button type="button" class="primary" id="lockPinBtn">Entsperren</button>
         <p class="lock-error status" id="lockError" role="status" aria-live="polite"></p>
       </div>
@@ -52,8 +52,8 @@
     <div class="backup-pin-card">
       <h2>Backup-PIN eingeben</h2>
       <p>Dieses Backup ist verschlüsselt. Gib die vierstellige PIN ein, mit der dieses Backup erstellt wurde.</p>
-      <label for="backupPinInput">Vierstellige PIN</label>
-      <input id="backupPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="4 Ziffern">
+      <h2 id="backupPinHeading">Vierstellige PIN</h2>
+      <input id="backupPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="4 Ziffern" aria-labelledby="backupPinHeading">
       <p id="backupPinError" class="backup-pin-error" role="alert" aria-live="polite"></p>
       <div class="backup-pin-actions">
         <button type="button" class="secondary" id="backupPinCancel">Abbrechen</button>
@@ -97,37 +97,37 @@
         <h1>Negative Gefühle und Zustände</h1>
         <p class="hint">Was war heute präsent? Mehrfachauswahl möglich.</p>
         <div class="feeling-grid" id="negativeFeelings">
-          <label><input type="checkbox" value="Traurigkeit"> Traurigkeit</label>
-          <label><input type="checkbox" value="Hoffnungslosigkeit"> Hoffnungslosigkeit</label>
-          <label><input type="checkbox" value="Hilflosigkeit"> Hilflosigkeit</label>
-          <label><input type="checkbox" value="Angst"> Angst</label>
-          <label><input type="checkbox" value="Einsamkeit"> Einsamkeit</label>
-          <label><input type="checkbox" value="Schuld"> Schuld</label>
-          <label><input type="checkbox" value="Scham"> Scham</label>
-          <label><input type="checkbox" value="Innere Leere"> Innere Leere</label>
-          <label><input type="checkbox" value="Unruhe"> Unruhe</label>
-          <label><input type="checkbox" value="Stress"> Stress</label>
+          <div><input type="checkbox" value="Traurigkeit" aria-label="Traurigkeit"> <span>Traurigkeit</span></div>
+          <div><input type="checkbox" value="Hoffnungslosigkeit" aria-label="Hoffnungslosigkeit"> <span>Hoffnungslosigkeit</span></div>
+          <div><input type="checkbox" value="Hilflosigkeit" aria-label="Hilflosigkeit"> <span>Hilflosigkeit</span></div>
+          <div><input type="checkbox" value="Angst" aria-label="Angst"> <span>Angst</span></div>
+          <div><input type="checkbox" value="Einsamkeit" aria-label="Einsamkeit"> <span>Einsamkeit</span></div>
+          <div><input type="checkbox" value="Schuld" aria-label="Schuld"> <span>Schuld</span></div>
+          <div><input type="checkbox" value="Scham" aria-label="Scham"> <span>Scham</span></div>
+          <div><input type="checkbox" value="Innere Leere" aria-label="Innere Leere"> <span>Innere Leere</span></div>
+          <div><input type="checkbox" value="Unruhe" aria-label="Unruhe"> <span>Unruhe</span></div>
+          <div><input type="checkbox" value="Stress" aria-label="Stress"> <span>Stress</span></div>
         </div>
-        <div class="field other-feeling"><label for="negativeOther">Anderes negatives Gefühl</label><input id="negativeOther" type="text" placeholder="Falls etwas fehlt …"></div>
+        <div class="field other-feeling"><h2 id="negativeOtherHeading">Anderes negatives Gefühl</h2><input id="negativeOther" type="text" placeholder="Falls etwas fehlt …" aria-labelledby="negativeOtherHeading"></div>
         <h1>Positive Gefühle und Zustände</h1>
         <p class="hint">Auch kleine positive Momente zählen.</p>
         <div class="feeling-grid" id="positiveFeelings">
-          <label><input type="checkbox" value="Freude"> Freude</label>
-          <label><input type="checkbox" value="Interesse"> Interesse</label>
-          <label><input type="checkbox" value="Zuversicht"> Zuversicht</label>
-          <label><input type="checkbox" value="Zufriedenheit"> Zufriedenheit</label>
-          <label><input type="checkbox" value="Verbundenheit"> Verbundenheit</label>
-          <label><input type="checkbox" value="Ruhe"> Ruhe</label>
-          <label><input type="checkbox" value="Motivation"> Motivation</label>
-          <label><input type="checkbox" value="Lebendigkeit"> Lebendigkeit</label>
+          <div><input type="checkbox" value="Freude" aria-label="Freude"> <span>Freude</span></div>
+          <div><input type="checkbox" value="Interesse" aria-label="Interesse"> <span>Interesse</span></div>
+          <div><input type="checkbox" value="Zuversicht" aria-label="Zuversicht"> <span>Zuversicht</span></div>
+          <div><input type="checkbox" value="Zufriedenheit" aria-label="Zufriedenheit"> <span>Zufriedenheit</span></div>
+          <div><input type="checkbox" value="Verbundenheit" aria-label="Verbundenheit"> <span>Verbundenheit</span></div>
+          <div><input type="checkbox" value="Ruhe" aria-label="Ruhe"> <span>Ruhe</span></div>
+          <div><input type="checkbox" value="Motivation" aria-label="Motivation"> <span>Motivation</span></div>
+          <div><input type="checkbox" value="Lebendigkeit" aria-label="Lebendigkeit"> <span>Lebendigkeit</span></div>
         </div>
-        <div class="field other-feeling"><label for="positiveOther">Anderes positives Gefühl</label><input id="positiveOther" type="text" placeholder="Falls etwas fehlt …"></div>
+        <div class="field other-feeling"><h2 id="positiveOtherHeading">Anderes positives Gefühl</h2><input id="positiveOther" type="text" placeholder="Falls etwas fehlt …" aria-labelledby="positiveOtherHeading"></div>
       </section>
       <div class="field"><h1>Schlaf</h1><textarea id="sleep" aria-label="Schlaf" rows="2" placeholder="Zum Beispiel: 7 Stunden, zweimal wach"></textarea></div>
       <div class="field"><h1>Blutdruck und Puls</h1><div class="row"><input type="text" id="sys" inputmode="numeric" pattern="[0-9]*" placeholder="oben" aria-label="Blutdruck oben"><input type="text" id="dia" inputmode="numeric" pattern="[0-9]*" placeholder="unten" aria-label="Blutdruck unten"><input type="text" id="pulse" inputmode="numeric" pattern="[0-9]*" placeholder="Puls" aria-label="Puls"></div></div>
       <div class="field"><h1>Medikamente und Änderungen</h1><textarea id="medChanges" aria-label="Medikamente und Änderungen" rows="2" placeholder="Zum Beispiel: Präparat, Dosisänderung, Uhrzeit"></textarea></div>
       <div class="field"><h1>Bedarfsmedikament</h1><div class="seg" id="needMedication"><button type="button" data-value="nein" aria-pressed="false">Nein</button><button type="button" class="btn-red" data-value="ja" aria-pressed="false">Ja</button></div><div id="needMedicationDetails" class="hidden" style="margin-top:8px"><input id="needMedicationText" placeholder="Medikament, Alkohol, Droge" aria-label="Bedarfsmedikament Details" type="text"></div></div>
-      <div class="field"><h1><label for="notes">Notizen</label></h1><textarea id="notes" rows="6" placeholder="Was war heute los? Was möchtest du festhalten?"></textarea></div>
+      <div class="field"><h1 id="notesHeading">Notizen</h1><textarea id="notes" rows="6" placeholder="Was war heute los? Was möchtest du festhalten?" aria-labelledby="notesHeading"></textarea></div>
       <p class="status" id="status" role="status" aria-live="polite"></p>
     </section>
     
@@ -137,7 +137,7 @@
   <main id="search" class="hidden">
     <section style="border-top:0;margin-top:20px;padding-top:0">
       <p class="hint">Durchsuche deine gespeicherten Tagebucheinträge nach Begriffen, Gefühlen oder Notizen.</p>
-      <div class="search-wrap"><div id="searchInputArea"><label for="entrySearch">Einträge durchsuchen</label><input id="entrySearch" type="search" name="diary-search" placeholder="Suchbegriff, Gefühl oder Notiz …" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div><div class="actions search-actions"><button class="primary" id="searchEntries" type="button">Suchen</button><button class="primary secondary" id="clearEntrySearch" type="button">Suche löschen</button></div><p class="search-count" id="searchCount" aria-live="polite"></p></div>
+      <div class="search-wrap"><div id="searchInputArea"><h1 id="entrySearchHeading">Einträge durchsuchen</h1><input id="entrySearch" type="search" name="diary-search" placeholder="Suchbegriff, Gefühl oder Notiz …" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-labelledby="entrySearchHeading"></div><div class="actions search-actions"><button class="primary" id="searchEntries" type="button">Suchen</button><button class="primary secondary" id="clearEntrySearch" type="button">Suche löschen</button></div><p class="search-count" id="searchCount" aria-live="polite"></p></div>
       <div id="entries"></div>
     </section>
     <section class="mood-days-section hidden" id="moodDaysSection">
@@ -154,13 +154,13 @@
     </section>
     <section>
       <h2>Medikament hinzufügen</h2>
-      <div class="field"><label for="medName">Name</label><input id="medName" placeholder="Präparat" type="text"></div>
-      <div class="field"><label for="medDose">Dosis</label><input id="medDose" placeholder="z. B. 100 mg" type="text"></div>
-      <div class="field"><label for="medTimes">Zeiten</label><input id="medTimes" placeholder="z. B. morgens" type="text"></div>
-      <div class="field"><label for="medStart">Beginn</label><input id="medStart" type="date"></div>
-      <div class="field"><label for="medStatusSelect">Status</label><select id="medStatusSelect"><option value="active">Aktiv</option><option value="stopped">Abgesetzt</option></select></div>
-      <div class="field med-stop-field hidden" id="medStopDateField"><label for="medStopDate">Absetzdatum</label><input id="medStopDate" type="date"></div>
-      <div class="field"><label for="medNote">Notiz</label><textarea id="medNote" rows="2"></textarea></div>
+      <div class="field"><h2 id="medNameHeading">Name</h2><input id="medName" placeholder="Präparat" type="text" aria-labelledby="medNameHeading"></div>
+      <div class="field"><h2 id="medDoseHeading">Dosis</h2><input id="medDose" placeholder="z. B. 100 mg" type="text" aria-labelledby="medDoseHeading"></div>
+      <div class="field"><h2 id="medTimesHeading">Zeiten</h2><input id="medTimes" placeholder="z. B. morgens" type="text" aria-labelledby="medTimesHeading"></div>
+      <div class="field"><h2 id="medStartHeading">Beginn</h2><input id="medStart" type="date" aria-labelledby="medStartHeading"></div>
+      <div class="field"><h2 id="medStatusSelectHeading">Status</h2><select id="medStatusSelect" aria-labelledby="medStatusSelectHeading"><option value="active">Aktiv</option><option value="stopped">Abgesetzt</option></select></div>
+      <div class="field med-stop-field hidden" id="medStopDateField"><h2 id="medStopDateHeading">Absetzdatum</h2><input id="medStopDate" type="date" aria-labelledby="medStopDateHeading"></div>
+      <div class="field"><h2 id="medNoteHeading">Notiz</h2><textarea id="medNote" rows="2" aria-labelledby="medNoteHeading"></textarea></div>
       <button class="primary" id="saveMed">Medikament speichern</button><p class="status" id="medStatus"></p>
     </section>
   </main>
@@ -171,9 +171,9 @@
     </section>
     <section>
       <h2>Krankheit hinzufügen</h2>
-      <div class="field"><label for="conditionName">Bezeichnung</label><textarea class="condition-name-input" id="conditionName" rows="2" placeholder="Name der Erkrankung"></textarea></div>
-      <div class="field"><label for="conditionSince">Seit wann (optional)</label><input id="conditionSince" type="date"></div>
-      <div class="field"><label for="conditionNote">Beschreibung / wichtige Informationen</label><textarea id="conditionNote" rows="4" placeholder="Diagnose, Verlauf oder wichtige Hinweise"></textarea></div>
+      <div class="field"><h2 id="conditionNameHeading">Bezeichnung</h2><textarea class="condition-name-input" id="conditionName" rows="2" placeholder="Name der Erkrankung" aria-labelledby="conditionNameHeading"></textarea></div>
+      <div class="field"><h2 id="conditionSinceHeading">Seit wann (optional)</h2><input id="conditionSince" type="date" aria-labelledby="conditionSinceHeading"></div>
+      <div class="field"><h2 id="conditionNoteHeading">Beschreibung / wichtige Informationen</h2><textarea id="conditionNote" rows="4" placeholder="Diagnose, Verlauf oder wichtige Hinweise" aria-labelledby="conditionNoteHeading"></textarea></div>
       <button class="primary" id="saveCondition" type="button">Krankheit speichern</button>
       <p class="status" id="conditionStatus" role="status" aria-live="polite"></p>
     </section>
@@ -203,18 +203,18 @@
     </section>
     <section>
       <h2>Ereignis hinzufügen</h2>
-      <div class="field"><label for="eventTitle">Bezeichnung</label><input id="eventTitle" type="text" placeholder="Worum ging es?"></div>
-      <div class="field"><label for="eventDate">Datum</label><input id="eventDate" type="date" required></div>
+      <div class="field"><h2 id="eventTitleHeading">Bezeichnung</h2><input id="eventTitle" type="text" placeholder="Worum ging es?" aria-labelledby="eventTitleHeading"></div>
+      <div class="field"><h2 id="eventDateHeading">Datum</h2><input id="eventDate" type="date" required aria-labelledby="eventDateHeading"></div>
       <div class="field">
-        <label for="eventType">Art des Ereignisses</label>
-        <select id="eventType"><option value="negative">Negatives Ereignis</option><option value="positive">Positives Ereignis</option></select>
+        <h2 id="eventTypeHeading">Art des Ereignisses</h2>
+        <select id="eventType" aria-labelledby="eventTypeHeading"><option value="negative">Negatives Ereignis</option><option value="positive">Positives Ereignis</option></select>
       </div>
       <div class="field">
-        <label id="eventBurdenLabel" for="eventBurden">Negative Belastung</label>
-        <div class="range-line"><input id="eventBurden" type="range" min="0" max="100" step="1" value="0" aria-describedby="eventBurdenValue"><output id="eventBurdenValue" for="eventBurden">0 / 100</output></div>
+        <h2 id="eventBurdenLabel">Negative Belastung</h2>
+        <div class="range-line"><input id="eventBurden" type="range" min="0" max="100" step="1" value="0" aria-describedby="eventBurdenValue" aria-labelledby="eventBurdenLabel"><output id="eventBurdenValue" for="eventBurden">0 / 100</output></div>
         <p class="hint" id="eventBurdenHint">0 = keine negative Belastung, 100 = extrem hohe negative Belastung</p>
       </div>
-      <div class="field"><label for="eventText">Notizen</label><textarea id="eventText" rows="5" placeholder="Was möchtest du dazu festhalten?"></textarea></div>
+      <div class="field"><h2 id="eventTextHeading">Notizen</h2><textarea id="eventText" rows="5" placeholder="Was möchtest du dazu festhalten?" aria-labelledby="eventTextHeading"></textarea></div>
       <button class="primary" id="saveEvent" type="button">Ereignis speichern</button>
       <p class="status" id="eventStatus" role="status" aria-live="polite"></p>
     </section>
@@ -234,7 +234,7 @@
   <main id="analysis" class="hidden">
     <section style="border-top:0;margin-top:20px;padding-top:0">
       <p class="hint">Dein Verlauf der letzten 30 dokumentierten Tage.</p>
-      <div id="chart" class="hint">Ab zwei Einträgen erscheint hier der Verlauf.</div><div class="chart-legend hint" aria-label="Farblegende"><div class="chart-legend-metrics"><span style="color:#2b6b8a">● Stimmung</span><span style="color:#b4711a">● Antrieb</span><span style="color:#8a4f9e">● Freude</span></div><div class="chart-legend-med"><span style="color:#c04444;font-weight:700">● Bedarfsmedikament</span><label><input id="showNeedMedication" type="checkbox" style="width:18px;height:18px;margin:0"> anzeigen</label></div></div>
+      <div id="chart" class="hint">Ab zwei Einträgen erscheint hier der Verlauf.</div><div class="chart-legend hint" aria-label="Farblegende"><div class="chart-legend-metrics"><span style="color:#2b6b8a">● Stimmung</span><span style="color:#b4711a">● Antrieb</span><span style="color:#8a4f9e">● Freude</span></div><div class="chart-legend-med"><span style="color:#c04444;font-weight:700">● Bedarfsmedikament</span><span><input id="showNeedMedication" type="checkbox" aria-label="Bedarfsmedikament anzeigen" style="width:18px;height:18px;margin:0"> anzeigen</span></div></div>
     </section>
   </main>
 
@@ -244,15 +244,15 @@
       <p class="hint">Deine Gesundheitsdaten werden verschlüsselt gespeichert. Die vierstellige PIN ist dafür erforderlich. Biometrie kannst du zusätzlich verwenden, wenn dein Gerät sie unterstützt. Nach dem Entsperren bleibt die App 1 Stunde freigeschaltet.</p>
       <div id="securitySetupArea" class="security-setup hidden">
         <div class="field">
-          <label class="security-toggle-label" for="securityBiometric"><input type="checkbox" id="securityBiometric"> <span>Biometrie verwenden, wenn verfügbar</span></label>
+          <div class="security-toggle-label"><input type="checkbox" id="securityBiometric" aria-label="Biometrie verwenden, wenn verfügbar"> <span>Biometrie verwenden, wenn verfügbar</span></div>
         </div>
         <div class="field">
-          <label for="securityPinNew">Neue PIN (4 Ziffern)</label>
-          <input id="securityPinNew" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <h2 id="securityPinNewHeading">Neue PIN (4 Ziffern)</h2>
+          <input id="securityPinNew" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false" aria-labelledby="securityPinNewHeading">
         </div>
         <div class="field">
-          <label for="securityPinConfirm">PIN bestätigen</label>
-          <input id="securityPinConfirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <h2 id="securityPinConfirmHeading">PIN bestätigen</h2>
+          <input id="securityPinConfirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false" aria-labelledby="securityPinConfirmHeading">
         </div>
         <button type="button" class="primary" id="securitySaveBtn">Schutz speichern</button>
         <p class="status" id="securityStatus" role="status" aria-live="polite"></p>
