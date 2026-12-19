@@ -188,7 +188,7 @@ html.welcome-seen #welcomeScreen{display:none!important;}
   .lock-screen{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;background:var(--bg, #f6f4ef);padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));}
   .lock-screen.hidden{display:none!important}
   .lock-content{width:100%;max-width:320px;text-align:center}
-  .lock-logo{width:72px;height:72px;margin:0 auto 16px;border-radius:16px}
+  .lock-logo{display:block;width:min(88%,320px);height:auto;max-width:100%;max-height:none;object-fit:contain;margin:0 auto 8px;border-radius:0}.lock-version{display:block;margin:0 0 22px;color:var(--mute);font-size:var(--font-tiny);font-weight:600;line-height:1.2;text-align:center}
   .lock-content h1{font-size:1.4rem;margin:0 0 8px}
   .lock-hint{color:var(--mute);margin:0 0 20px}
   .lock-biometric{margin-bottom:16px}
@@ -228,7 +228,8 @@ html.welcome-seen #welcomeScreen{display:none!important;}
 
   <div id="lockScreen" class="lock-screen hidden" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
     <div class="lock-content">
-      <img class="lock-logo" src="./icon-192-v223.png" alt="">
+      <img class="lock-logo" src="./gesundheitslog-logo.png" alt="Gesundheits-Log">
+      <span class="lock-version" data-app-version></span>
       <h1 id="lockTitle">App geschützt</h1>
       <p class="lock-hint" id="lockHint">Bitte entsperren</p>
       <div id="lockBiometricArea" class="lock-biometric hidden">
