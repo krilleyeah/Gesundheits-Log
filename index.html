@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2b6b8a">
   <meta name="description" content="Persönliches Tagebuch für Stimmung und Wohlbefinden.">
   <script src="./app-config.js"></script>
-  <script>window.APP_CONFIG=window.APP_CONFIG||Object.freeze({VERSION:'v2.27'});</script>
+  <script>window.APP_CONFIG=window.APP_CONFIG||Object.freeze({VERSION:'v2.28'});</script>
   <script>try{const returnToApp=new URLSearchParams(location.search).get("return")==="app";if(window.opener)sessionStorage.removeItem("gesundheitslog_welcome_seen_tab");if(sessionStorage.getItem("gesundheitslog_welcome_seen_tab")==="1"||returnToApp){document.documentElement.classList.add("welcome-seen");if(returnToApp)sessionStorage.setItem("gesundheitslog_welcome_seen_tab","1")}}catch(e){if(new URLSearchParams(location.search).get("return")==="app")document.documentElement.classList.add("welcome-seen")}</script>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192-v223.png" type="image/png"><link rel="apple-touch-icon" href="./apple-touch-icon-v223.png">
@@ -431,7 +431,7 @@ html.welcome-seen #welcomeScreen{display:none!important;}
   <main id="data" class="hidden">
     <section style="border-top:0;margin-top:20px;padding-top:0">
       <p class="hint">Exportiere regelmäßig eine Sicherung oder importiere einen vorhandenen Datenstand. Zusätzlich erstellt die App nach erfolgreich gespeicherten Änderungen automatisch eine lokale interne Sicherung. Diese ersetzt keinen Export: Werden alle Website-Daten im Browser gelöscht oder geht das Gerät verloren, ist auch die interne Sicherung weg.</p>
-      <div class="backup"><button class="primary" id="export">Daten exportieren</button><button class="primary secondary" id="importButton">Daten importieren</button><input class="hidden" type="file" id="importFile" accept="application/json"></div>
+      <div class="backup"><button class="primary" id="export">Daten exportieren</button><button class="primary secondary" id="importButton">Daten importieren</button><button class="primary secondary" id="aiAnalysis" type="button">KI-Analyse</button><input class="hidden" type="file" id="importFile" accept="application/json"></div>
       <p class="status" id="backupStatus" role="status" aria-live="polite"></p>
       <h3 class="settings-subheading">Datenverwaltung</h3>
       <p class="hint">Mit „Alle Daten löschen“ werden sämtliche Tagebucheinträge, Medikamente, Krankheiten und Ereignisse dauerhaft von diesem Gerät gelöscht. Exportiere vorher eine Sicherung, wenn du die Daten behalten möchtest.</p>
@@ -1576,6 +1576,49 @@ $('#export').onclick=async()=>{
   }catch(err){
     if(err&&err.name==='AbortError')$('#backupStatus').textContent='Speichern abgebrochen. Es wurde keine Datei gespeichert.';
     else $('#backupStatus').textContent='Export fehlgeschlagen: '+err.message+'. Bitte erneut versuchen.';
+  }finally{
+    button.disabled=false;
+  }
+};
+$('#aiAnalysis').onclick=async()=>{
+  const button=$('#aiAnalysis');
+  button.disabled=true;
+  $('#backupStatus').textContent='';
+  try{
+    await flushAutoSave();
+    await mainDatabaseMutationQueue;
+    if(!securityConfig.enabled||!securityConfig.pinHash)throw new Error('Bitte entsperre zuerst Gesundheits-Log mit deiner PIN.');
+    const encryptionKey=await loadDataEncryptionKey();
+    if(!encryptionKey)throw new Error('Der lokale Verschlüsselungsschlüssel ist nicht verfügbar. Bitte entsperre die App erneut.');
+    const backup=await exportBackup();
+    const {authorName,profile,...healthData}=backup;
+    const analysisPrompt='Bitte analysiere die Gesundheitsdaten in dieser JSON-Datei sorgfältig und longitudinal. Berücksichtige sämtliche Tagebucheinträge und deren Originaltexte sowie Stimmung, Gefühle, Symptome, Medikamente und Dosisänderungen, Erkrankungen und Ereignisse. Suche nach zeitlichen Mustern, möglichen Einflussfaktoren, wiederkehrenden Zusammenhängen und Veränderungen im Verlauf. Vergleiche Zeiträume und ordne Medikamentenänderungen zeitlich ein. Unterscheide klar zwischen beobachteten Zusammenhängen und nachgewiesenen Ursachen. Stelle keine Diagnosen und erfinde keine fehlenden Informationen. Weise ausdrücklich darauf hin, wenn die Datenmenge oder dein verfügbares Kontextfenster eine vollständige Auswertung verhindert; behaupte nicht, alle Einträge berücksichtigt zu haben, wenn das nicht der Fall ist. Belege wichtige Beobachtungen mit konkreten Daten und kurzen Textbeispielen. Fasse die Ergebnisse verständlich und strukturiert zusammen.';
+    const payload={
+      format:'gesundheitslog-ai-analysis',
+      version:1,
+      exportedAt:healthData.exportedAt,
+      analysisPrompt,
+      entries:healthData.entries,
+      medications:healthData.medications,
+      conditions:healthData.conditions,
+      events:healthData.events
+    };
+    const exportTime=new Date();
+    const timestamp=iso(exportTime)+'_'+pad(exportTime.getHours())+'-'+pad(exportTime.getMinutes())+'-'+pad(exportTime.getSeconds());
+    const filename=timestamp+'-Gesundheits-Log-KI-Analyse.json';
+    const file=new File([JSON.stringify(payload)],filename,{type:'application/json'});
+    if(!navigator.share||!navigator.canShare||!navigator.canShare({files:[file]})){
+      throw new Error('Das Teilen von JSON-Dateien wird auf diesem Gerät oder in diesem Browser nicht unterstützt.');
+    }
+    await navigator.share({
+      title:'KI-Analyse Gesundheits-Log',
+      text:analysisPrompt,
+      files:[file]
+    });
+    $('#backupStatus').textContent='KI-Analyse wurde an das Teilen-Menü übergeben.';
+  }catch(error){
+    if(error&&error.name==='AbortError')$('#backupStatus').textContent='Teilen abgebrochen.';
+    else $('#backupStatus').textContent='KI-Analyse fehlgeschlagen: '+error.message;
   }finally{
     button.disabled=false;
   }
