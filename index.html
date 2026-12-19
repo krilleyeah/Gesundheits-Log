@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#2b6b8a">
   <meta name="description" content="Persönliches Tagebuch für Stimmung und Wohlbefinden.">
   <script src="./app-config.js"></script>
+  <script>window.APP_CONFIG=window.APP_CONFIG||Object.freeze({VERSION:'v2.23'});</script>
   <script>try{const returnToApp=new URLSearchParams(location.search).get("return")==="app";if(window.opener)sessionStorage.removeItem("gesundheitslog_welcome_seen_tab");if(sessionStorage.getItem("gesundheitslog_welcome_seen_tab")==="1"||returnToApp){document.documentElement.classList.add("welcome-seen");if(returnToApp)sessionStorage.setItem("gesundheitslog_welcome_seen_tab","1")}}catch(e){if(new URLSearchParams(location.search).get("return")==="app")document.documentElement.classList.add("welcome-seen")}</script>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192-v223.png" type="image/png"><link rel="apple-touch-icon" href="./apple-touch-icon-v223.png">
@@ -235,8 +236,9 @@ html.welcome-seen #welcomeScreen{display:none!important;}
       <p class="sr-only" id="welcomeUpdateStatus" role="status" aria-live="polite">App wird vorbereitet und auf Aktualisierungen geprüft …</p>
       <button class="primary welcome-start" id="welcomeStart" type="button" hidden disabled>Weiter</button>
       <button class="secondary welcome-bypass" id="welcomeBypass" type="button" hidden>Weiter</button>
+      <button class="secondary welcome-bypass" id="welcomeReload" type="button" hidden>App neu laden</button>
     </div>
-    <p class="welcome-version" id="welcomeVersion">V <span data-app-version></span></p>
+    <p class="welcome-version" id="welcomeVersion">V <span data-app-version>v2.23</span></p>
   </section>
 
   <div id="lockScreen" class="lock-screen hidden" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
@@ -484,6 +486,28 @@ html.welcome-seen #welcomeScreen{display:none!important;}
 
 
 <script>
+(function(){
+  const revealStartupProblem=message=>{
+    const status=document.getElementById('welcomeUpdateStatus');
+    const reload=document.getElementById('welcomeReload');
+    if(status){status.classList.remove('sr-only');status.textContent=message;}
+    if(reload)reload.hidden=false;
+  };
+  window.addEventListener('error',event=>{
+    revealStartupProblem('App-Fehler: '+(event.message||'Unbekannter JavaScript-Fehler'));
+  });
+  window.addEventListener('unhandledrejection',event=>{
+    const detail=event.reason&&event.reason.message?event.reason.message:String(event.reason||'Unbekannter Fehler');
+    revealStartupProblem('App-Fehler: '+detail);
+  });
+  document.addEventListener('DOMContentLoaded',()=>{
+    const reload=document.getElementById('welcomeReload');
+    if(reload)reload.addEventListener('click',()=>location.reload());
+    window.setTimeout(()=>{
+      if(!window.__gesundheitsLogReady)revealStartupProblem('Die App-Initialisierung dauert ungewöhnlich lange. Bitte lade die App neu.');
+    },10000);
+  });
+})();
 const WELCOME_SEEN_KEY='gesundheitslog_welcome_seen_v2';
 function showWelcomeScreen(){
   document.documentElement.classList.remove('welcome-seen');
@@ -2237,6 +2261,7 @@ const databaseReady=init().then(async()=>{
   await restoreViewAfterReload();
   updateDiaryDateNavigation();
   appDatabaseInitialized=true;
+  window.__gesundheitsLogReady=true;
   startupStatus.textContent='Gesundheits-Log ist bereit.';
   const welcomeSeenThisTab=sessionStorage.getItem('gesundheitslog_welcome_seen_tab')==='1';
   const hasConfiguredSecurity=!!(securityConfig.enabled&&securityConfig.pinHash);
