@@ -1558,3 +1558,26 @@ section,
 #diary .other-feeling > h2 {
   font-size: var(--font-h1);
 }
+
+
+/* Dynamic feeling category delete controls. */
+#negativeFeelings > div > span,
+#positiveFeelings > div > span {
+  flex: 1;
+  min-width: 0;
+}
+#negativeFeelings > div > button,
+#positiveFeelings > div > button {
+  flex: 0 0 30px;
+  width: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  height: 30px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mute);
+  font-size: 22px;
+  line-height: 1;
+}
