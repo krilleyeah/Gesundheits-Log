@@ -1538,7 +1538,7 @@ $('#export').onclick=async()=>{
     const encryptedBackup=await encryptBackupFile(backup,encryptionKey);
     const exportTime=new Date();
     const timestamp=iso(exportTime)+'_'+pad(exportTime.getHours())+'-'+pad(exportTime.getMinutes())+'-'+pad(exportTime.getSeconds());
-    const filename=timestamp+'-Gesundheits-Log-verschluesselt.json';
+    const filename=timestamp+'-Gesundheits-Log.json';
     const json=JSON.stringify(encryptedBackup,null,2);
     // Share only the JSON file on iOS; do not attach a text payload.
     const delivery=await downloadBackupFile(json,filename);
