@@ -69,6 +69,7 @@
     .small{min-height:38px;padding:0 12px}.hint{font-size:var(--font-small)}.status{min-height:20px;color:var(--mute);font-weight:400;opacity:.78}.hidden{display:none!important}.backup{display:flex;gap:8px;flex-wrap:wrap}.backup button{min-height:42px}
     .notice{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:14px;color:var(--mute);font-size:var(--font-small)}
     #date{width:100%;max-width:220px}#eventDate{width:100%;max-width:220px}#profileBirthDate{width:100%;max-width:220px}#medStart{width:100%;max-width:220px}
+    #profile input,#profile textarea,#profile select{background:var(--bg)}#profile input:-webkit-autofill,#profile textarea:-webkit-autofill,#profile select:-webkit-autofill,#profile input:-webkit-autofill:focus,#profile textarea:-webkit-autofill:focus,#profile select:-webkit-autofill:focus{-webkit-text-fill-color:var(--ink);-webkit-box-shadow:0 0 0 1000px var(--bg) inset;box-shadow:0 0 0 1000px var(--bg) inset;caret-color:var(--ink)}
     .date-navigation{display:flex;align-items:center;gap:8px;max-width:360px}
     .date-nav-button{width:40px;height:42px;flex:0 0 40px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);font-size:24px;line-height:1;cursor:pointer}
     .date-nav-button:disabled{opacity:.35;cursor:default}
@@ -1572,8 +1573,8 @@ async function importBackupAtomically(data,{recovery=false}={}){
   const importedEvents=(data.events??[]).map(e=>({...e,id:e.id||crypto.randomUUID()}));
   const importedPayload={format:'gesundheitstagebuch-backup',version:3,authorName:typeof data.authorName==='string'?data.authorName:'',profile:data.profile&&typeof data.profile==='object'?data.profile:{},entries:importedEntries,medications:importedMeds,conditions:importedConditions,events:importedEvents};
   if(!validateBackupData(importedPayload))throw new Error('Die Sicherungsdatei enthält unvollständige, ungültige oder doppelte Datensätze. Der bisherige Datenbestand wurde nicht verändert.');
-  const stores=['entries','meds','conditions','events'];
-  const encryptedImport={entries:await Promise.all(importedEntries.map(item=>encryptRecord('entries',item))),meds:await Promise.all(importedMeds.map(item=>encryptRecord('meds',item))),conditions:await Promise.all(importedConditions.map(item=>encryptRecord('conditions',item))),events:await Promise.all(importedEvents.map(item=>encryptRecord('events',item)))};
+  const stores=['entries','meds','conditions','events','profile'];
+  const encryptedImport={entries:await Promise.all(importedEntries.map(item=>encryptRecord('entries',item))),meds:await Promise.all(importedMeds.map(item=>encryptRecord('meds',item))),conditions:await Promise.all(importedConditions.map(item=>encryptRecord('conditions',item))),events:await Promise.all(importedEvents.map(item=>encryptRecord('events',item))),profile:await encryptRecord('profile',{key:'personal',value:importedPayload.profile})};
   await runMainDatabaseMutation(()=>new Promise((resolve,reject)=>{
     const transaction=db.transaction(stores,'readwrite');
     let operationError=null;
@@ -1586,7 +1587,8 @@ async function importBackupAtomically(data,{recovery=false}={}){
     encryptedImport.meds.forEach(item=>transaction.objectStore('meds').put(item));
     encryptedImport.conditions.forEach(item=>transaction.objectStore('conditions').put(item));
     encryptedImport.events.forEach(item=>transaction.objectStore('events').put(item));
-    const expected={entries:importedEntries,meds:importedMeds,conditions:importedConditions,events:importedEvents};
+    transaction.objectStore('profile').put(encryptedImport.profile);
+    const expected={entries:importedEntries,meds:importedMeds,conditions:importedConditions,events:importedEvents,profile:[{key:'personal',value:importedPayload.profile}]};
     const actual={};
     let completedReads=0;
     stores.forEach(storeName=>{
@@ -1596,7 +1598,7 @@ async function importBackupAtomically(data,{recovery=false}={}){
         actual[storeName]=await Promise.all((request.result||[]).map(item=>decryptRecord(storeName,item)));
         completedReads++;
         if(completedReads===stores.length){
-          const keyFor={entries:'date',meds:'id',conditions:'id',events:'id'};
+          const keyFor={entries:'date',meds:'id',conditions:'id',events:'id',profile:'key'};
           const canonical=(items,key)=>items.slice().sort((a,b)=>String(a[key]).localeCompare(String(b[key])));
           for(const name of stores){
             if(stableBackupSerialize(canonical(actual[name],keyFor[name]))!==stableBackupSerialize(canonical(expected[name],keyFor[name]))){
@@ -1612,7 +1614,7 @@ async function importBackupAtomically(data,{recovery=false}={}){
   entries=Object.fromEntries(importedEntries.map(item=>[item.date,item]));
   meds={list:importedMeds};conditions=importedConditions;events=importedEvents;
   if(typeof data.authorName==='string'){authorName.value=data.authorName;persistAuthorName();}
-  await saveProfileData(importedPayload.profile);await loadProfile();
+  await loadProfile();
   renderConditions();renderEvents();setEntryDateToToday();fill($('#date').value);render();renderMeds();
   const counts=`${importedEntries.length} Tagebucheinträge, ${importedMeds.length} Medikamente, ${importedConditions.length} Krankheiten und ${importedEvents.length} Ereignisse`;
   $('#backupStatus').textContent='Import erfolgreich: '+counts+'.';
