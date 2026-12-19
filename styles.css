@@ -1547,3 +1547,21 @@ section,
 .field {
   display: flow-root;
 }
+
+
+/* Diary rating buttons: neutral grey until explicitly selected. */
+#diary .rating button.rating-number {
+  background: var(--field);
+  color: var(--mute);
+  border-color: var(--line);
+}
+
+#diary .rating button.rating-number.rating-number-selected {
+  background: var(--acc);
+  color: #fff;
+  border-color: var(--acc);
+}
+
+#diary .other-feeling > label {
+  font-size: var(--font-h1);
+}

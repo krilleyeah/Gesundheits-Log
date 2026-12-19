@@ -94,7 +94,7 @@
       <div id="ratings"></div>
 
       <section class="feelings-section" style="border-top:0;margin-top:8px;padding-top:0">
-        <h2>Negative Gefühle und Zustände</h2>
+        <h1>Negative Gefühle und Zustände</h1>
         <p class="hint">Was war heute präsent? Mehrfachauswahl möglich.</p>
         <div class="feeling-grid" id="negativeFeelings">
           <label><input type="checkbox" value="Traurigkeit"> Traurigkeit</label>
@@ -109,7 +109,7 @@
           <label><input type="checkbox" value="Stress"> Stress</label>
         </div>
         <div class="field other-feeling"><label for="negativeOther">Anderes negatives Gefühl</label><input id="negativeOther" type="text" placeholder="Falls etwas fehlt …"></div>
-        <h2>Positive Gefühle und Zustände</h2>
+        <h1>Positive Gefühle und Zustände</h1>
         <p class="hint">Auch kleine positive Momente zählen.</p>
         <div class="feeling-grid" id="positiveFeelings">
           <label><input type="checkbox" value="Freude"> Freude</label>
@@ -123,11 +123,11 @@
         </div>
         <div class="field other-feeling"><label for="positiveOther">Anderes positives Gefühl</label><input id="positiveOther" type="text" placeholder="Falls etwas fehlt …"></div>
       </section>
-      <div class="field"><h2>Schlaf</h2><textarea id="sleep" aria-label="Schlaf" rows="2" placeholder="Zum Beispiel: 7 Stunden, zweimal wach"></textarea></div>
-      <div class="field"><h2>Blutdruck und Puls</h2><div class="row"><input type="text" id="sys" inputmode="numeric" pattern="[0-9]*" placeholder="oben" aria-label="Blutdruck oben"><input type="text" id="dia" inputmode="numeric" pattern="[0-9]*" placeholder="unten" aria-label="Blutdruck unten"><input type="text" id="pulse" inputmode="numeric" pattern="[0-9]*" placeholder="Puls" aria-label="Puls"></div></div>
-      <div class="field"><h2>Medikamente und Änderungen</h2><textarea id="medChanges" aria-label="Medikamente und Änderungen" rows="2" placeholder="Zum Beispiel: Präparat, Dosisänderung, Uhrzeit"></textarea></div>
-      <div class="field"><h2>Bedarfsmedikament</h2><div class="seg" id="needMedication"><button type="button" data-value="nein" aria-pressed="false">Nein</button><button type="button" class="btn-red" data-value="ja" aria-pressed="false">Ja</button></div><div id="needMedicationDetails" class="hidden" style="margin-top:8px"><input id="needMedicationText" placeholder="Medikament, Alkohol, Droge" aria-label="Bedarfsmedikament Details" type="text"></div></div>
-      <div class="field"><label for="notes">Notizen</label><textarea id="notes" rows="6" placeholder="Was war heute los? Was möchtest du festhalten?"></textarea></div>
+      <div class="field"><h1>Schlaf</h1><textarea id="sleep" aria-label="Schlaf" rows="2" placeholder="Zum Beispiel: 7 Stunden, zweimal wach"></textarea></div>
+      <div class="field"><h1>Blutdruck und Puls</h1><div class="row"><input type="text" id="sys" inputmode="numeric" pattern="[0-9]*" placeholder="oben" aria-label="Blutdruck oben"><input type="text" id="dia" inputmode="numeric" pattern="[0-9]*" placeholder="unten" aria-label="Blutdruck unten"><input type="text" id="pulse" inputmode="numeric" pattern="[0-9]*" placeholder="Puls" aria-label="Puls"></div></div>
+      <div class="field"><h1>Medikamente und Änderungen</h1><textarea id="medChanges" aria-label="Medikamente und Änderungen" rows="2" placeholder="Zum Beispiel: Präparat, Dosisänderung, Uhrzeit"></textarea></div>
+      <div class="field"><h1>Bedarfsmedikament</h1><div class="seg" id="needMedication"><button type="button" data-value="nein" aria-pressed="false">Nein</button><button type="button" class="btn-red" data-value="ja" aria-pressed="false">Ja</button></div><div id="needMedicationDetails" class="hidden" style="margin-top:8px"><input id="needMedicationText" placeholder="Medikament, Alkohol, Droge" aria-label="Bedarfsmedikament Details" type="text"></div></div>
+      <div class="field"><h1><label for="notes">Notizen</label></h1><textarea id="notes" rows="6" placeholder="Was war heute los? Was möchtest du festhalten?"></textarea></div>
       <p class="status" id="status" role="status" aria-live="polite"></p>
     </section>
     
@@ -1127,8 +1127,8 @@ document.getElementById('saveProfile').addEventListener('click',async()=>{const 
 updateEmergencyCallLink();
 const authorName={value:localStorage.getItem('gesundheitstagebuch-author')||''};
 const persistAuthorName=()=>localStorage.setItem('gesundheitstagebuch-author',authorName.value);
-function buildRatings(){fields.forEach(([key,label,hint])=>{const wrap=document.createElement('div');wrap.className='field';wrap.innerHTML=`<div class="rating-heading"><h2>${label}</h2><span class="hint">${hint}</span></div><div class="rating" data-key="${key}"></div>`;for(let i=1;i<=10;i++){const b=document.createElement('button');b.type='button';b.textContent=i;b.setAttribute('aria-pressed','false');b.onclick=()=>{current[key]=current[key]===i?null:i;paintRatings();scheduleAutoSave();};wrap.querySelector('.rating').append(b);}$('#ratings').append(wrap);});}
-function paintRatings(){document.querySelectorAll('.rating').forEach(r=>r.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',current[r.dataset.key]===i+1?'true':'false')));}
+function buildRatings(){fields.forEach(([key,label,hint])=>{const wrap=document.createElement('div');wrap.className='field';wrap.innerHTML=`<div class="rating-heading"><h1>${label}</h1><span class="hint">${hint}</span></div><div class="rating" data-key="${key}"></div>`;for(let i=1;i<=10;i++){const b=document.createElement('button');b.type='button';b.textContent=i;b.className='rating-number';b.setAttribute('aria-pressed','false');b.onclick=()=>{current[key]=current[key]===i?null:i;paintRatings();scheduleAutoSave();};wrap.querySelector('.rating').append(b);}$('#ratings').append(wrap);});}
+function paintRatings(){document.querySelectorAll('.rating').forEach(r=>r.querySelectorAll('button').forEach((b,i)=>{const selected=current[r.dataset.key]===i+1;b.setAttribute('aria-pressed',selected?'true':'false');b.classList.toggle('rating-number-selected',selected);}));}
 function setAsNeededMedication(v){current.asNeededMedication=v;$('#needMedication').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.value===v?'true':'false'));$('#needMedicationDetails').classList.toggle('hidden',v!=='ja');}
 $('#needMedication').querySelectorAll('button').forEach(b=>b.onclick=()=>{setAsNeededMedication(current.asNeededMedication===b.dataset.value?null:b.dataset.value);scheduleAutoSave();});
 function fill(date){const e=entries[date]||{};current={mood:e.mood??null,drive:e.drive??null,joy:e.joy??null,asNeededMedication:e.asNeededMedication??'nein'};paintRatings();['negativeFeelings','positiveFeelings'].forEach(id=>{const chosen=e[id]||[];document.querySelectorAll('#'+id+' input[type=checkbox]').forEach(c=>c.checked=chosen.includes(c.value));});$('#negativeOther').value=e.negativeOther||'';$('#positiveOther').value=e.positiveOther||'';$('#sleep').value=e.sleep||'';$('#sys').value=e.sys??'';$('#dia').value=e.dia??'';$('#pulse').value=e.pulse??'';$('#needMedicationText').value=e.asNeededMedicationDetails||'';$('#medChanges').value=e.medChanges||'';$('#notes').value=e.notes||'';resizeDiaryNotes();setAsNeededMedication(e.asNeededMedication??'nein');}
