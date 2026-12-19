@@ -1619,7 +1619,7 @@ $('#aiAnalysis').onclick=async()=>{
       codeFence+'json',
       jsonContent,
       codeFence
-    ].join('\\n');
+    ].join('\n');
     const exportTime=new Date();
     const timestamp=iso(exportTime)+'_'+pad(exportTime.getHours())+'-'+pad(exportTime.getMinutes())+'-'+pad(exportTime.getSeconds());
     const filename=timestamp+'-Gesundheits-Log-KI-Analyse.md';
