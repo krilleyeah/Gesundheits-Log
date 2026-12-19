@@ -1669,6 +1669,11 @@ function requestBackupPin(data){
       try{
         const key=await deriveDataEncryptionKey(pin,data.salt);
         const decrypted=await decryptBackupFile(data,key);
+        // Persist the recovered key when the backup uses this installation's PIN salt.
+        // The same PIN and salt must always produce the same key for app data and backups.
+        if(data.salt===securityConfig.pinSalt){
+          await saveDataEncryptionKey(key);
+        }
         finish(decrypted);
       }catch(e){
         error.textContent='PIN falsch oder Backup beschädigt. Bitte erneut versuchen.';
