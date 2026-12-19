@@ -6,7 +6,6 @@
   <meta name="theme-color" content="#2b6b8a">
   <meta name="description" content="Persönliches Tagebuch für Stimmung und Wohlbefinden.">
   <script src="./app-config.js"></script>
-  <script>window.APP_CONFIG=window.APP_CONFIG||Object.freeze({VERSION:'v2.34'});</script>
   <script>try{const returnToApp=new URLSearchParams(location.search).get("return")==="app";if(window.opener)sessionStorage.removeItem("gesundheitslog_welcome_seen_tab");if(sessionStorage.getItem("gesundheitslog_welcome_seen_tab")==="1"||returnToApp){document.documentElement.classList.add("welcome-seen");if(returnToApp)sessionStorage.setItem("gesundheitslog_welcome_seen_tab","1")}}catch(e){if(new URLSearchParams(location.search).get("return")==="app")document.documentElement.classList.add("welcome-seen")}</script>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192-v223.png" type="image/png"><link rel="apple-touch-icon" href="./apple-touch-icon-v223.png">
@@ -614,14 +613,16 @@ async function checkForPublishedUpdate(){
   if(!appDatabaseInitialized||updateCheckRunning)return;
   updateCheckRunning=true;
   try{
-    const response=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});
+    const response=await fetch('./app-config.js?check='+Date.now(),{cache:'no-store'});
     if(!response.ok)return;
-    const published=await response.json();
-    if(typeof published.version!=='string'||published.version===APP_CONFIG.VERSION)return;
+    const publishedSource=await response.text();
+    const publishedMatch=publishedSource.match(/VERSION\s*:\s*['"]([^'"]+)['"]/);
+    if(!publishedMatch||publishedMatch[1]===APP_CONFIG.VERSION)return;
+    const publishedVersion=publishedMatch[1];
     let attemptedVersion='';
     try{attemptedVersion=sessionStorage.getItem(UPDATE_RELOAD_VERSION_KEY)||'';}catch(error){}
-    if(attemptedVersion===published.version)return;
-    try{sessionStorage.setItem(UPDATE_RELOAD_VERSION_KEY,published.version);}catch(error){}
+    if(attemptedVersion===publishedVersion)return;
+    try{sessionStorage.setItem(UPDATE_RELOAD_VERSION_KEY,publishedVersion);}catch(error){}
     await saveViewBeforeReload();
     // Navigation requests are network-first in sw.js, so a confirmed version
     // change can safely reload the page without clearing user data or caches.
