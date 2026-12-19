@@ -96,10 +96,10 @@
       <section class="feelings-section" style="border-top:0;margin-top:8px;padding-top:0">
         <h1>Negative Gefühle und Zustände</h1>
         <div class="feeling-grid" id="negativeFeelings"></div>
-        <div class="field other-feeling"><h2 id="negativeOtherHeading">Neue Kategorie hinzufügen</h2><input id="negativeOther" type="text" placeholder="Kategorie eingeben" aria-labelledby="negativeOtherHeading"></div>
+        <div class="field other-feeling"><h2 id="negativeOtherHeading">Neue Kategorie hinzufügen</h2><div class="feeling-category-add-row"><input id="negativeOther" type="text" placeholder="Kategorie eingeben" aria-labelledby="negativeOtherHeading"><button type="button" class="primary" id="saveNegativeCategory">Speichern</button></div></div>
         <h1>Positive Gefühle und Zustände</h1>
         <div class="feeling-grid" id="positiveFeelings"></div>
-        <div class="field other-feeling"><h2 id="positiveOtherHeading">Neue Kategorie hinzufügen</h2><input id="positiveOther" type="text" placeholder="Kategorie eingeben" aria-labelledby="positiveOtherHeading"></div>
+        <div class="field other-feeling"><h2 id="positiveOtherHeading">Neue Kategorie hinzufügen</h2><div class="feeling-category-add-row"><input id="positiveOther" type="text" placeholder="Kategorie eingeben" aria-labelledby="positiveOtherHeading"><button type="button" class="primary" id="savePositiveCategory">Speichern</button></div></div>
       </section>
       <div class="field"><h1>Schlaf</h1><textarea id="sleep" aria-label="Schlaf" rows="2" placeholder="Zum Beispiel: 7 Stunden, zweimal wach"></textarea></div>
       <div class="field"><h1>Blutdruck und Puls</h1><div class="row"><input type="text" id="sys" inputmode="numeric" pattern="[0-9]*" placeholder="oben" aria-label="Blutdruck oben"><input type="text" id="dia" inputmode="numeric" pattern="[0-9]*" placeholder="unten" aria-label="Blutdruck unten"><input type="text" id="pulse" inputmode="numeric" pattern="[0-9]*" placeholder="Puls" aria-label="Puls"></div></div>
@@ -1168,10 +1168,11 @@ async function addFeelingCategory(kind,input){
   }catch(error){$('#status').textContent='Kategorie konnte nicht gespeichert werden: '+error.message;}
   finally{addingFeelingCategory=false;}
 }
-for(const [kind,id] of [['negative','negativeOther'],['positive','positiveOther']]){
+for(const [kind,id,buttonId] of [['negative','negativeOther','saveNegativeCategory'],['positive','positiveOther','savePositiveCategory']]){
   const input=$('#'+id);
+  const button=$('#'+buttonId);
+  button.addEventListener('click',()=>addFeelingCategory(kind,input));
   input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();addFeelingCategory(kind,input);}});
-  input.addEventListener('change',()=>addFeelingCategory(kind,input));
 }
 function fill(date){const e=entries[date]||{};current={mood:e.mood??null,drive:e.drive??null,joy:e.joy??null,asNeededMedication:e.asNeededMedication??'nein'};paintRatings();['negativeFeelings','positiveFeelings'].forEach(id=>{const chosen=e[id]||[];document.querySelectorAll('#'+id+' input[type=checkbox]').forEach(c=>c.checked=chosen.includes(c.value));});$('#negativeOther').value='';$('#positiveOther').value='';$('#sleep').value=e.sleep||'';$('#sys').value=e.sys??'';$('#dia').value=e.dia??'';$('#pulse').value=e.pulse??'';$('#needMedicationText').value=e.asNeededMedicationDetails||'';$('#medChanges').value=e.medChanges||'';$('#notes').value=e.notes||'';resizeDiaryNotes();setAsNeededMedication(e.asNeededMedication??'nein');}
 function resizeDiaryNotes(){const field=$('#notes');if(!field)return;field.style.height='auto';const contentHeight=field.scrollHeight;field.style.height=Math.max(contentHeight,160)+'px';}
@@ -1201,7 +1202,7 @@ $('#date').onchange=async()=>{
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushAutoSave().catch(err=>console.error('Speichern beim Verlassen fehlgeschlagen',err));else updateDiaryDateLimit();});
 window.addEventListener('focus',updateDiaryDateLimit);
 window.addEventListener('pagehide',()=>{flushAutoSave().catch(err=>console.error('Speichern beim Schließen fehlgeschlagen',err));});
-['negativeOther','positiveOther','sleep','sys','dia','pulse','needMedicationText','medChanges','notes'].forEach(id=>{const el=$('#'+id);el.addEventListener('input',scheduleAutoSave);el.addEventListener('change',scheduleAutoSave);});
+['sleep','sys','dia','pulse','needMedicationText','medChanges','notes'].forEach(id=>{const el=$('#'+id);el.addEventListener('input',scheduleAutoSave);el.addEventListener('change',scheduleAutoSave);});
 $('#notes').addEventListener('input',resizeDiaryNotes);
 $('#notes').addEventListener('focus',()=>{const field=$('#notes');setTimeout(()=>{resizeDiaryNotes();field.scrollIntoView({behavior:'smooth',block:'center'});},300);});
 $('#notes').addEventListener('blur',()=>{resizeDiaryNotes();});
