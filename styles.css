@@ -1607,8 +1607,8 @@ section,
   width: 100%;
 }
 .feeling-category-add-row input {
-  flex: 0 0 50%;
-  width: 50%;
+  flex: 1 1 70%;
+  width: 70%;
   min-width: 0;
   box-sizing: border-box;
 }
