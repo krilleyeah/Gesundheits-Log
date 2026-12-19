@@ -24,7 +24,7 @@
       --font-control:calc(18px * var(--font-scale));
       --font-small:calc(17px * var(--font-scale));
       --font-tiny:calc(15px * var(--font-scale));
-      --font-h1:calc(28px * var(--font-scale));
+      --font-h1:calc(24px * var(--font-scale));
       --font-h2:calc(21px * var(--font-scale));
       margin:0 auto;max-width:640px;touch-action:manipulation;
       padding:calc(18px + env(safe-area-inset-top)) 16px calc(42px + env(safe-area-inset-bottom));
@@ -511,6 +511,7 @@ html.welcome-seen #welcomeScreen{display:none!important;}
           <option value="xlarge">Sehr groß</option>
         </select>
         <p class="hint">Vergrößert normale Texte, Beschriftungen und Überschriften. Deine Auswahl bleibt auf diesem Gerät gespeichert.</p>
+        <p id="fontSizeStatus" class="status" role="status" aria-live="polite"></p>
       </div>
     </section>
     
@@ -1338,9 +1339,22 @@ $('#deleteAllData').addEventListener('click',async()=>{
 });
 const FONT_SIZE_KEY='gesundheitslog-font-size';
 const fontSizeSetting=$('#fontSizeSetting');
-function applyFontSize(value){const allowed=['normal','large','xlarge'];const size=allowed.includes(value)?value:'normal';document.body.dataset.fontSize=size;fontSizeSetting.value=size;try{localStorage.setItem(FONT_SIZE_KEY,size);}catch(e){}}
-applyFontSize(localStorage.getItem(FONT_SIZE_KEY)||'large');
-fontSizeSetting.addEventListener('change',()=>applyFontSize(fontSizeSetting.value));
+const allowedFontSizes=['normal','large','xlarge'];
+function applyFontSize(value){const size=allowedFontSizes.includes(value)?value:'normal';document.body.dataset.fontSize=size;fontSizeSetting.value=size;}
+applyFontSize('normal');
+fontSizeSetting.addEventListener('change',async()=>{
+  const size=allowedFontSizes.includes(fontSizeSetting.value)?fontSizeSetting.value:'normal';
+  applyFontSize(size);
+  const status=$('#fontSizeStatus');
+  status.textContent='Speichere …';
+  try{
+    await writeStoredValue('appState','fontSize',size);
+    const verified=await readStoredValue('appState','fontSize');
+    if(verified!==size)throw new Error('Die gespeicherte Auswahl konnte nicht bestätigt werden.');
+    try{localStorage.removeItem(FONT_SIZE_KEY);}catch(error){}
+    status.textContent='Schriftgröße gespeichert.';
+  }catch(error){status.textContent='Schriftgröße konnte nicht gespeichert werden: '+error.message;}
+});
 const profileFields=['profileName','profileAddress','profilePhone','profileEmail','profileBirthDate','profileEmergencyName','profileEmergencyPhone','profileInsurance','profileInsuranceNumber','profileDoctors'];
 async function readProfile(){const data=await readStoredValue('profile','personal');return data&&typeof data==='object'&&!Array.isArray(data)?data:{};}
 async function saveProfileData(data){await runMainDatabaseMutation(()=>writeStoredValue('profile','personal',data));scheduleInternalBackup();}
@@ -2329,7 +2343,16 @@ document.getElementById('securitySaveBtn')?.addEventListener('click',async()=>{
 
 
 // First-time visitors must configure encryption; returning users go straight to the app lock.
-async function init(){buildRatings();db=await openDB();const storedDataKey=await loadDataEncryptionKey();const storedDataKeyVersion=await readStoredValue('appState','dataEncryptionKeyVersion');if(storedDataKey&&storedDataKeyVersion===2){HEALTH_DATA_KEY_PROMISE=Promise.resolve(storedDataKey);HEALTH_DATA_KEY_VERSION=2;}await migrateLegacyLocalStorage();const savedFont=await readStoredValue('appState','fontSize');if(savedFont)applyFontSize(savedFont,{persist:false});const savedAuthor=await readStoredValue('appState','authorName');if(typeof savedAuthor==='string')authorName.value=savedAuthor;await restoreInternalBackupIfNeeded();await migrateHealthDataEncryption();await loadProfile();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];const cleaned=conditions.filter(c=>!(starterNames.includes(c.name)&&!c.since&&!c.note));if(cleaned.length!==conditions.length){conditions=cleaned;await saveConditions();}setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();await ensureAppUnlocked();}
+async function init(){buildRatings();db=await openDB();const storedDataKey=await loadDataEncryptionKey();const storedDataKeyVersion=await readStoredValue('appState','dataEncryptionKeyVersion');if(storedDataKey&&storedDataKeyVersion===2){HEALTH_DATA_KEY_PROMISE=Promise.resolve(storedDataKey);HEALTH_DATA_KEY_VERSION=2;}await migrateLegacyLocalStorage();const savedFont=await readStoredValue('appState','fontSize');
+  if(allowedFontSizes.includes(savedFont))applyFontSize(savedFont);
+  else{
+    let legacyFont=null;
+    try{legacyFont=localStorage.getItem(FONT_SIZE_KEY);}catch(error){}
+    const initialFont=allowedFontSizes.includes(legacyFont)?legacyFont:'normal';
+    applyFontSize(initialFont);
+    await writeStoredValue('appState','fontSize',initialFont);
+    try{localStorage.removeItem(FONT_SIZE_KEY);}catch(error){}
+  }const savedAuthor=await readStoredValue('appState','authorName');if(typeof savedAuthor==='string')authorName.value=savedAuthor;await restoreInternalBackupIfNeeded();await migrateHealthDataEncryption();await loadProfile();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];const cleaned=conditions.filter(c=>!(starterNames.includes(c.name)&&!c.since&&!c.note));if(cleaned.length!==conditions.length){conditions=cleaned;await saveConditions();}setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();await ensureAppUnlocked();}
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){
     flushAutoSave().then(()=>flushInternalBackup()).catch(error=>console.warn('Sicherung beim Verlassen fehlgeschlagen:',error));
