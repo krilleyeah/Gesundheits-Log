@@ -566,7 +566,7 @@ section {
 }
 
 .menu-dropdown {
-  top: 100%;
+  top: 48px;
 }
 
 .menu-panel > button[data-tab="diary"][aria-current="page"] {
