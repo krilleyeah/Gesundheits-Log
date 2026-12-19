@@ -1164,13 +1164,13 @@ async function decryptRecord(store,value){if(!value||![1,2].includes(value.__enc
 async function migrateHealthDataEncryption(){
   for(const store of ['entries','meds','conditions','events']){
     const raw=await new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readonly');const request=transaction.objectStore(store).getAll();request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error);transaction.onerror=()=>reject(transaction.error);});
-    const legacy=raw.filter(item=>item&&item.__encrypted!==1);
+    const legacy=raw.filter(item=>item&&item.__encrypted!==1&&item.__encrypted!==2);
     if(!legacy.length)continue;
     const encrypted=await Promise.all(legacy.map(item=>encryptRecord(store,item)));
     await new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readwrite');encrypted.forEach(item=>transaction.objectStore(store).put(item));transaction.oncomplete=resolve;transaction.onerror=()=>reject(transaction.error);transaction.onabort=()=>reject(transaction.error||new Error('Verschlüsselungsmigration abgebrochen.'));});
   }
   const profileRecord=await new Promise((resolve,reject)=>{const transaction=db.transaction('profile','readonly');const request=transaction.objectStore('profile').get('personal');request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error);transaction.onerror=()=>reject(transaction.error);});
-  if(profileRecord&&profileRecord.__encrypted!==1){
+  if(profileRecord&&profileRecord.__encrypted!==1&&profileRecord.__encrypted!==2){
     const encrypted=await encryptRecord('profile',{key:'personal',value:profileRecord.value});
     await new Promise((resolve,reject)=>{const transaction=db.transaction('profile','readwrite');transaction.objectStore('profile').put(encrypted);transaction.oncomplete=resolve;transaction.onerror=()=>reject(transaction.error);transaction.onabort=()=>reject(transaction.error||new Error('Profilverschlüsselung abgebrochen.'));});
   }
@@ -2266,12 +2266,32 @@ const databaseReady=init().then(async()=>{
   }
   await checkForPublishedUpdate();
   return true;
-}).catch(error=>{
+}).catch(async error=>{
   console.error('Initialisierung fehlgeschlagen',error);
   $('#status').textContent='Initialisierung fehlgeschlagen: '+error.message;
-  startupStatus.textContent='Die Datenbank konnte nicht vollständig geladen werden. Bitte lade die Seite erneut.';
-  startupContinue.hidden=true;
+  startupStatus.textContent='Die Datenbank konnte nicht vollständig geladen werden: '+error.message;
+  startupContinue.hidden=false;
+  startupContinue.disabled=false;
+  startupContinue.textContent='Erneut versuchen';
   startupBypass.hidden=true;
+
+  // If the database opened before initialization failed, still offer the
+  // configured PIN or biometric unlock instead of leaving a buttonless screen.
+  try{
+    if(db){
+      await loadSecurityConfig();
+      if(securityConfig.enabled&&securityConfig.pinHash){
+        document.getElementById('welcomeScreen').classList.add('hidden');
+        document.documentElement.classList.add('welcome-seen');
+        showLockScreen();
+      }else{
+        const prompt=$('#welcomeSecurityPrompt');
+        if(prompt)prompt.classList.remove('hidden');
+      }
+    }
+  }catch(recoveryError){
+    console.error('Sicherheitsbildschirm konnte nicht vorbereitet werden',recoveryError);
+  }
   return false;
 });
 </script>
