@@ -16,11 +16,11 @@
 
 </head>
 <body>
-  <section id="welcomeScreen" class="welcome-screen" aria-labelledby="welcomeTitle">
+  <section id="welcomeScreen" class="welcome-screen" aria-label="Sicherheitsverschlüsselung">
     <div class="welcome-content">
       <img class="welcome-brand-logo" src="./gesundheitslog-logo.png" alt="Gesundheits-Log">
       <div id="welcomeSecurityPrompt" class="welcome-security-prompt">
-        <h1 id="welcomeTitle">Sicherheitsverschlüsselung</h1>
+        <h1>Sicherheitsverschlüsselung</h1>
         <p class="welcome-security-text">Richte die Verschlüsselung deiner Gesundheitsdaten ein. Dafür ist eine vierstellige PIN erforderlich. Wenn dein Gerät es unterstützt, kannst du zusätzlich Face ID oder Touch ID verwenden.</p>
         <button type="button" class="primary" id="welcomeSecuritySetup">Verschlüsselung einrichten</button>
       </div>
@@ -29,11 +29,11 @@
     </div>
   </section>
 
-  <div id="lockScreen" class="lock-screen hidden" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+  <div id="lockScreen" class="lock-screen hidden" role="dialog" aria-modal="true" aria-label="App geschützt">
     <div class="lock-content">
       <img class="lock-logo" src="./gesundheitslog-logo.png" alt="Gesundheits-Log">
       <span class="lock-version" data-app-version></span>
-      <h1 id="lockTitle">App geschützt</h1>
+      <h1>App geschützt</h1>
       <p class="lock-hint" id="lockHint">Bitte entsperren</p>
       <div id="lockBiometricArea" class="lock-biometric hidden">
         <button type="button" class="primary" id="lockBiometricBtn">Mit Biometrie entsperren</button>
@@ -48,9 +48,9 @@
     </div>
   </div>
 
-  <div id="backupPinDialog" class="backup-pin-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="backupPinTitle">
+  <div id="backupPinDialog" class="backup-pin-overlay hidden" role="dialog" aria-modal="true" aria-label="Backup-PIN eingeben">
     <div class="backup-pin-card">
-      <h2 id="backupPinTitle">Backup-PIN eingeben</h2>
+      <h2>Backup-PIN eingeben</h2>
       <p>Dieses Backup ist verschlüsselt. Gib die vierstellige PIN ein, mit der dieses Backup erstellt wurde.</p>
       <label for="backupPinInput">Vierstellige PIN</label>
       <input id="backupPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="4 Ziffern">
@@ -123,9 +123,9 @@
         </div>
         <div class="field other-feeling"><label for="positiveOther">Anderes positives Gefühl</label><input id="positiveOther" type="text" placeholder="Falls etwas fehlt …"></div>
       </section>
-      <div class="field"><h2 id="sleepHeading">Schlaf</h2><textarea id="sleep" aria-labelledby="sleepHeading" rows="2" placeholder="Zum Beispiel: 7 Stunden, zweimal wach"></textarea></div>
+      <div class="field"><h2>Schlaf</h2><textarea id="sleep" aria-label="Schlaf" rows="2" placeholder="Zum Beispiel: 7 Stunden, zweimal wach"></textarea></div>
       <div class="field"><h2>Blutdruck und Puls</h2><div class="row"><input type="text" id="sys" inputmode="numeric" pattern="[0-9]*" placeholder="oben" aria-label="Blutdruck oben"><input type="text" id="dia" inputmode="numeric" pattern="[0-9]*" placeholder="unten" aria-label="Blutdruck unten"><input type="text" id="pulse" inputmode="numeric" pattern="[0-9]*" placeholder="Puls" aria-label="Puls"></div></div>
-      <div class="field"><h2 id="medChangesHeading">Medikamente und Änderungen</h2><textarea id="medChanges" aria-labelledby="medChangesHeading" rows="2" placeholder="Zum Beispiel: Präparat, Dosisänderung, Uhrzeit"></textarea></div>
+      <div class="field"><h2>Medikamente und Änderungen</h2><textarea id="medChanges" aria-label="Medikamente und Änderungen" rows="2" placeholder="Zum Beispiel: Präparat, Dosisänderung, Uhrzeit"></textarea></div>
       <div class="field"><h2>Bedarfsmedikament</h2><div class="seg" id="needMedication"><button type="button" data-value="nein" aria-pressed="false">Nein</button><button type="button" class="btn-red" data-value="ja" aria-pressed="false">Ja</button></div><div id="needMedicationDetails" class="hidden" style="margin-top:8px"><input id="needMedicationText" placeholder="Medikament, Alkohol, Droge" aria-label="Bedarfsmedikament Details" type="text"></div></div>
       <div class="field"><label for="notes">Notizen</label><textarea id="notes" rows="6" placeholder="Was war heute los? Was möchtest du festhalten?"></textarea></div>
       <p class="status" id="status" role="status" aria-live="polite"></p>
@@ -153,7 +153,7 @@
       <div id="medList"></div>
     </section>
     <section>
-      <h2 id="medHeading">Medikament hinzufügen</h2>
+      <h2>Medikament hinzufügen</h2>
       <div class="field"><label for="medName">Name</label><input id="medName" placeholder="Präparat" type="text"></div>
       <div class="field"><label for="medDose">Dosis</label><input id="medDose" placeholder="z. B. 100 mg" type="text"></div>
       <div class="field"><label for="medTimes">Zeiten</label><input id="medTimes" placeholder="z. B. morgens" type="text"></div>
@@ -170,7 +170,7 @@
       <div id="conditionList"></div>
     </section>
     <section>
-      <h2 id="conditionHeading">Krankheit hinzufügen</h2>
+      <h2>Krankheit hinzufügen</h2>
       <div class="field"><label for="conditionName">Bezeichnung</label><textarea class="condition-name-input" id="conditionName" rows="2" placeholder="Name der Erkrankung"></textarea></div>
       <div class="field"><label for="conditionSince">Seit wann (optional)</label><input id="conditionSince" type="date"></div>
       <div class="field"><label for="conditionNote">Beschreibung / wichtige Informationen</label><textarea id="conditionNote" rows="4" placeholder="Diagnose, Verlauf oder wichtige Hinweise"></textarea></div>
@@ -181,17 +181,17 @@
   <main id="profile" class="hidden">
     <section style="border-top:0;margin-top:20px;padding-top:0">
       <p class="hint">Persönliche und medizinische Kontaktdaten. Nur der Name ist erforderlich; alle weiteren Angaben sind optional.</p>
-      <div class="field"><h2 id="profileNameHeading">Name *</h2><input id="profileName" type="text" autocomplete="name" required aria-labelledby="profileNameHeading"></div>
-      <div class="field"><h2 id="profileAddressHeading">Adresse / Anschrift</h2><textarea id="profileAddress" rows="3" autocomplete="street-address" aria-labelledby="profileAddressHeading"></textarea></div>
-      <div class="field"><h2 id="profilePhoneHeading">Telefonnummer</h2><input id="profilePhone" type="tel" autocomplete="tel" aria-labelledby="profilePhoneHeading"></div>
-      <div class="field"><h2 id="profileEmailHeading">E-Mail</h2><input id="profileEmail" type="email" autocomplete="email" aria-labelledby="profileEmailHeading"></div>
-      <div class="field"><h2 id="profileBirthDateHeading">Geburtsdatum</h2><input id="profileBirthDate" type="text" autocomplete="bday" aria-labelledby="profileBirthDateHeading"></div>
+      <div class="field"><h2>Name *</h2><input id="profileName" type="text" autocomplete="name" required aria-label="Name *"></div>
+      <div class="field"><h2>Adresse / Anschrift</h2><textarea id="profileAddress" rows="3" autocomplete="street-address" aria-label="Adresse / Anschrift"></textarea></div>
+      <div class="field"><h2>Telefonnummer</h2><input id="profilePhone" type="tel" autocomplete="tel" aria-label="Telefonnummer"></div>
+      <div class="field"><h2>E-Mail</h2><input id="profileEmail" type="email" autocomplete="email" aria-label="E-Mail"></div>
+      <div class="field"><h2>Geburtsdatum</h2><input id="profileBirthDate" type="text" autocomplete="bday" aria-label="Geburtsdatum"></div>
       <h2>Notfallkontakt</h2>
-      <div class="field"><h3 id="profileEmergencyNameHeading">Name</h3><input id="profileEmergencyName" type="text" autocomplete="off" aria-labelledby="profileEmergencyNameHeading"></div>
-      <div class="field"><h3 id="profileEmergencyPhoneHeading">Telefonnummer</h3><div class="emergency-phone-row"><input id="profileEmergencyPhone" type="tel" autocomplete="off" aria-labelledby="profileEmergencyPhoneHeading"><a id="profileEmergencyCall" class="emergency-call-button hidden" href="tel:">Anrufen</a></div></div>
-      <div class="field"><h2 id="profileInsuranceHeading">Krankenversicherung</h2><input id="profileInsurance" type="text" aria-labelledby="profileInsuranceHeading"></div>
-      <div class="field"><h2 id="profileInsuranceNumberHeading">Versicherungsnummer</h2><input id="profileInsuranceNumber" type="text" aria-labelledby="profileInsuranceNumberHeading"></div>
-      <div class="field"><h2 id="profileDoctorsHeading">Behandelnder Arzt / behandelnde Ärzte</h2><textarea id="profileDoctors" rows="6" placeholder="Namen, Fachrichtungen, Kontaktdaten oder weitere Hinweise" aria-labelledby="profileDoctorsHeading"></textarea></div>
+      <div class="field"><h3>Name</h3><input id="profileEmergencyName" type="text" autocomplete="off" aria-label="Name"></div>
+      <div class="field"><h3>Telefonnummer</h3><div class="emergency-phone-row"><input id="profileEmergencyPhone" type="tel" autocomplete="off" aria-label="Telefonnummer"><a id="profileEmergencyCall" class="emergency-call-button hidden" href="tel:">Anrufen</a></div></div>
+      <div class="field"><h2>Krankenversicherung</h2><input id="profileInsurance" type="text" aria-label="Krankenversicherung"></div>
+      <div class="field"><h2>Versicherungsnummer</h2><input id="profileInsuranceNumber" type="text" aria-label="Versicherungsnummer"></div>
+      <div class="field"><h2>Behandelnder Arzt / behandelnde Ärzte</h2><textarea id="profileDoctors" rows="6" placeholder="Namen, Fachrichtungen, Kontaktdaten oder weitere Hinweise" aria-label="Behandelnder Arzt / behandelnde Ärzte"></textarea></div>
       <button class="primary" id="saveProfile" type="button">Meine Daten speichern</button>
       <p class="status" id="profileStatus" role="status" aria-live="polite"></p>
     </section>
@@ -202,7 +202,7 @@
       <div id="eventList"></div>
     </section>
     <section>
-      <h2 id="eventHeading">Ereignis hinzufügen</h2>
+      <h2>Ereignis hinzufügen</h2>
       <div class="field"><label for="eventTitle">Bezeichnung</label><input id="eventTitle" type="text" placeholder="Worum ging es?"></div>
       <div class="field"><label for="eventDate">Datum</label><input id="eventDate" type="date" required></div>
       <div class="field">
@@ -224,7 +224,7 @@
       <p class="hint">Exportiere regelmäßig eine Sicherung oder importiere einen vorhandenen Datenstand. Zusätzlich erstellt die App nach erfolgreich gespeicherten Änderungen automatisch eine lokale interne Sicherung. Diese ersetzt keinen Export: Werden alle Website-Daten im Browser gelöscht oder geht das Gerät verloren, ist auch die interne Sicherung weg.</p>
       <div class="backup"><button class="primary" id="export">Daten exportieren</button><button class="primary secondary" id="importButton">Daten importieren</button><button class="primary secondary" id="aiAnalysis" type="button">KI-Analyse</button><input class="hidden" type="file" id="importFile" accept="application/json"></div>
       <p class="status" id="backupStatus" role="status" aria-live="polite"></p>
-      <h3 class="settings-subheading">Datenverwaltung</h3>
+      <h3>Datenverwaltung</h3>
       <p class="hint">Mit „Alle Daten löschen“ werden sämtliche Tagebucheinträge, Medikamente, Krankheiten und Ereignisse dauerhaft von diesem Gerät gelöscht. Exportiere vorher eine Sicherung, wenn du die Daten behalten möchtest.</p>
       <button class="small btn-red" id="deleteAllData" type="button">Alle Daten löschen</button>
       <p class="status" id="deleteStatus" role="status" aria-live="polite"></p>
@@ -240,7 +240,7 @@
 
   <main id="settings" class="hidden">
     <section style="border-top:0;margin-top:20px;padding-top:0">
-      <h1 class="settings-main-heading">Sicherheit</h1>
+      <h1>Sicherheit</h1>
       <p class="hint">Deine Gesundheitsdaten werden verschlüsselt gespeichert. Die vierstellige PIN ist dafür erforderlich. Biometrie kannst du zusätzlich verwenden, wenn dein Gerät sie unterstützt. Nach dem Entsperren bleibt die App 1 Stunde freigeschaltet.</p>
       <div id="securitySetupArea" class="security-setup hidden">
         <div class="field">
@@ -263,10 +263,10 @@
       </div>
     </section>
     <section>
-      <h1 class="settings-main-heading">Darstellung und Lesbarkeit</h1>
+      <h1>Darstellung und Lesbarkeit</h1>
       <div class="field">
-        <h2 class="settings-subheading" id="fontSizeHeading">Schriftgröße</h2>
-        <select id="fontSizeSetting" aria-labelledby="fontSizeHeading">
+        <h2>Schriftgröße</h2>
+        <select id="fontSizeSetting" aria-label="Schriftgröße">
           <option value="normal">Normal</option>
           <option value="large">Groß</option>
           <option value="xlarge">Sehr groß</option>
@@ -277,7 +277,7 @@
     </section>
     
     <section>
-      <h1 class="settings-main-heading">Informationen</h1>
+      <h1>Informationen</h1>
       <p class="hint">Deine Daten werden lokal auf diesem Gerät gespeichert. Es gibt keine automatische Cloud-Synchronisierung. Nach dem ersten Laden kann die App auch offline verwendet werden.</p>
       <p class="hint">Version <span data-app-version></span></p>
 
@@ -1246,7 +1246,7 @@ function renderMeds(){
         $('#medStart').value=normalizeMedStart(m.startDate||'');medStartDraft=$('#medStart').value;
         $('#medStatusSelect').value='active';$('#medStopDate').value='';
         $('#medStopDateField').classList.add('hidden');
-        $('#medNote').value=m.note;$('#medHeading').textContent='Medikament ändern';
+        $('#medNote').value=m.note;$('#meds h2').textContent='Medikament ändern';
         $('#medName').scrollIntoView({behavior:'smooth',block:'center'});
         window.setTimeout(()=>$('#medName').focus({preventScroll:true}),350);
       };
@@ -1299,7 +1299,7 @@ $('#saveMed').onclick=async()=>{
   editingMed=null;await saveMeds();
   ['#medName','#medDose','#medTimes','#medStart','#medStopDate','#medNote'].forEach(sel=>$(sel).value='');
   medStartDraft='';$('#medStatusSelect').value='active';$('#medStopDateField').classList.add('hidden');
-  $('#medHeading').textContent='Medikament hinzufügen';$('#medStatus').textContent='Gespeichert.';renderMeds();
+  $('#meds h2').textContent='Medikament hinzufügen';$('#medStatus').textContent='Gespeichert.';renderMeds();
 };
 $('#searchEntries').addEventListener('click',()=>{appliedEntryQuery=$('#entrySearch').value.trim().normalize('NFC').toLocaleLowerCase('de-DE');renderEntries();renderMoodDays();$('#searchInputArea').classList.toggle('is-hidden',Boolean(appliedEntryQuery));});
 $('#entrySearch').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();$('#searchEntries').click();}});
@@ -1598,7 +1598,7 @@ function renderConditions(){
     if(c.note){const note=document.createElement('p');note.textContent=c.note;d.append(note);}
     const actions=document.createElement('div');actions.className='actions';
     const edit=document.createElement('button');edit.className='small button-blue';edit.type='button';edit.textContent='Bearbeiten';
-    edit.onclick=()=>{editingCondition=i;$('#conditionName').value=c.name||'';$('#conditionSince').value=c.since||'';$('#conditionNote').value=c.note||'';$('#conditionHeading').textContent='Krankheit bearbeiten';$('#conditionName').scrollIntoView({behavior:'smooth',block:'center'});};
+    edit.onclick=()=>{editingCondition=i;$('#conditionName').value=c.name||'';$('#conditionSince').value=c.since||'';$('#conditionNote').value=c.note||'';$('#conditions h2').textContent='Krankheit bearbeiten';$('#conditionName').scrollIntoView({behavior:'smooth',block:'center'});};
     const del=document.createElement('button');del.className='small button-red';del.type='button';del.textContent='Löschen';
     del.onclick=async()=>{if(confirm('Diesen Krankheitseintrag wirklich löschen?')){conditions.splice(i,1);await saveConditions();renderConditions();}};
     actions.append(edit,del);d.append(actions);box.append(d);
@@ -1624,7 +1624,7 @@ $('#saveCondition').onclick=async()=>{
   if(editingCondition===null)conditions.push(item);else conditions[editingCondition]=item;
   editingCondition=null;await saveConditions();renderConditions();
   $('#conditionName').value='';$('#conditionSince').value='';$('#conditionNote').value='';
-  $('#conditionHeading').textContent='Krankheit hinzufügen';$('#conditionStatus').textContent='Gespeichert.';
+  $('#conditions h2').textContent='Krankheit hinzufügen';$('#conditionStatus').textContent='Gespeichert.';
 };
 
 
@@ -1639,7 +1639,7 @@ function renderEvents(){
     if(item.text){const note=document.createElement('p');note.textContent=item.text;d.append(note);}
     const actions=document.createElement('div');actions.className='actions';
     const edit=document.createElement('button');edit.className='small button-blue';edit.type='button';edit.textContent='Bearbeiten';
-    edit.onclick=()=>{editingEvent=index;$('#eventTitle').value=item.title||'';$('#eventDate').value=item.date||'';$('#eventType').value=item.type==='positive'?'positive':'negative';updateEventRatingLabel();$('#eventBurden').value=Number.isFinite(item.burden)?item.burden:0;$('#eventBurdenValue').textContent=$('#eventBurden').value+' / 100';$('#eventText').value=item.text||'';$('#eventHeading').textContent='Ereignis bearbeiten';$('#eventTitle').scrollIntoView({behavior:'smooth',block:'center'});};
+    edit.onclick=()=>{editingEvent=index;$('#eventTitle').value=item.title||'';$('#eventDate').value=item.date||'';$('#eventType').value=item.type==='positive'?'positive':'negative';updateEventRatingLabel();$('#eventBurden').value=Number.isFinite(item.burden)?item.burden:0;$('#eventBurdenValue').textContent=$('#eventBurden').value+' / 100';$('#eventText').value=item.text||'';$('#events h2').textContent='Ereignis bearbeiten';$('#eventTitle').scrollIntoView({behavior:'smooth',block:'center'});};
     const del=document.createElement('button');del.className='small btn-red';del.type='button';del.textContent='Löschen';
     del.onclick=async()=>{if(confirm('Dieses Ereignis wirklich löschen?')){events.splice(index,1);await saveEvents();renderEvents();}};
     actions.append(edit,del);d.append(actions);box.append(d);
@@ -1671,7 +1671,7 @@ $('#saveEvent').onclick=async()=>{
   if(editingEvent===null)events.push(item);else events[editingEvent]=item;
   editingEvent=null;await saveEvents();renderEvents();
   $('#eventTitle').value='';$('#eventDate').value=localTodayISO();$('#eventType').value='negative';updateEventRatingLabel();$('#eventBurden').value='0';$('#eventBurdenValue').textContent='0 / 100';$('#eventText').value='';
-  $('#eventHeading').textContent='Ereignis hinzufügen';$('#eventStatus').textContent='Gespeichert.';
+  $('#events h2').textContent='Ereignis hinzufügen';$('#eventStatus').textContent='Gespeichert.';
 };
 
 const menuToggle=$('#menuToggle'),menuPanel=$('#menuPanel'),mainMenu=$('#mainMenu');
