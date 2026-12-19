@@ -221,21 +221,12 @@ html.welcome-seen #welcomeScreen{display:none!important;}
   <section id="welcomeScreen" class="welcome-screen" aria-labelledby="welcomeTitle">
     <div class="welcome-content">
       <img class="welcome-brand-logo" src="./gesundheitslog-logo.png" alt="Gesundheits-Log">
-      <p class="welcome-subtitle">Dein persönliches Gesundheitslogbuch</p>
-      <span class="prototype-label">PROTOTYP – BITTE NICHT WEITERREICHEN</span>
-      <p class="welcome-description">Dokumentiere deine Stimmung, Medikamente und gesundheitlichen Entwicklungen. Behalte deinen persönlichen Verlauf im Blick.</p>
-      <div class="welcome-benefits">
-        <p><span aria-hidden="true">✓</span> Kostenlos</p>
-        <p><span aria-hidden="true">✓</span> Keine Registrierung erforderlich</p>
-        <p><span aria-hidden="true">✓</span> Daten bleiben lokal auf deinem Gerät</p>
-      </div>
-      <div id="welcomeSecurityPrompt" class="welcome-security-prompt hidden">
-        <p class="welcome-security-text">Zum Fortfahren ist ein PIN-Schutz erforderlich. Richte jetzt deinen vierstelligen PIN ein, um den Zugang zu deiner App zu schützen.</p>
+      <div id="welcomeSecurityPrompt" class="welcome-security-prompt">
+        <h1 id="welcomeTitle">Schütze deine Gesundheitsdaten</h1>
+        <p class="welcome-security-text">Zum Fortfahren musst du einen vierstelligen PIN einrichten. Damit schützt du den Zugang zu deiner Gesundheits-Log-App.</p>
         <button type="button" class="primary" id="welcomeSecuritySetup">PIN jetzt einrichten</button>
       </div>
-      <p class="sr-only" id="welcomeUpdateStatus" role="status" aria-live="polite">App wird vorbereitet und auf Aktualisierungen geprüft …</p>
-      <button class="primary welcome-start" id="welcomeStart" type="button" hidden disabled>Weiter</button>
-      <button class="secondary welcome-bypass" id="welcomeBypass" type="button" hidden>Weiter</button>
+      <p class="sr-only" id="welcomeUpdateStatus" role="status" aria-live="polite">App wird vorbereitet …</p>
       <button class="secondary welcome-bypass" id="welcomeReload" type="button" hidden>App neu laden</button>
     </div>
     <p class="welcome-version" id="welcomeVersion">V <span data-app-version>v2.23</span></p>
@@ -1772,8 +1763,6 @@ document.getElementById('appTitleHome').addEventListener('click',()=>{
 });
 document.addEventListener('click',ev=>{if(!mainMenu.contains(ev.target))closeMainMenu();});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeMainMenu();});
-document.getElementById('welcomeStart').addEventListener('click',hideWelcomeScreen);
-document.getElementById('welcomeBypass').addEventListener('click',hideWelcomeScreen);
 document.getElementById('showWelcome').addEventListener('click',()=>{showWelcomeScreen();window.scrollTo({top:0,behavior:'instant'});});
 // ---------- App-Schutz (Biometrie + 4-stellige PIN, 1h Sitzung) ----------
 const SECURITY_UNLOCK_MS=60*60*1000; // 1 Stunde
@@ -2212,8 +2201,6 @@ document.addEventListener('visibilitychange',()=>{
 // Initialize the database before enabling the welcome-screen continue button
 // or activating a newly installed service worker.
 const startupStatus=$('#welcomeUpdateStatus');
-const startupContinue=$('#welcomeStart');
-const startupBypass=$('#welcomeBypass');
 async function openSecurityFromWelcome(){
   // Load the saved security state before changing the setup controls.
   await loadSecurityConfig();
@@ -2263,28 +2250,16 @@ const databaseReady=init().then(async()=>{
   appDatabaseInitialized=true;
   window.__gesundheitsLogReady=true;
   startupStatus.textContent='Gesundheits-Log ist bereit.';
-  const welcomeSeenThisTab=sessionStorage.getItem('gesundheitslog_welcome_seen_tab')==='1';
   const hasConfiguredSecurity=!!(securityConfig.enabled&&securityConfig.pinHash);
-  const showWelcome=!welcomeSeenThisTab&&!hasConfiguredSecurity;
-  if(showWelcome){
-    document.documentElement.classList.remove('welcome-seen');
-    $('#welcomeScreen').classList.remove('hidden');
-  }else{
+  if(hasConfiguredSecurity){
     document.documentElement.classList.add('welcome-seen');
     $('#welcomeScreen').classList.add('hidden');
-    if(hasConfiguredSecurity){try{sessionStorage.setItem('gesundheitslog_welcome_seen_tab','1');}catch(error){}}
-  }
-  const prompt=$('#welcomeSecurityPrompt');
-  // Sicherheitshinweis nur beim ersten Start und nur wenn noch kein Schutz aktiv ist
-  if(showWelcome&&prompt&&!(securityConfig.enabled&&securityConfig.pinHash)){
-    prompt.classList.remove('hidden');
-    startupContinue.hidden=true;
-    startupBypass.hidden=true;
+    try{sessionStorage.setItem('gesundheitslog_welcome_seen_tab','1');}catch(error){}
   }else{
-    startupContinue.hidden=false;
-    startupContinue.disabled=false;
-    startupContinue.textContent='Weiter';
-    startupBypass.hidden=true;
+    // The security setup is the only first-start screen; no general welcome step.
+    document.documentElement.classList.remove('welcome-seen');
+    $('#welcomeScreen').classList.remove('hidden');
+    $('#welcomeSecurityPrompt').classList.remove('hidden');
   }
   if(serviceWorkerRegistration && serviceWorkerRegistration.waiting){
     serviceWorkerRegistration.waiting.postMessage({type:'SKIP_WAITING'});
@@ -2295,11 +2270,6 @@ const databaseReady=init().then(async()=>{
   console.error('Initialisierung fehlgeschlagen',error);
   $('#status').textContent='Initialisierung fehlgeschlagen: '+error.message;
   startupStatus.textContent='Die Datenbank konnte nicht vollständig geladen werden: '+error.message;
-  startupContinue.hidden=false;
-  startupContinue.disabled=false;
-  startupContinue.textContent='Erneut versuchen';
-  startupBypass.hidden=true;
-
   // If the database opened before initialization failed, still offer the
   // configured PIN or biometric unlock instead of leaving a buttonless screen.
   try{
