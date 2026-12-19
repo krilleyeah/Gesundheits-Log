@@ -1285,7 +1285,7 @@ applyFontSize(localStorage.getItem(FONT_SIZE_KEY)||'large');
 fontSizeSetting.addEventListener('change',()=>applyFontSize(fontSizeSetting.value));
 const profileFields=['profileName','profileAddress','profilePhone','profileEmail','profileBirthDate','profileEmergencyName','profileEmergencyPhone','profileInsurance','profileInsuranceNumber','profileDoctors'];
 async function readProfile(){const data=await readStoredValue('profile','personal');return data&&typeof data==='object'&&!Array.isArray(data)?data:{};}
-async function saveProfileData(data){await writeStoredValue('profile','personal',data);}
+async function saveProfileData(data){await runMainDatabaseMutation(()=>writeStoredValue('profile','personal',data));scheduleInternalBackup();}
 async function loadProfile(){const data=await readProfile();profileFields.forEach(id=>{const field=document.getElementById(id);if(field)field.value=typeof data[id]==='string'?data[id]:'';});updateEmergencyCallLink();}
 function collectProfile(){const data={};profileFields.forEach(id=>{data[id]=document.getElementById(id).value.trim();});return data;}
 function updateEmergencyCallLink(){const phone=document.getElementById('profileEmergencyPhone').value.trim();const link=document.getElementById('profileEmergencyCall');link.textContent='Notfallkontakt anrufen';if(phone){link.href='tel:'+phone.replace(/[^+\d]/g,'');link.classList.remove('hidden','disabled');link.setAttribute('aria-disabled','false');}else{link.removeAttribute('href');link.classList.remove('hidden');link.classList.add('disabled');link.setAttribute('aria-disabled','true');}}
