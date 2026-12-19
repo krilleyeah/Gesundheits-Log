@@ -1581,7 +1581,7 @@ async function importBackupAtomically(data,{recovery=false}={}){
     stores.forEach(storeName=>{
       const request=transaction.objectStore(storeName).getAll();
       request.onerror=()=>abortWithError(request.error);
-      request.onsuccess=()=>{
+      request.onsuccess=async()=>{
         actual[storeName]=await Promise.all((request.result||[]).map(item=>decryptRecord(storeName,item)));
         completedReads++;
         if(completedReads===stores.length){
