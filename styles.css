@@ -760,6 +760,7 @@ section {
 }
 
 .feelings-section .feeling-grid {
+  grid-template-columns: minmax(0, 1fr);
   margin-bottom: 22px;
 }
 
@@ -1560,24 +1561,39 @@ section,
 }
 
 
-/* Dynamic feeling category delete controls. */
-#negativeFeelings > div > span,
-#positiveFeelings > div > span {
+/* Dynamic feeling category rows. */
+.feeling-category-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 5px 0;
+}
+.feeling-category-row input[type="checkbox"] {
+  flex: 0 0 23px;
+  width: 23px;
+  height: 23px;
+  min-width: 23px;
+  margin: 0;
+}
+.feeling-category-row span {
   flex: 1;
   min-width: 0;
+  color: var(--ink);
+  font-size: calc(20px * var(--font-scale));
+  line-height: 1.35;
 }
-#negativeFeelings > div > button,
-#positiveFeelings > div > button {
-  flex: 0 0 30px;
-  width: 30px;
-  min-width: 30px;
-  min-height: 30px;
-  height: 30px;
-  margin: 0 0 0 auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--mute);
-  font-size: 22px;
-  line-height: 1;
+.feeling-category-row button {
+  flex: 0 0 auto;
+  min-height: 38px;
+  margin-left: auto;
+  padding: 5px 13px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: calc(16px * var(--font-scale));
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
 }
