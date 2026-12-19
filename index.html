@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2b6b8a">
   <meta name="description" content="Persönliches Tagebuch für Stimmung und Wohlbefinden.">
   <script src="./app-config.js"></script>
-  <script>window.APP_CONFIG=window.APP_CONFIG||Object.freeze({VERSION:'v2.25'});</script>
+  <script>window.APP_CONFIG=window.APP_CONFIG||Object.freeze({VERSION:'v2.26'});</script>
   <script>try{const returnToApp=new URLSearchParams(location.search).get("return")==="app";if(window.opener)sessionStorage.removeItem("gesundheitslog_welcome_seen_tab");if(sessionStorage.getItem("gesundheitslog_welcome_seen_tab")==="1"||returnToApp){document.documentElement.classList.add("welcome-seen");if(returnToApp)sessionStorage.setItem("gesundheitslog_welcome_seen_tab","1")}}catch(e){if(new URLSearchParams(location.search).get("return")==="app")document.documentElement.classList.add("welcome-seen")}</script>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192-v223.png" type="image/png"><link rel="apple-touch-icon" href="./apple-touch-icon-v223.png">
@@ -196,6 +196,17 @@ html.welcome-seen #welcomeScreen{display:none!important;}
   .lock-pin-area input{text-align:center;font-size:1.5rem;letter-spacing:0.4em;margin-bottom:12px}
   .lock-error{color:#c04444;min-height:1.2em;margin-top:10px}
   .lock-footer{margin-top:24px;font-size:var(--font-small)}
+  .backup-pin-overlay{position:fixed;inset:0;z-index:11000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.58)}
+  .backup-pin-overlay.hidden{display:none!important}
+  .backup-pin-card{width:100%;max-width:360px;padding:24px 20px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.28)}
+  .backup-pin-card h2{margin:0 0 10px;font-size:1.25rem}
+  .backup-pin-card p{margin:0 0 16px;color:var(--mute)}
+  .backup-pin-card label{display:block;margin:0 0 7px;font-weight:700}
+  .backup-pin-card input{width:100%;min-height:54px;margin:0 0 10px;border:2px solid var(--acc);border-radius:9px;background:var(--field)!important;color:var(--ink);text-align:center;font-size:1.6rem;letter-spacing:.45em}
+  .backup-pin-error{min-height:1.3em;margin:0 0 12px!important;color:#c04444!important;font-weight:600}
+  .backup-pin-actions{display:flex;gap:10px}
+  .backup-pin-actions button{flex:1;min-height:46px}
+
   .security-setup{margin-top:12px}
   .security-setup input[type=password]{letter-spacing:0.3em;text-align:center}
   #securityStatus.security-error{color:#c04444;font-size:1.05rem;font-weight:700;line-height:1.4;margin-top:12px}
@@ -243,6 +254,20 @@ html.welcome-seen #welcomeScreen{display:none!important;}
         <p class="lock-error status" id="lockError" role="status" aria-live="polite"></p>
       </div>
       <p class="lock-footer hint">Bei vergessener PIN hilft nur ein Daten-Backup.</p>
+    </div>
+  </div>
+
+  <div id="backupPinDialog" class="backup-pin-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="backupPinTitle">
+    <div class="backup-pin-card">
+      <h2 id="backupPinTitle">Backup-PIN eingeben</h2>
+      <p>Dieses Backup ist verschlüsselt. Gib die vierstellige PIN ein, mit der dieses Backup erstellt wurde.</p>
+      <label for="backupPinInput">Vierstellige PIN</label>
+      <input id="backupPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="4 Ziffern">
+      <p id="backupPinError" class="backup-pin-error" role="alert" aria-live="polite"></p>
+      <div class="backup-pin-actions">
+        <button type="button" class="secondary" id="backupPinCancel">Abbrechen</button>
+        <button type="button" class="primary" id="backupPinSubmit">Backup öffnen</button>
+      </div>
     </div>
   </div>
 
@@ -1620,27 +1645,65 @@ async function importBackupAtomically(data,{recovery=false}={}){
   $('#backupStatus').textContent='Import erfolgreich: '+counts+'.';
   if(!recovery&&!suppressInternalBackup)scheduleInternalBackup();
 }
+function requestBackupPin(data){
+  return new Promise(resolve=>{
+    const dialog=$('#backupPinDialog');
+    const input=$('#backupPinInput');
+    const error=$('#backupPinError');
+    const finish=value=>{
+      dialog.classList.add('hidden');
+      input.value='';
+      error.textContent='';
+      resolve(value);
+    };
+    const submit=async()=>{
+      const pin=input.value;
+      if(!/^\d{4}$/.test(pin)){
+        error.textContent='Bitte genau vier Ziffern eingeben.';
+        input.focus();
+        return;
+      }
+      const button=$('#backupPinSubmit');
+      button.disabled=true;
+      error.textContent='Backup wird entschlüsselt …';
+      try{
+        const key=await deriveDataEncryptionKey(pin,data.salt);
+        const decrypted=await decryptBackupFile(data,key);
+        finish(decrypted);
+      }catch(e){
+        error.textContent='PIN falsch oder Backup beschädigt. Bitte erneut versuchen.';
+        input.value='';
+        input.focus();
+      }finally{
+        button.disabled=false;
+      }
+    };
+    $('#backupPinCancel').onclick=()=>finish(null);
+    $('#backupPinSubmit').onclick=submit;
+    input.oninput=()=>{input.value=input.value.replace(/[^0-9]/g,'').slice(0,4);};
+    input.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();submit();}if(ev.key==='Escape')finish(null);};
+    dialog.classList.remove('hidden');
+    input.focus();
+  });
+}
 $('#importFile').onchange=async ev=>{
   const file=ev.target.files[0];if(!file)return;
   try{
     let data=JSON.parse(await file.text());
     if(data?.format==='gesundheitslog-encrypted-backup'){
       // Reuse the current installation key after a successful PIN or biometric unlock.
-      let key=isUnlockValid()?await loadDataEncryptionKey():null;
+      // Reuse the saved installation key whenever it matches this backup.
+      let key=await loadDataEncryptionKey();
       if(key){
         try{
           data=await decryptBackupFile(data,key);
         }catch(error){
-          // A backup from another installation or an older PIN needs its own PIN.
           key=null;
         }
       }
       if(!key){
-        const pin=window.prompt('Bitte den vierstelligen PIN eingeben, mit dem dieses Backup verschlüsselt wurde:');
-        if(pin===null)return;
-        if(!/^\d{4}$/.test(pin))throw new Error('Bitte genau vier Ziffern eingeben.');
-        key=await deriveDataEncryptionKey(pin,data.salt);
-        data=await decryptBackupFile(data,key);
+        data=await requestBackupPin(data);
+        if(data===null)return;
       }
     }else if(data?.format==='gesundheitstagebuch-backup'){
       if(!confirm('Diese Sicherungsdatei ist noch unverschlüsselt. Sie wird aus Kompatibilitätsgründen importiert. Fortfahren?'))return;
