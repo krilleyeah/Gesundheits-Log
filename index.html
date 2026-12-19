@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2b6b8a">
   <meta name="description" content="Persönliches Tagebuch für Stimmung und Wohlbefinden.">
   <script src="./app-config.js"></script>
-  <script>window.APP_CONFIG=window.APP_CONFIG||Object.freeze({VERSION:'v2.28'});</script>
+  <script>window.APP_CONFIG=window.APP_CONFIG||Object.freeze({VERSION:'v2.29'});</script>
   <script>try{const returnToApp=new URLSearchParams(location.search).get("return")==="app";if(window.opener)sessionStorage.removeItem("gesundheitslog_welcome_seen_tab");if(sessionStorage.getItem("gesundheitslog_welcome_seen_tab")==="1"||returnToApp){document.documentElement.classList.add("welcome-seen");if(returnToApp)sessionStorage.setItem("gesundheitslog_welcome_seen_tab","1")}}catch(e){if(new URLSearchParams(location.search).get("return")==="app")document.documentElement.classList.add("welcome-seen")}</script>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192-v223.png" type="image/png"><link rel="apple-touch-icon" href="./apple-touch-icon-v223.png">
@@ -1592,27 +1592,43 @@ $('#aiAnalysis').onclick=async()=>{
     if(!encryptionKey)throw new Error('Der lokale Verschlüsselungsschlüssel ist nicht verfügbar. Bitte entsperre die App erneut.');
     const backup=await exportBackup();
     const {authorName,profile,...healthData}=backup;
-    const analysisPrompt='Bitte analysiere die Gesundheitsdaten in dieser JSON-Datei sorgfältig und longitudinal. Berücksichtige sämtliche Tagebucheinträge und deren Originaltexte sowie Stimmung, Gefühle, Symptome, Medikamente und Dosisänderungen, Erkrankungen und Ereignisse. Suche nach zeitlichen Mustern, möglichen Einflussfaktoren, wiederkehrenden Zusammenhängen und Veränderungen im Verlauf. Vergleiche Zeiträume und ordne Medikamentenänderungen zeitlich ein. Unterscheide klar zwischen beobachteten Zusammenhängen und nachgewiesenen Ursachen. Stelle keine Diagnosen und erfinde keine fehlenden Informationen. Weise ausdrücklich darauf hin, wenn die Datenmenge oder dein verfügbares Kontextfenster eine vollständige Auswertung verhindert; behaupte nicht, alle Einträge berücksichtigt zu haben, wenn das nicht der Fall ist. Belege wichtige Beobachtungen mit konkreten Daten und kurzen Textbeispielen. Fasse die Ergebnisse verständlich und strukturiert zusammen.';
+    const analysisPrompt='Du bist mit der Auswertung persönlicher Gesundheitsdaten beauftragt. Analysiere die nachfolgenden Daten sorgfältig, vollständig und longitudinal. Berücksichtige sämtliche enthaltenen Datenfelder, alle Tagebucheinträge und deren Originaltexte sowie Stimmung, Antrieb, Freude, Gefühle, Symptome, Schlaf, körperliche Messwerte, Medikamente und Dosisänderungen, Erkrankungen und Ereignisse, soweit diese Angaben vorhanden sind. Suche nach zeitlichen Mustern, möglichen Einflussfaktoren, wiederkehrenden Zusammenhängen und Veränderungen im Verlauf. Vergleiche geeignete Zeiträume und ordne Medikamentenänderungen sowie Ereignisse zeitlich ein. Unterscheide strikt zwischen beobachteten Zusammenhängen, plausiblen Hypothesen und nachgewiesenen Ursachen. Stelle keine Diagnosen, gib keine eigenständigen Therapie- oder Dosierungsanweisungen und erfinde keine fehlenden Informationen. Bewahre die Bedeutung der Originaltexte und belege wichtige Beobachtungen mit konkreten Daten und kurzen Textbeispielen. Werte alle Einträge aus; falls Datenmenge oder Kontextfenster eine vollständige Auswertung verhindern, benenne diese Grenze ausdrücklich und sage, welche Zeiträume oder Daten nicht berücksichtigt werden konnten. Behaupte niemals, alle Daten ausgewertet zu haben, wenn das nicht zutrifft. Fasse Ergebnisse verständlich und strukturiert zusammen und kennzeichne Unsicherheiten.';
     const payload={
       format:'gesundheitslog-ai-analysis',
       version:1,
       exportedAt:healthData.exportedAt,
-      analysisPrompt,
       entries:healthData.entries,
       medications:healthData.medications,
       conditions:healthData.conditions,
       events:healthData.events
     };
+    const jsonContent=JSON.stringify(payload,null,2);
+    let codeFence='```';
+    while(jsonContent.includes(codeFence))codeFence+='`';
+    const markdown=[
+      '# Gesundheits-Log – Auftrag zur KI-Analyse',
+      '',
+      '## Analyseauftrag',
+      '',
+      analysisPrompt,
+      '',
+      '## Gesundheitsdaten',
+      '',
+      'Die folgenden Daten sind der vollständige JSON-Datenbestand für diese Analyse. Bitte beziehe dich auf die enthaltenen Originaldaten.',
+      '',
+      codeFence+'json',
+      jsonContent,
+      codeFence
+    ].join('\\n');
     const exportTime=new Date();
     const timestamp=iso(exportTime)+'_'+pad(exportTime.getHours())+'-'+pad(exportTime.getMinutes())+'-'+pad(exportTime.getSeconds());
-    const filename=timestamp+'-Gesundheits-Log-KI-Analyse.json';
-    const file=new File([JSON.stringify(payload)],filename,{type:'application/json'});
+    const filename=timestamp+'-Gesundheits-Log-KI-Analyse.md';
+    const file=new File([markdown],filename,{type:'text/markdown;charset=utf-8'});
     if(!navigator.share||!navigator.canShare||!navigator.canShare({files:[file]})){
-      throw new Error('Das Teilen von JSON-Dateien wird auf diesem Gerät oder in diesem Browser nicht unterstützt.');
+      throw new Error('Das Teilen von Markdown-Dateien wird auf diesem Gerät oder in diesem Browser nicht unterstützt.');
     }
     await navigator.share({
       title:'KI-Analyse Gesundheits-Log',
-      text:analysisPrompt,
       files:[file]
     });
     $('#backupStatus').textContent='KI-Analyse wurde an das Teilen-Menü übergeben.';
