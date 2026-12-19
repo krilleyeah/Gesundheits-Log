@@ -1486,7 +1486,7 @@ async function exportBackup(){
     transaction.onerror=()=>fail(transaction.error);
     transaction.onabort=()=>fail(transaction.error||new Error('Lesetransaktion wurde abgebrochen.'));
   });
-  for(const name of ['entries','meds','conditions','events'])snapshot[name]=await Promise.all(snapshot[name].map(item=>decryptRecord(name,item)));
+  for(const [storeName,resultKey] of [['entries','entries'],['meds','medications'],['conditions','conditions'],['events','events']])snapshot[resultKey]=await Promise.all(snapshot[resultKey].map(item=>decryptRecord(storeName,item)));
   const backupEntries=snapshot.entries.map(normalizeDiaryEntryForJson);
   return {format:'gesundheitstagebuch-backup',version:3,exportedAt:new Date().toISOString(),authorName:authorName.value,profile:await readProfile(),entries:backupEntries,medications:snapshot.medications.map(normalizeMedication),conditions:snapshot.conditions,events:snapshot.events};
 }
