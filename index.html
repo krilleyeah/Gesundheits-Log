@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#2b6b8a">
   <meta name="description" content="Persönliches Tagebuch für Stimmung und Wohlbefinden.">
   <script src="./app-config.js"></script>
-  <script>window.APP_CONFIG=window.APP_CONFIG||Object.freeze({VERSION:'v2.30'});</script>
+  <script>window.APP_CONFIG=window.APP_CONFIG||Object.freeze({VERSION:'v2.31'});</script>
   <script>try{const returnToApp=new URLSearchParams(location.search).get("return")==="app";if(window.opener)sessionStorage.removeItem("gesundheitslog_welcome_seen_tab");if(sessionStorage.getItem("gesundheitslog_welcome_seen_tab")==="1"||returnToApp){document.documentElement.classList.add("welcome-seen");if(returnToApp)sessionStorage.setItem("gesundheitslog_welcome_seen_tab","1")}}catch(e){if(new URLSearchParams(location.search).get("return")==="app")document.documentElement.classList.add("welcome-seen")}</script>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192-v223.png" type="image/png"><link rel="apple-touch-icon" href="./apple-touch-icon-v223.png">
   <title>Gesundheits-Log</title>
   <style>
-    :root{color-scheme:light dark;--bg:#f2f5f7;--ink:#17212b;--mute:#566877;--line:#cbd6de;--acc:#2b6b8a;--accink:#fff;--menu-bg:#1f5069;--menu-ink:#fff;--field:#fff;--ok:#2f7d57;--lock-bg:#781b22;--lock-border:#6f171d;--lock-ink:#fff;--font-weight-normal:400;--font-weight-medium:500;--font-weight-semibold:600;--font-weight-bold:700}
+    :root{color-scheme:light dark;--bg:#f2f5f7;--ink:#17212b;--mute:#566877;--line:#cbd6de;--acc:#2b6b8a;--accink:#fff;--menu-bg:#1f5069;--menu-ink:#fff;--field:#fff;--ok:#2f7d57;--lock-bg:#c62828;--lock-border:#b71c1c;--lock-ink:#fff;--font-weight-normal:400;--font-weight-medium:500;--font-weight-semibold:600;--font-weight-bold:700}
     @media(prefers-color-scheme:dark){:root{--bg:#141b22;--ink:#edf2f6;--mute:#a5b4c0;--line:#2c3945;--acc:#6bb3d6;--accink:#0f1a22;--field:#1c2630;--ok:#6fcf97}}
     *{box-sizing:border-box;min-width:0}
     html,body{width:100%;max-width:100%;overflow-x:hidden}
@@ -21,10 +21,10 @@
        without enlarging the entire interface with CSS zoom. */
     body{
       --font-scale:1;
-      --font-body:calc(18px * var(--font-scale));
-      --font-control:calc(17px * var(--font-scale));
-      --font-small:calc(15px * var(--font-scale));
-      --font-tiny:calc(13px * var(--font-scale));
+      --font-body:calc(20px * var(--font-scale));
+      --font-control:calc(18px * var(--font-scale));
+      --font-small:calc(17px * var(--font-scale));
+      --font-tiny:calc(15px * var(--font-scale));
       --font-h1:calc(28px * var(--font-scale));
       --font-h2:calc(21px * var(--font-scale));
       margin:0 auto;max-width:640px;touch-action:manipulation;
@@ -66,7 +66,8 @@
     .text-heading{font-size:var(--font-h2);font-weight:var(--font-weight-bold);line-height:1.3}
     .btn{font-size:var(--font-control);font-weight:var(--font-weight-medium)}
     .btn-primary{background:var(--acc);color:var(--accink);border-color:var(--acc)}
-    .btn-lock{background:var(--lock-bg);color:var(--lock-ink);border-color:var(--lock-border);font-size:var(--font-control);font-weight:var(--font-weight-medium)}.rating button,.seg button,.small{min-height:42px;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:8px;padding:4px}
+    .btn-lock{background:var(--lock-bg);color:var(--lock-ink);border-color:var(--lock-border);font-size:var(--font-control);font-weight:var(--font-weight-medium)}.rating button,.seg button,.small{min-height:48px;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:8px;padding:4px;font-size:var(--font-control);font-weight:var(--font-weight-medium)}
+    .seg button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc);font-size:var(--font-control);font-weight:var(--font-weight-medium)}
     button[aria-pressed=true],.primary{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:700}
     .primary{min-height:48px;border-radius:10px;padding:0 18px;border:1px solid var(--acc)}.secondary{background:transparent;color:var(--acc);border:1px solid var(--acc)}
     .menu-wrap{position:relative;display:flex;align-items:flex-start;gap:8px;margin:16px 0 8px;z-index:20}.menu-toggle{display:flex;flex:1 1 auto;align-items:center;gap:12px;width:auto;min-width:0;min-height:48px;padding:0 14px;border:1px solid var(--menu-bg);border-radius:10px;background:var(--menu-bg);color:var(--menu-ink);font:inherit;font-weight:var(--font-weight-semibold);font-size:var(--font-control);text-align:left}.menu-lock-button{display:flex;flex:0 0 104px;align-items:center;justify-content:center;min-height:48px;padding:0 10px;border:1px solid #6f171d;border-radius:10px;background:var(--lock-bg);color:var(--lock-ink);font:inherit;font-size:var(--font-control);font-weight:var(--font-weight-medium);white-space:nowrap;box-shadow:0 2px 5px rgba(0,0,0,.18)}.menu-lock-button:active{background:color-mix(in srgb,var(--lock-bg) 85%,black)}.hamburger-icon{width:20px;display:flex;flex-direction:column;gap:4px;flex:0 0 20px}.hamburger-icon i{display:block;height:2px;width:20px;background:currentColor;border-radius:2px}.menu-chevron{margin-left:auto;color:var(--menu-ink);opacity:.95;font-size:var(--font-control)}.menu-panel{position:absolute;top:calc(100% + 6px);left:0;right:112px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--menu-bg);box-shadow:0 8px 24px rgba(0,0,0,.16);max-height:min(70vh,420px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.menu-panel button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:0 12px;border:0;border-radius:8px;background:var(--menu-bg);color:var(--menu-ink);font:inherit;font-size:var(--font-control);font-weight:var(--font-weight-medium);text-align:left}.menu-panel button[aria-current=page]{background:var(--menu-bg);font-weight:var(--font-weight-semibold)}.menu-check{color:var(--acc);font-weight:900}.personal-data-submenu{background:var(--menu-bg);border-radius:8px;border-left:3px solid var(--line)}.personal-data-submenu button{background:var(--menu-bg);color:var(--menu-ink);font-weight:var(--font-weight-medium)}
