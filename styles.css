@@ -63,6 +63,7 @@ body {
   --font-tiny: calc(15px * var(--font-scale));
   --font-h1: calc(21px * var(--font-scale));
   --font-h2: calc(18px * var(--font-scale));
+  --font-h3: calc(15px * var(--font-scale));
 
   margin: 0 auto;
   max-width: 640px;
@@ -1524,7 +1525,20 @@ html.welcome-seen #welcomeScreen {
   min-height: 46px;
 }
 
-h1, h2, h3 {
+h1 {
+  font-size: var(--font-h1);
+  margin-top: 15px !important;
+  margin-bottom: 15px !important;
+}
+
+h2 {
+  font-size: var(--font-h2);
+  margin-top: 15px !important;
+  margin-bottom: 15px !important;
+}
+
+h3 {
+  font-size: var(--font-h3);
   margin-top: 15px !important;
   margin-bottom: 15px !important;
 }
