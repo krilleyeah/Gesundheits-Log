@@ -1,7 +1,7 @@
 importScripts('./app-config.js');
 
-const CACHE='gesundheitstagebuch-' + APP_CONFIG.VERSION.replace(/\./g, '-');
-const APP_SHELL=['./','./index.html','./app-config.js','./manifest.webmanifest','./icon-192-v223.png','./icon-512-v223.png','./apple-touch-icon-v223.png','./datenschutz.html','./impressum.html'];
+const CACHE='gesundheitstagebuch-' + APP_CONFIG.VERSION.replace(/\\./g, '-');
+const APP_SHELL=['./','./index.html','./app-config.js','./styles.css','./manifest.webmanifest','./icon-192-v223.png','./icon-512-v223.png','./apple-touch-icon-v223.png','./datenschutz.html','./impressum.html'];
 
 self.addEventListener('install',event=>{
   // Install the complete app shell and wait until the page confirms that
@@ -33,6 +33,22 @@ self.addEventListener('fetch',event=>{
   }
 
   if(url.pathname.endsWith('/app-config.js')){
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE);
+      try{
+        const response=await fetch(request,{cache:'no-store'});
+        if(response && response.ok) await cache.put(request,response.clone());
+        return response;
+      }catch(error){
+        return (await cache.match(request)) || Response.error();
+      }
+    })());
+    return;
+  }
+
+  // Styles must be refreshed from the server so published CSS changes
+  // are not hidden by an older service-worker cache. Keep an offline fallback.
+  if(url.pathname.endsWith('/styles.css')){
     event.respondWith((async()=>{
       const cache=await caches.open(CACHE);
       try{
