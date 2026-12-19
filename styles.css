@@ -143,13 +143,6 @@ output {
   margin-bottom: 16px;
 }
 
-label {
-  display: block;
-  font-weight: 700;
-  margin-bottom: 4px;
-  font-size: var(--font-body);
-}
-
 input,
 textarea,
 select {
@@ -722,7 +715,7 @@ section {
   padding-top: 7px;
 }
 
-.chart-legend-med label {
+.chart-legend-med > span:last-child {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -781,7 +774,7 @@ section {
   margin: 10px 0 14px;
 }
 
-.feeling-grid label {
+.feeling-grid > div {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -806,8 +799,8 @@ body[data-font-size="xlarge"] .feeling-grid {
   gap: 7px;
 }
 
-body[data-font-size="large"] .feeling-grid label,
-body[data-font-size="xlarge"] .feeling-grid label {
+body[data-font-size="large"] .feeling-grid > div,
+body[data-font-size="xlarge"] .feeling-grid > div {
   min-height: 40px;
   padding: 3px 0;
 }
@@ -1489,7 +1482,7 @@ html.welcome-seen #welcomeScreen {
   color: var(--mute);
 }
 
-.backup-pin-card label {
+.backup-pin-card h2 {
   display: block;
   margin: 0 0 7px;
   font-weight: 700;
@@ -1562,6 +1555,6 @@ section,
   border-color: var(--acc);
 }
 
-#diary .other-feeling > label {
+#diary .other-feeling > h2 {
   font-size: var(--font-h1);
 }
