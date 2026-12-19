@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2b6b8a">
   <meta name="description" content="Persönliches Tagebuch für Stimmung und Wohlbefinden.">
   <script src="./app-config.js"></script>
-  <script>window.APP_CONFIG=window.APP_CONFIG||Object.freeze({VERSION:'v2.33'});</script>
+  <script>window.APP_CONFIG=window.APP_CONFIG||Object.freeze({VERSION:'v2.34'});</script>
   <script>try{const returnToApp=new URLSearchParams(location.search).get("return")==="app";if(window.opener)sessionStorage.removeItem("gesundheitslog_welcome_seen_tab");if(sessionStorage.getItem("gesundheitslog_welcome_seen_tab")==="1"||returnToApp){document.documentElement.classList.add("welcome-seen");if(returnToApp)sessionStorage.setItem("gesundheitslog_welcome_seen_tab","1")}}catch(e){if(new URLSearchParams(location.search).get("return")==="app")document.documentElement.classList.add("welcome-seen")}</script>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192-v223.png" type="image/png"><link rel="apple-touch-icon" href="./apple-touch-icon-v223.png">
@@ -236,8 +236,6 @@ html.welcome-seen #welcomeScreen{display:none!important;}
     button:not(.btn-red){background:var(--acc)!important;color:#fff!important;border-color:var(--acc)!important}
     button.btn-red{background:var(--lock-bg)!important;color:#fff!important;border-color:var(--lock-bg)!important}
     .menu-panel button,.menu-toggle{font-size:var(--font-control)!important;font-weight:var(--font-weight-medium)!important}
-    .menu-panel button{background:var(--menu-bg)!important;color:var(--menu-ink)!important;border-color:var(--menu-bg)!important}
-    .menu-toggle{background:var(--menu-bg)!important;color:var(--menu-ink)!important;border-color:var(--menu-bg)!important}
     .menu-lock-button{background:var(--lock-bg)!important;color:#fff!important;border-color:var(--lock-bg)!important}
     .date-nav-button{width:40px;height:48px;flex:0 0 40px;padding:0;font-size:27px!important;line-height:1}
     .entry-title{display:block;margin:0 0 9px;font-size:var(--font-body);font-weight:600;line-height:1.35}
