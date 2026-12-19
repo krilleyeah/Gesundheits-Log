@@ -1622,10 +1622,23 @@ $('#importFile').onchange=async ev=>{
   try{
     let data=JSON.parse(await file.text());
     if(data?.format==='gesundheitslog-encrypted-backup'){
-      const pin=window.prompt('Bitte den vierstelligen PIN eingeben, mit dem dieses Backup verschlüsselt wurde:');
-      if(pin===null)return;
-      if(!/^\d{4}$/.test(pin))throw new Error('Bitte genau vier Ziffern eingeben.');
-      data=await decryptBackupFile(data,pin);
+      // Reuse the current installation key after a successful PIN or biometric unlock.
+      let key=isUnlockValid()?await loadDataEncryptionKey():null;
+      if(key){
+        try{
+          data=await decryptBackupFile(data,key);
+        }catch(error){
+          // A backup from another installation or an older PIN needs its own PIN.
+          key=null;
+        }
+      }
+      if(!key){
+        const pin=window.prompt('Bitte den vierstelligen PIN eingeben, mit dem dieses Backup verschlüsselt wurde:');
+        if(pin===null)return;
+        if(!/^\d{4}$/.test(pin))throw new Error('Bitte genau vier Ziffern eingeben.');
+        key=await deriveDataEncryptionKey(pin,data.salt);
+        data=await decryptBackupFile(data,key);
+      }
     }else if(data?.format==='gesundheitstagebuch-backup'){
       if(!confirm('Diese Sicherungsdatei ist noch unverschlüsselt. Sie wird aus Kompatibilitätsgründen importiert. Fortfahren?'))return;
     }else{
@@ -1843,14 +1856,13 @@ async function encryptBackupFile(data,key){
     ciphertext:bytesToBase64(new Uint8Array(ciphertext))
   };
 }
-async function decryptBackupFile(data,pin){
+async function decryptBackupFile(data,key){
   if(!data||data.format!=='gesundheitslog-encrypted-backup'||data.version!==1||
      data.algorithm!=='AES-256-GCM'||data.kdf!=='PBKDF2-SHA-256'||
      typeof data.salt!=='string'||
      typeof data.iv!=='string'||typeof data.ciphertext!=='string'){
     throw new Error('Das ist keine unterstützte verschlüsselte Sicherungsdatei.');
   }
-  const key=await deriveDataEncryptionKey(pin,data.salt);
   try{
     const plaintext=await crypto.subtle.decrypt(
       {name:'AES-GCM',iv:base64ToBytes(data.iv)},key,base64ToBytes(data.ciphertext)
