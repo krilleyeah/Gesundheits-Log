@@ -110,25 +110,22 @@
      and account for iOS safe areas. Keep content centered with more room
      on regular displays, while allowing scrolling on shorter displays. */
   .welcome-screen{
-    position:fixed;inset:0;width:100%;height:auto;min-height:100vh;min-height:100dvh;
+    position:fixed;inset:0;width:100%;height:100vh;height:100dvh;min-height:100vh;min-height:100dvh;
     max-width:none;box-sizing:border-box;z-index:10000;background:var(--bg);color:var(--ink);
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
-    padding-top:max(18px,env(safe-area-inset-top));
-    padding-right:max(18px,env(safe-area-inset-right));
-    padding-bottom:calc(54px + env(safe-area-inset-bottom));
-    padding-left:max(18px,env(safe-area-inset-left));
+    display:flex;flex-direction:column;align-items:center;justify-content:stretch;
+    padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
     overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;
     overscroll-behavior-y:contain;text-align:center;
   }
   .welcome-screen.hidden{display:none}
   .welcome-content{
-    width:min(100%,520px);max-width:100%;margin:auto 0;
-    display:flex;flex-direction:column;align-items:center;flex:0 0 auto;
+    width:min(100%,560px);max-width:100%;min-height:0;height:100%;margin:0 auto;
+    display:flex;flex:1 1 auto;flex-direction:column;align-items:center;justify-content:center;
     transform:none;
   }
   .welcome-brand-logo{
-    display:block;width:min(88vw,430px);height:auto;max-width:100%;max-height:112px;
-    object-fit:contain;margin:0 auto 18px;flex:0 1 auto;
+    display:block;width:min(96vw,500px);height:auto;max-width:100%;max-height:150px;
+    object-fit:contain;margin:0 auto 24px;flex:0 0 auto;
   }
   .welcome-subtitle{
     width:100%;font-size:calc(18px * var(--font-scale));line-height:1.35;
@@ -169,16 +166,13 @@
     font-size:calc(10px * var(--font-scale));color:var(--mute);
     text-align:left;margin:0;padding:2px 0;background:transparent;border-radius:4px;
   }
-  @media(max-height:850px){
-    .welcome-screen{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:calc(30px + env(safe-area-inset-bottom))}
-    .welcome-brand-logo{width:min(88vw,360px);max-height:92px;margin-bottom:12px}
-    .welcome-subtitle{font-size:calc(15px * var(--font-scale));margin-bottom:8px}
-    .prototype-label{padding:4px 9px;margin-bottom:9px}
-    .welcome-description{font-size:calc(14px * var(--font-scale));line-height:1.35;margin-bottom:10px}
-    .welcome-benefits{margin-bottom:8px}
-    .welcome-benefits p{margin:4px 0;font-size:var(--font-small)}
-    .welcome-start{min-height:44px}
-    .welcome-bypass{min-height:34px;margin-top:4px}
+  @media(max-height:700px){
+    .welcome-screen{padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom))}
+    .welcome-brand-logo{max-height:120px;margin-bottom:18px}
+    .welcome-security-prompt{padding:20px 20px}
+    .welcome-security-prompt h1{margin-bottom:12px}
+    .welcome-security-text{margin-bottom:16px;line-height:1.45}
+    .welcome-security-prompt .primary{min-height:46px}
   }
   @media(max-width:360px){
     .welcome-screen{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
@@ -207,9 +201,10 @@ html.welcome-seen #welcomeScreen{display:none!important;}
   .security-toggle-label{display:flex;align-items:center;gap:9px;margin:0;min-height:28px}
   .security-toggle-label input[type=checkbox]{display:inline-block;flex:0 0 20px;width:20px;height:20px;margin:0;accent-color:var(--acc)}
   .security-setup .field:has(.security-toggle-label){margin-bottom:18px}
-  .welcome-security-prompt{margin:18px 0 8px;padding:16px 14px;border:1px solid var(--line);border-radius:16px;background:var(--field);box-shadow:0 4px 16px rgba(20,40,55,.06)}
-  .welcome-security-text{margin:0 0 12px;font-weight:600;font-size:var(--font-body)}
-  .welcome-security-prompt .primary{display:block;width:100%;margin-top:8px}
+  .welcome-security-prompt{width:100%;box-sizing:border-box;margin:0;padding:26px 24px 24px;border:1px solid var(--line);border-radius:18px;background:var(--field);box-shadow:0 4px 16px rgba(20,40,55,.06)}
+  .welcome-security-prompt h1{font-size:clamp(1.05rem,4.4vw,1.3rem);line-height:1.25;font-weight:700;margin:0 0 18px}
+  .welcome-security-text{margin:0 0 24px;padding:0 4px;font-weight:500;font-size:var(--font-body);line-height:1.6}
+  .welcome-security-prompt .primary{display:block;width:100%;min-height:50px;margin-top:0}
   .welcome-security-prompt .secondary{display:block;width:auto;min-width:0;min-height:38px;margin:10px auto 0;padding:4px 14px;border:0;border-radius:999px;background:transparent;color:var(--mute);font-size:var(--font-small);font-weight:500;opacity:.9}
   .welcome-security-prompt .secondary:active{background:color-mix(in srgb,var(--acc) 9%,transparent)}
 </style>
@@ -222,9 +217,9 @@ html.welcome-seen #welcomeScreen{display:none!important;}
     <div class="welcome-content">
       <img class="welcome-brand-logo" src="./gesundheitslog-logo.png" alt="Gesundheits-Log">
       <div id="welcomeSecurityPrompt" class="welcome-security-prompt">
-        <h1 id="welcomeTitle">Sicherheit und Verschlüsselung</h1>
-        <p class="welcome-security-text">Bevor du Gesundheits-Log verwendest, richte den Schutz deiner Daten ein. Eine vierstellige PIN ist erforderlich. Wenn dein Gerät es unterstützt, kannst du zusätzlich Face ID oder Touch ID verwenden.</p>
-        <button type="button" class="primary" id="welcomeSecuritySetup">Sicherheit und Verschlüsselung einrichten</button>
+        <h1 id="welcomeTitle">Sicherheitsverschlüsselung</h1>
+        <p class="welcome-security-text">Richte die Verschlüsselung deiner Gesundheitsdaten ein. Dafür ist eine vierstellige PIN erforderlich. Wenn dein Gerät es unterstützt, kannst du zusätzlich Face ID oder Touch ID verwenden.</p>
+        <button type="button" class="primary" id="welcomeSecuritySetup">Verschlüsselung einrichten</button>
       </div>
       <p class="sr-only" id="welcomeUpdateStatus" role="status" aria-live="polite">App wird vorbereitet …</p>
       <button class="secondary welcome-bypass" id="welcomeReload" type="button" hidden>App neu laden</button>
@@ -490,8 +485,8 @@ html.welcome-seen #welcomeScreen{display:none!important;}
     const reload=document.getElementById('welcomeReload');
     if(reload)reload.addEventListener('click',()=>location.reload());
     window.setTimeout(()=>{
-      if(!window.__gesundheitsLogReady)revealStartupProblem('Die App-Initialisierung dauert ungewöhnlich lange. Bitte lade die App neu.');
-    },10000);
+      if(!window.__gesundheitsLogReady)revealStartupProblem('Die App ist nach 30 Sekunden noch nicht vollständig gestartet. Bitte lade sie neu. Falls das wiederholt auftritt, liegt ein Initialisierungsfehler vor.');
+    },30000);
   });
 })();
 // Close every native date picker as soon as the user selects a date.
