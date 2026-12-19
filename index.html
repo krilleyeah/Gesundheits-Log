@@ -95,33 +95,11 @@
 
       <section class="feelings-section" style="border-top:0;margin-top:8px;padding-top:0">
         <h1>Negative Gefühle und Zustände</h1>
-        <p class="hint">Was war heute präsent? Mehrfachauswahl möglich.</p>
-        <div class="feeling-grid" id="negativeFeelings">
-          <div><input type="checkbox" value="Traurigkeit" aria-label="Traurigkeit"> <span>Traurigkeit</span></div>
-          <div><input type="checkbox" value="Hoffnungslosigkeit" aria-label="Hoffnungslosigkeit"> <span>Hoffnungslosigkeit</span></div>
-          <div><input type="checkbox" value="Hilflosigkeit" aria-label="Hilflosigkeit"> <span>Hilflosigkeit</span></div>
-          <div><input type="checkbox" value="Angst" aria-label="Angst"> <span>Angst</span></div>
-          <div><input type="checkbox" value="Einsamkeit" aria-label="Einsamkeit"> <span>Einsamkeit</span></div>
-          <div><input type="checkbox" value="Schuld" aria-label="Schuld"> <span>Schuld</span></div>
-          <div><input type="checkbox" value="Scham" aria-label="Scham"> <span>Scham</span></div>
-          <div><input type="checkbox" value="Innere Leere" aria-label="Innere Leere"> <span>Innere Leere</span></div>
-          <div><input type="checkbox" value="Unruhe" aria-label="Unruhe"> <span>Unruhe</span></div>
-          <div><input type="checkbox" value="Stress" aria-label="Stress"> <span>Stress</span></div>
-        </div>
-        <div class="field other-feeling"><h2 id="negativeOtherHeading">Anderes negatives Gefühl</h2><input id="negativeOther" type="text" placeholder="Falls etwas fehlt …" aria-labelledby="negativeOtherHeading"></div>
+        <div class="feeling-grid" id="negativeFeelings"></div>
+        <div class="field other-feeling"><h2 id="negativeOtherHeading">Neue Kategorie hinzufügen</h2><input id="negativeOther" type="text" placeholder="Kategorie eingeben" aria-labelledby="negativeOtherHeading"></div>
         <h1>Positive Gefühle und Zustände</h1>
-        <p class="hint">Auch kleine positive Momente zählen.</p>
-        <div class="feeling-grid" id="positiveFeelings">
-          <div><input type="checkbox" value="Freude" aria-label="Freude"> <span>Freude</span></div>
-          <div><input type="checkbox" value="Interesse" aria-label="Interesse"> <span>Interesse</span></div>
-          <div><input type="checkbox" value="Zuversicht" aria-label="Zuversicht"> <span>Zuversicht</span></div>
-          <div><input type="checkbox" value="Zufriedenheit" aria-label="Zufriedenheit"> <span>Zufriedenheit</span></div>
-          <div><input type="checkbox" value="Verbundenheit" aria-label="Verbundenheit"> <span>Verbundenheit</span></div>
-          <div><input type="checkbox" value="Ruhe" aria-label="Ruhe"> <span>Ruhe</span></div>
-          <div><input type="checkbox" value="Motivation" aria-label="Motivation"> <span>Motivation</span></div>
-          <div><input type="checkbox" value="Lebendigkeit" aria-label="Lebendigkeit"> <span>Lebendigkeit</span></div>
-        </div>
-        <div class="field other-feeling"><h2 id="positiveOtherHeading">Anderes positives Gefühl</h2><input id="positiveOther" type="text" placeholder="Falls etwas fehlt …" aria-labelledby="positiveOtherHeading"></div>
+        <div class="feeling-grid" id="positiveFeelings"></div>
+        <div class="field other-feeling"><h2 id="positiveOtherHeading">Neue Kategorie hinzufügen</h2><input id="positiveOther" type="text" placeholder="Kategorie eingeben" aria-labelledby="positiveOtherHeading"></div>
       </section>
       <div class="field"><h1>Schlaf</h1><textarea id="sleep" aria-label="Schlaf" rows="2" placeholder="Zum Beispiel: 7 Stunden, zweimal wach"></textarea></div>
       <div class="field"><h1>Blutdruck und Puls</h1><div class="row"><input type="text" id="sys" inputmode="numeric" pattern="[0-9]*" placeholder="oben" aria-label="Blutdruck oben"><input type="text" id="dia" inputmode="numeric" pattern="[0-9]*" placeholder="unten" aria-label="Blutdruck unten"><input type="text" id="pulse" inputmode="numeric" pattern="[0-9]*" placeholder="Puls" aria-label="Puls"></div></div>
@@ -584,6 +562,7 @@ function validateBackupData(data){
      !Array.isArray(data.entries)||!Array.isArray(data.medications)||
      !Array.isArray(data.conditions)||!Array.isArray(data.events))return false;
   if(data.authorName!==undefined&&typeof data.authorName!=='string')return false;
+  if(data.feelingCategories!==undefined&&(!data.feelingCategories||typeof data.feelingCategories!=='object'||Array.isArray(data.feelingCategories)||!['negative','positive'].every(key=>Array.isArray(data.feelingCategories[key])&&data.feelingCategories[key].every(value=>typeof value==='string'&&value.trim())&&new Set(data.feelingCategories[key]).size===data.feelingCategories[key].length)))return false;
   const isRecord=item=>Boolean(item)&&typeof item==='object'&&!Array.isArray(item);
   const optionalString=(item,key)=>item[key]===undefined||item[key]===null||typeof item[key]==='string';
   const optionalNumber=(item,key)=>item[key]===undefined||item[key]===null||(typeof item[key]==='number'&&Number.isFinite(item[key]));
@@ -700,7 +679,8 @@ function backupContentSignature(data){
     entries:normalized.entries,
     medications:normalized.medications,
     conditions:normalized.conditions,
-    events:normalized.events
+    events:normalized.events,
+    feelingCategories:normalized.feelingCategories||null
   });
 }
 
@@ -1131,11 +1111,68 @@ function buildRatings(){fields.forEach(([key,label,hint])=>{const wrap=document.
 function paintRatings(){document.querySelectorAll('.rating').forEach(r=>r.querySelectorAll('button').forEach((b,i)=>{const selected=current[r.dataset.key]===i+1;b.setAttribute('aria-pressed',selected?'true':'false');b.classList.toggle('rating-number-selected',selected);}));}
 function setAsNeededMedication(v){current.asNeededMedication=v;$('#needMedication').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.value===v?'true':'false'));$('#needMedicationDetails').classList.toggle('hidden',v!=='ja');}
 $('#needMedication').querySelectorAll('button').forEach(b=>b.onclick=()=>{setAsNeededMedication(current.asNeededMedication===b.dataset.value?null:b.dataset.value);scheduleAutoSave();});
+const DEFAULT_FEELING_CATEGORIES={negative:['Traurigkeit','Hilflosigkeit','Einsamkeit'],positive:['Freude','Zuversicht','Verbundenheit']};
+let feelingCategories={negative:[...DEFAULT_FEELING_CATEGORIES.negative],positive:[...DEFAULT_FEELING_CATEGORIES.positive]};
+function normalizeFeelingCategories(value){
+  const clean=list=>Array.isArray(list)?[...new Set(list.filter(item=>typeof item==='string').map(item=>item.trim()).filter(Boolean))]:null;
+  const negative=clean(value?.negative),positive=clean(value?.positive);
+  return negative&&positive?{negative,positive}:{negative:[...DEFAULT_FEELING_CATEGORIES.negative],positive:[...DEFAULT_FEELING_CATEGORIES.positive]};
+}
+async function persistFeelingCategories(){
+  await runMainDatabaseMutation(()=>writeStoredValue('appState','feelingCategories',feelingCategories));
+  scheduleInternalBackup();
+}
+function renderFeelingCategories(){
+  for(const [kind,id] of [['negative','negativeFeelings'],['positive','positiveFeelings']]){
+    const container=$('#'+id);
+    container.replaceChildren();
+    feelingCategories[kind].forEach(name=>{
+      const row=document.createElement('div');
+      const checkbox=document.createElement('input');
+      checkbox.type='checkbox';checkbox.value=name;checkbox.setAttribute('aria-label',name);
+      const text=document.createElement('span');text.textContent=name;
+      const remove=document.createElement('button');
+      remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Kategorie '+name+' löschen');
+      remove.addEventListener('click',async()=>{
+        try{
+          await flushAutoSave();
+          feelingCategories[kind]=feelingCategories[kind].filter(item=>item!==name);
+          await persistFeelingCategories();
+          renderFeelingCategories();
+          fill(activeEntryDate);
+        }catch(error){$('#status').textContent='Kategorie konnte nicht gelöscht werden: '+error.message;}
+      });
+      checkbox.addEventListener('change',scheduleAutoSave);
+      row.append(checkbox,text,remove);container.append(row);
+    });
+  }
+}
+async function addFeelingCategory(kind,input){
+  const name=input.value.trim();
+  if(!name)return;
+  if(feelingCategories[kind].some(item=>item.toLocaleLowerCase('de')===name.toLocaleLowerCase('de'))){
+    $('#status').textContent='Diese Kategorie gibt es bereits.';return;
+  }
+  try{
+    await flushAutoSave();
+    feelingCategories[kind].push(name);
+    await persistFeelingCategories();
+    input.value='';
+    renderFeelingCategories();
+    fill(activeEntryDate);
+    $('#status').textContent='Kategorie hinzugefügt.';
+  }catch(error){$('#status').textContent='Kategorie konnte nicht gespeichert werden: '+error.message;}
+}
+for(const [kind,id] of [['negative','negativeOther'],['positive','positiveOther']]){
+  const input=$('#'+id);
+  input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();addFeelingCategory(kind,input);}});
+  input.addEventListener('change',()=>addFeelingCategory(kind,input));
+}
 function fill(date){const e=entries[date]||{};current={mood:e.mood??null,drive:e.drive??null,joy:e.joy??null,asNeededMedication:e.asNeededMedication??'nein'};paintRatings();['negativeFeelings','positiveFeelings'].forEach(id=>{const chosen=e[id]||[];document.querySelectorAll('#'+id+' input[type=checkbox]').forEach(c=>c.checked=chosen.includes(c.value));});$('#negativeOther').value=e.negativeOther||'';$('#positiveOther').value=e.positiveOther||'';$('#sleep').value=e.sleep||'';$('#sys').value=e.sys??'';$('#dia').value=e.dia??'';$('#pulse').value=e.pulse??'';$('#needMedicationText').value=e.asNeededMedicationDetails||'';$('#medChanges').value=e.medChanges||'';$('#notes').value=e.notes||'';resizeDiaryNotes();setAsNeededMedication(e.asNeededMedication??'nein');}
 function resizeDiaryNotes(){const field=$('#notes');if(!field)return;field.style.height='auto';const contentHeight=field.scrollHeight;field.style.height=Math.max(contentHeight,160)+'px';}
 const num=id=>$(id).value.trim()===''?null:Number($(id).value);
 let autoSaveTimer=null,autoSaveInProgress=Promise.resolve();
-function buildEntry(){const date=activeEntryDate||$('#date').value;const selectedNeed=$('#needMedication').querySelector('button[aria-pressed="true"]');return {date,...current,asNeededMedication:selectedNeed?.dataset.value??null,negativeFeelings:[...document.querySelectorAll('#negativeFeelings input:checked')].map(c=>c.value),positiveFeelings:[...document.querySelectorAll('#positiveFeelings input:checked')].map(c=>c.value),negativeOther:$('#negativeOther').value.trim(),positiveOther:$('#positiveOther').value.trim(),sleep:$('#sleep').value.trim(),sys:num('#sys'),dia:num('#dia'),pulse:num('#pulse'),asNeededMedicationDetails:$('#needMedicationText').value.trim(),medChanges:$('#medChanges').value.trim(),notes:$('#notes').value.trim(),updatedAt:Date.now()};}
+function buildEntry(){const date=activeEntryDate||$('#date').value;const selectedNeed=$('#needMedication').querySelector('button[aria-pressed="true"]');const previous=entries[date]||{};const selectedFeelings=kind=>{const selected=[...document.querySelectorAll('#'+kind+'Feelings input:checked')].map(c=>c.value);const available=feelingCategories[kind];const historical=(previous[kind+'Feelings']||[]).filter(value=>!available.includes(value));return [...new Set([...selected,...historical])];};return {date,...current,asNeededMedication:selectedNeed?.dataset.value??null,negativeFeelings:selectedFeelings('negative'),positiveFeelings:selectedFeelings('positive'),negativeOther:$('#negativeOther').value.trim(),positiveOther:$('#positiveOther').value.trim(),sleep:$('#sleep').value.trim(),sys:num('#sys'),dia:num('#dia'),pulse:num('#pulse'),asNeededMedicationDetails:$('#needMedicationText').value.trim(),medChanges:$('#medChanges').value.trim(),notes:$('#notes').value.trim(),updatedAt:Date.now()};}
 async function saveEntryNow(){const date=activeEntryDate||$('#date').value;if(!date){$('#status').textContent='Bitte zuerst ein Datum auswählen.';return;}if(date>localTodayISO()){$('#status').textContent='Zukünftige Tage können nicht gespeichert werden.';return;}const e=buildEntry();const save=async()=>{try{await runMainDatabaseMutation(()=>put('entries',e));entries[date]=e;scheduleInternalBackup();renderChart();const savedAt=new Date(e.updatedAt).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});$('#status').textContent='Gespeichert · '+savedAt+'.';}catch(err){$('#status').textContent='Speichern fehlgeschlagen: '+err.message;throw err;}};autoSaveInProgress=autoSaveInProgress.then(save,save);return autoSaveInProgress;}
 function scheduleAutoSave(){if(autoSaveTimer)clearTimeout(autoSaveTimer);$('#status').textContent='Speichert …';autoSaveTimer=setTimeout(()=>{autoSaveTimer=null;saveEntryNow().catch(err=>console.error('Automatisches Speichern fehlgeschlagen',err));},2000);}
 async function flushAutoSave(){if(autoSaveTimer){clearTimeout(autoSaveTimer);autoSaveTimer=null;await saveEntryNow();}else await autoSaveInProgress;}
@@ -1323,7 +1360,7 @@ async function exportBackup(){
   });
   for(const [storeName,resultKey] of [['entries','entries'],['meds','medications'],['conditions','conditions'],['events','events']])snapshot[resultKey]=await Promise.all(snapshot[resultKey].map(item=>decryptRecord(storeName,item)));
   const backupEntries=snapshot.entries.map(normalizeDiaryEntryForJson);
-  return {format:'gesundheitstagebuch-backup',version:3,exportedAt:new Date().toISOString(),authorName:authorName.value,profile:await readProfile(),entries:backupEntries,medications:snapshot.medications.map(normalizeMedication),conditions:snapshot.conditions,events:snapshot.events};
+  return {format:'gesundheitstagebuch-backup',version:3,exportedAt:new Date().toISOString(),authorName:authorName.value,profile:await readProfile(),entries:backupEntries,medications:snapshot.medications.map(normalizeMedication),conditions:snapshot.conditions,events:snapshot.events,feelingCategories:normalizeFeelingCategories(await readStoredValue('appState','feelingCategories'))};
 }
 async function downloadBackupFile(json,filename){
   const blob=new Blob([json],{type:'application/json;charset=utf-8'});
@@ -1462,7 +1499,8 @@ async function importBackupAtomically(data,{recovery=false}={}){
   const importedMeds=(data.medications??[]).map(normalizeMedication);
   const importedConditions=(data.conditions??[]).map(c=>({...c,id:c.id||crypto.randomUUID()}));
   const importedEvents=(data.events??[]).map(e=>({...e,id:e.id||crypto.randomUUID()}));
-  const importedPayload={format:'gesundheitstagebuch-backup',version:3,authorName:typeof data.authorName==='string'?data.authorName:'',profile:data.profile&&typeof data.profile==='object'?data.profile:{},entries:importedEntries,medications:importedMeds,conditions:importedConditions,events:importedEvents};
+  const importedFeelingCategories=normalizeFeelingCategories(data.feelingCategories);
+  const importedPayload={format:'gesundheitstagebuch-backup',version:3,authorName:typeof data.authorName==='string'?data.authorName:'',profile:data.profile&&typeof data.profile==='object'?data.profile:{},entries:importedEntries,medications:importedMeds,conditions:importedConditions,events:importedEvents,feelingCategories:importedFeelingCategories};
   if(!validateBackupData(importedPayload))throw new Error('Die Sicherungsdatei enthält unvollständige, ungültige oder doppelte Datensätze. Der bisherige Datenbestand wurde nicht verändert.');
   const stores=['entries','meds','conditions','events','profile'];
   const encryptedImport={entries:await Promise.all(importedEntries.map(item=>encryptRecord('entries',item))),meds:await Promise.all(importedMeds.map(item=>encryptRecord('meds',item))),conditions:await Promise.all(importedConditions.map(item=>encryptRecord('conditions',item))),events:await Promise.all(importedEvents.map(item=>encryptRecord('events',item))),profile:await encryptRecord('profile',{key:'personal',value:importedPayload.profile})};
@@ -1501,7 +1539,10 @@ async function importBackupAtomically(data,{recovery=false}={}){
       };
     });
   }));
+  await runMainDatabaseMutation(()=>writeStoredValue('appState','feelingCategories',importedFeelingCategories));
   // Update the visible application state only after the transaction has completed successfully.
+  feelingCategories=importedFeelingCategories;
+  renderFeelingCategories();
   entries=Object.fromEntries(importedEntries.map(item=>[item.date,item]));
   meds={list:importedMeds};conditions=importedConditions;events=importedEvents;
   if(typeof data.authorName==='string'){authorName.value=data.authorName;persistAuthorName();}
@@ -2113,7 +2154,7 @@ async function init(){buildRatings();db=await openDB();const storedDataKey=await
     applyFontSize(initialFont);
     await writeStoredValue('appState','fontSize',initialFont);
     try{localStorage.removeItem(FONT_SIZE_KEY);}catch(error){}
-  }const savedAuthor=await readStoredValue('appState','authorName');if(typeof savedAuthor==='string')authorName.value=savedAuthor;await restoreInternalBackupIfNeeded();await migrateHealthDataEncryption();await loadProfile();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];const cleaned=conditions.filter(c=>!(starterNames.includes(c.name)&&!c.since&&!c.note));if(cleaned.length!==conditions.length){conditions=cleaned;await saveConditions();}setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();await ensureAppUnlocked();}
+  }const savedAuthor=await readStoredValue('appState','authorName');if(typeof savedAuthor==='string')authorName.value=savedAuthor;await restoreInternalBackupIfNeeded();await migrateHealthDataEncryption();await loadProfile();feelingCategories=normalizeFeelingCategories(await readStoredValue('appState','feelingCategories'));if(await readStoredValue('appState','feelingCategories')===null)await writeStoredValue('appState','feelingCategories',feelingCategories);renderFeelingCategories();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];const cleaned=conditions.filter(c=>!(starterNames.includes(c.name)&&!c.since&&!c.note));if(cleaned.length!==conditions.length){conditions=cleaned;await saveConditions();}setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();await ensureAppUnlocked();}
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){
     flushAutoSave().then(()=>flushInternalBackup()).catch(error=>console.warn('Sicherung beim Verlassen fehlgeschlagen:',error));
