@@ -1824,9 +1824,14 @@ function updateSecurityUI(){
   if(securityConfig.pinHash){
     setup.classList.add('hidden');
     active.classList.remove('hidden');
+    const bioText=securityConfig.biometric?'Biometrie aktiv':'Biometrie aus';
     $('#securityActiveHint').textContent=securityConfig.enabled
-      ?'App-Schutz ist aktiv. PIN und ggf. Biometrie sind eingerichtet. Die gespeicherten Daten bleiben verschlüsselt.'
-      :'App-Schutz ist deaktiviert. Die gespeicherten Daten bleiben weiterhin verschlüsselt.';
+      ?`App-Schutz ist aktiv (${bioText}). PIN ist eingerichtet. Die gespeicherten Daten bleiben verschlüsselt.`
+      :`App-Schutz ist deaktiviert (${bioText}). Die gespeicherten Daten bleiben weiterhin verschlüsselt.`;
+    const bioBtn=$('#securityBiometricToggleBtn');
+    if(bioBtn){
+      bioBtn.textContent=securityConfig.biometric?'Biometrie ausschalten':'Biometrie einschalten';
+    }
     $('#securityToggleBtn').textContent=securityConfig.enabled?'App-Schutz deaktivieren':'App-Schutz aktivieren';
   }else{
     setup.classList.remove('hidden');
@@ -1878,6 +1883,35 @@ document.getElementById('lockBiometricBtn')?.addEventListener('click',()=>tryBio
       status.textContent='PINs stimmen überein.';
     }else status.textContent='';
   });
+});
+document.getElementById('securityBiometricToggleBtn')?.addEventListener('click',async()=>{
+  const status=$('#securityToggleStatus');
+  status.textContent='';
+  const prevBiometric=securityConfig.biometric;
+  const prevCredentialId=securityConfig.credentialId;
+  try{
+    if(securityConfig.biometric){
+      securityConfig.biometric=false;
+      securityConfig.credentialId=null;
+      await saveSecurityConfig();
+      status.textContent='Biometrie ausgeschaltet. Entsperren erfolgt jetzt per PIN.';
+    }else{
+      const credId=await registerBiometric();
+      if(!credId){
+        status.textContent='Biometrie konnte nicht aktiviert werden.';
+        return;
+      }
+      securityConfig.biometric=true;
+      securityConfig.credentialId=credId;
+      await saveSecurityConfig();
+      status.textContent='Biometrie eingeschaltet.';
+    }
+    updateSecurityUI();
+  }catch(error){
+    securityConfig.biometric=prevBiometric;
+    securityConfig.credentialId=prevCredentialId;
+    status.textContent='Biometrie-Einstellung konnte nicht gespeichert werden: '+error.message;
+  }
 });
 document.getElementById('securityToggleBtn')?.addEventListener('click',async()=>{
   const status=$('#securityToggleStatus');

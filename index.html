@@ -82,7 +82,7 @@
       <button type="button" data-tab="search"><span>Suche</span><span class="menu-check"></span></button>
       <button type="button" data-tab="data"><span>Daten &amp; Sicherung</span><span class="menu-check"></span></button>
       <button type="button" data-tab="analysis"><span>Analyse</span><span class="menu-check"></span></button>
-      <button type="button" data-tab="settings"><span>Einstellungen</span><span class="menu-check"></span></button>
+      <button type="button" data-tab="settings"><span>Sicherheit</span><span class="menu-check"></span></button>
     </nav>
   </div>
   <main id="appMain">
@@ -239,7 +239,10 @@
       </div>
       <div id="securityActiveInfo" class="hidden">
         <p class="hint" id="securityActiveHint">App-Schutz ist aktiv. PIN und ggf. Biometrie sind eingerichtet.</p>
-        <button type="button" class="secondary" id="securityToggleBtn">App-Schutz deaktivieren</button>
+        <div class="actions">
+          <button type="button" class="secondary" id="securityBiometricToggleBtn">Biometrie ausschalten</button>
+          <button type="button" class="secondary" id="securityToggleBtn">App-Schutz deaktivieren</button>
+        </div>
         <p class="status" id="securityToggleStatus" role="status" aria-live="polite"></p>
       </div>
     </section>
