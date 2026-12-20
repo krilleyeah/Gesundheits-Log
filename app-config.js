@@ -1,1 +1,10 @@
-window.APP_CONFIG = Object.freeze({ VERSION: 'v2.68' });
+window.APP_CONFIG = Object.freeze({
+  VERSION: 'v2.68',
+  STORAGE_PREFIX: 'gesundheitslog',
+  BACKUP_VERSION: 3,
+  PIN_LENGTH: 4,
+  SESSION_TTL_MS: 60 * 60 * 1000,
+  AUTO_SAVE_DEBOUNCE_MS: 2000,
+  INTERNAL_BACKUP_DEBOUNCE_MS: 5000,
+  INTERNAL_BACKUP_KEEP: 2
+});
