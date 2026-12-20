@@ -241,20 +241,6 @@
       </div>
     </section>
     <section>
-      <h1>Darstellung und Lesbarkeit</h1>
-      <div class="field">
-        <label for="fontSizeSetting">Schriftgröße</label>
-        <select id="fontSizeSetting">
-          <option value="normal">Normal</option>
-          <option value="large">Groß</option>
-          <option value="xlarge">Sehr groß</option>
-        </select>
-        <p class="hint">Vergrößert normale Texte, Beschriftungen und Überschriften. Deine Auswahl bleibt auf diesem Gerät gespeichert.</p>
-        <p id="fontSizeStatus" class="status" role="status" aria-live="polite"></p>
-      </div>
-    </section>
-    
-    <section>
       <h1>Informationen</h1>
       <p class="hint">Deine Daten werden lokal auf diesem Gerät gespeichert. Es gibt keine automatische Cloud-Synchronisierung. Nach dem ersten Laden kann die App auch offline verwendet werden.</p>
       <p class="hint">Version <span data-app-version></span></p>
@@ -941,6 +927,7 @@ function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open
 function tx(store,mode='readonly'){return db.transaction(store,mode).objectStore(store);}
 function readStoredValue(store,key){return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readonly');const request=transaction.objectStore(store).get(key);request.onsuccess=()=>{const record=request.result;(async()=>{try{const decoded=store==='profile'&&[1,2].includes(record?.__encrypted)?await decryptRecord('profile',record):record;resolve(decoded?decoded.value??null:null);}catch(error){reject(error);}})();};request.onerror=()=>reject(request.error);transaction.onerror=()=>reject(transaction.error);});}
 async function writeStoredValue(store,key,value){const record={key,value};const stored=store==='profile'?await encryptRecord('profile',record):record;return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readwrite');transaction.objectStore(store).put(stored);transaction.oncomplete=()=>resolve();transaction.onerror=()=>reject(transaction.error);transaction.onabort=()=>reject(transaction.error||new Error('Speichern abgebrochen'));});}
+async function deleteStoredValue(store,key){return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readwrite');transaction.objectStore(store).delete(key);transaction.oncomplete=()=>resolve();transaction.onerror=()=>reject(transaction.error);transaction.onabort=()=>reject(transaction.error||new Error('Löschen abgebrochen'));});}
 async function migrateLegacyLocalStorage(){
   const profileKey='gesundheitslog_my_data';
   const legacyProfile=localStorage.getItem(profileKey);
@@ -954,8 +941,7 @@ async function migrateLegacyLocalStorage(){
   if(legacyView!==null){if(await readStoredValue('appState','lastView')===null){let parsed=JSON.parse(legacyView);if(parsed&&typeof parsed==='object'&&typeof parsed.tab==='string')await writeStoredValue('appState','lastView',parsed);}if(await readStoredValue('appState','lastView')!==null){localStorage.removeItem('gesundheitslog_last_view');localStorage.removeItem('gesundheitslog_update_reload_view');}}
   const legacyAuthor=localStorage.getItem('gesundheitstagebuch-author');
   if(legacyAuthor!==null){if(await readStoredValue('appState','authorName')===null)await writeStoredValue('appState','authorName',legacyAuthor);if(await readStoredValue('appState','authorName')!==null)localStorage.removeItem('gesundheitstagebuch-author');}
-  const legacyFont=localStorage.getItem('gesundheitslog-font-size');
-  if(legacyFont!==null){if(await readStoredValue('appState','fontSize')===null)await writeStoredValue('appState','fontSize',legacyFont);if(await readStoredValue('appState','fontSize')!==null)localStorage.removeItem('gesundheitslog-font-size');}
+  try{localStorage.removeItem('gesundheitslog-font-size');}catch(error){}
   const legacyWelcome=localStorage.getItem('gesundheitslog_welcome_seen_v2');
   if(legacyWelcome!==null){if(await readStoredValue('appState','welcomeSeen')===null)await writeStoredValue('appState','welcomeSeen',legacyWelcome);if(await readStoredValue('appState','welcomeSeen')!==null)localStorage.removeItem('gesundheitslog_welcome_seen_v2');}
 }
@@ -1077,24 +1063,6 @@ $('#deleteAllData').addEventListener('click',async()=>{
     try{localStorage.removeItem(INTENTIONAL_CLEAR_KEY);}catch(storageError){}
     $('#deleteStatus').textContent='Löschen fehlgeschlagen: '+err.message;
   }
-});
-const FONT_SIZE_KEY='gesundheitslog-font-size';
-const fontSizeSetting=$('#fontSizeSetting');
-const allowedFontSizes=['normal','large','xlarge'];
-function applyFontSize(value){const size=allowedFontSizes.includes(value)?value:'normal';document.body.dataset.fontSize=size;fontSizeSetting.value=size;}
-applyFontSize('normal');
-fontSizeSetting.addEventListener('change',async()=>{
-  const size=allowedFontSizes.includes(fontSizeSetting.value)?fontSizeSetting.value:'normal';
-  applyFontSize(size);
-  const status=$('#fontSizeStatus');
-  status.textContent='Speichere …';
-  try{
-    await writeStoredValue('appState','fontSize',size);
-    const verified=await readStoredValue('appState','fontSize');
-    if(verified!==size)throw new Error('Die gespeicherte Auswahl konnte nicht bestätigt werden.');
-    try{localStorage.removeItem(FONT_SIZE_KEY);}catch(error){}
-    status.textContent='Schriftgröße gespeichert.';
-  }catch(error){status.textContent='Schriftgröße konnte nicht gespeichert werden: '+error.message;}
 });
 const profileFields=['profileName','profileAddress','profilePhone','profileEmail','profileBirthDate','profileEmergencyName','profileEmergencyPhone','profileInsurance','profileInsuranceNumber','profileDoctors'];
 async function readProfile(){const data=await readStoredValue('profile','personal');return data&&typeof data==='object'&&!Array.isArray(data)?data:{};}
@@ -2150,16 +2118,7 @@ document.getElementById('securitySaveBtn')?.addEventListener('click',async()=>{
 
 
 // First-time visitors must configure encryption; returning users go straight to the app lock.
-async function init(){buildRatings();db=await openDB();const storedDataKey=await loadDataEncryptionKey();const storedDataKeyVersion=await readStoredValue('appState','dataEncryptionKeyVersion');if(storedDataKey&&storedDataKeyVersion===2){HEALTH_DATA_KEY_PROMISE=Promise.resolve(storedDataKey);HEALTH_DATA_KEY_VERSION=2;}await migrateLegacyLocalStorage();const savedFont=await readStoredValue('appState','fontSize');
-  if(allowedFontSizes.includes(savedFont))applyFontSize(savedFont);
-  else{
-    let legacyFont=null;
-    try{legacyFont=localStorage.getItem(FONT_SIZE_KEY);}catch(error){}
-    const initialFont=allowedFontSizes.includes(legacyFont)?legacyFont:'normal';
-    applyFontSize(initialFont);
-    await writeStoredValue('appState','fontSize',initialFont);
-    try{localStorage.removeItem(FONT_SIZE_KEY);}catch(error){}
-  }const savedAuthor=await readStoredValue('appState','authorName');if(typeof savedAuthor==='string')authorName.value=savedAuthor;await restoreInternalBackupIfNeeded();await migrateHealthDataEncryption();await loadProfile();feelingCategories=normalizeFeelingCategories(await readStoredValue('profile','feelingCategories'));if(await readStoredValue('profile','feelingCategories')===null)await writeStoredValue('profile','feelingCategories',feelingCategories);renderFeelingCategories();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];const cleaned=conditions.filter(c=>!(starterNames.includes(c.name)&&!c.since&&!c.note));if(cleaned.length!==conditions.length){conditions=cleaned;await saveConditions();}setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();await ensureAppUnlocked();}
+async function init(){buildRatings();db=await openDB();const storedDataKey=await loadDataEncryptionKey();const storedDataKeyVersion=await readStoredValue('appState','dataEncryptionKeyVersion');if(storedDataKey&&storedDataKeyVersion===2){HEALTH_DATA_KEY_PROMISE=Promise.resolve(storedDataKey);HEALTH_DATA_KEY_VERSION=2;}await migrateLegacyLocalStorage();await deleteStoredValue('appState','fontSize');try{localStorage.removeItem('gesundheitslog-font-size');}catch(error){}const savedAuthor=await readStoredValue('appState','authorName');if(typeof savedAuthor==='string')authorName.value=savedAuthor;await restoreInternalBackupIfNeeded();await migrateHealthDataEncryption();await loadProfile();feelingCategories=normalizeFeelingCategories(await readStoredValue('profile','feelingCategories'));if(await readStoredValue('profile','feelingCategories')===null)await writeStoredValue('profile','feelingCategories',feelingCategories);renderFeelingCategories();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];const cleaned=conditions.filter(c=>!(starterNames.includes(c.name)&&!c.since&&!c.note));if(cleaned.length!==conditions.length){conditions=cleaned;await saveConditions();}setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();await ensureAppUnlocked();}
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){
     flushAutoSave().then(()=>flushInternalBackup()).catch(error=>console.warn('Sicherung beim Verlassen fehlgeschlagen:',error));
