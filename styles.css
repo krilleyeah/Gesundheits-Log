@@ -1522,25 +1522,31 @@ h1 { font-size: var(--font-h1); }
 h2 { font-size: var(--font-h2); }
 h3 { font-size: var(--font-h3); }
 
-section,
-.field {
-  display: flow-root;
-}
-
+/* Labels and consistent section spacing */
 .field > label {
-  display: block;
-  font-size: var(--font-h2);
-  font-weight: 600;
-  line-height: 1.3;
-  margin-top: 15px;
-  margin-bottom: 15px;
-  color: var(--ink);
+  display: block !important;
+  font-size: var(--font-h2) !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  margin-top: 15px !important;
+  margin-bottom: 15px !important;
+  color: var(--ink) !important;
   cursor: pointer;
 }
 
 .field:first-child > label,
 section > .field:first-child > label {
-  margin-top: 0;
+  margin-top: 0 !important;
+}
+
+section,
+.field {
+  display: flow-root;
+}
+
+h1, h2, h3 {
+  margin-top: 15px !important;
+  margin-bottom: 15px !important;
 }
 
 
