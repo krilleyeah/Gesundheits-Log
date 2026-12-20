@@ -115,7 +115,7 @@
   <main id="search" class="hidden">
     <section style="border-top:0;margin-top:20px;padding-top:0">
       <p class="hint">Durchsuche deine gespeicherten Tagebucheinträge nach Begriffen, Gefühlen oder Notizen.</p>
-      <div class="search-wrap"><div id="searchInputArea"><h1>Suche</h1><label for="entrySearch">Einträge suchen</label><input id="entrySearch" type="search" name="diary-search" placeholder="Suchbegriff, Gefühl oder Notiz …" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div><div class="actions search-actions"><button class="primary" id="searchEntries" type="button">Suchen</button><button class="primary secondary" id="clearEntrySearch" type="button">Suche löschen</button></div><p class="search-count" id="searchCount" aria-live="polite"></p></div>
+      <div class="search-wrap"><div id="searchInputArea"><h1>Suche</h1><input id="entrySearch" type="search" name="diary-search" aria-label="Einträge suchen" placeholder="Suchbegriff, Gefühl oder Notiz …" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div><div class="actions search-actions"><button class="primary" id="searchEntries" type="button">Suchen</button><button class="primary secondary" id="clearEntrySearch" type="button">Suche löschen</button></div><p class="search-count" id="searchCount" aria-live="polite"></p></div>
       <div id="entries"></div>
     </section>
     <section class="mood-days-section hidden" id="moodDaysSection">
