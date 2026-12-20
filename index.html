@@ -115,7 +115,7 @@
   <main id="search" class="hidden">
     <section style="border-top:0;margin-top:20px;padding-top:0">
       <p class="hint">Durchsuche deine gespeicherten Tagebucheinträge nach Begriffen, Gefühlen oder Notizen.</p>
-      <div class="search-wrap"><div id="searchInputArea"><h1 id="entrySearchHeading">Einträge durchsuchen</h1><input id="entrySearch" type="search" name="diary-search" placeholder="Suchbegriff, Gefühl oder Notiz …" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-labelledby="entrySearchHeading"></div><div class="actions search-actions"><button class="primary" id="searchEntries" type="button">Suchen</button><button class="primary secondary" id="clearEntrySearch" type="button">Suche löschen</button></div><p class="search-count" id="searchCount" aria-live="polite"></p></div>
+      <div class="search-wrap"><div id="searchInputArea"><h1>Suche</h1><label for="entrySearch">Einträge suchen</label><input id="entrySearch" type="search" name="diary-search" placeholder="Suchbegriff, Gefühl oder Notiz …" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div><div class="actions search-actions"><button class="primary" id="searchEntries" type="button">Suchen</button><button class="primary secondary" id="clearEntrySearch" type="button">Suche löschen</button></div><p class="search-count" id="searchCount" aria-live="polite"></p></div>
       <div id="entries"></div>
     </section>
     <section class="mood-days-section hidden" id="moodDaysSection">
@@ -202,7 +202,7 @@
       <p class="hint">Exportiere regelmäßig eine Sicherung oder importiere einen vorhandenen Datenstand. Zusätzlich erstellt die App nach erfolgreich gespeicherten Änderungen automatisch eine lokale interne Sicherung. Diese ersetzt keinen Export: Werden alle Website-Daten im Browser gelöscht oder geht das Gerät verloren, ist auch die interne Sicherung weg.</p>
       <div class="backup"><button class="primary" id="export">Daten exportieren</button><button class="primary secondary" id="importButton">Daten importieren</button><button class="primary secondary" id="aiAnalysis" type="button">KI-Analyse</button><input class="hidden" type="file" id="importFile" accept="application/json"></div>
       <p class="status" id="backupStatus" role="status" aria-live="polite"></p>
-      <h3>Datenverwaltung</h3>
+      <h1>Datenverwaltung</h1>
       <p class="hint">Mit „Alle Daten löschen“ werden sämtliche Tagebucheinträge, Medikamente, Krankheiten und Ereignisse dauerhaft von diesem Gerät gelöscht. Exportiere vorher eine Sicherung, wenn du die Daten behalten möchtest.</p>
       <button class="small btn-red" id="deleteAllData" type="button">Alle Daten löschen</button>
       <p class="status" id="deleteStatus" role="status" aria-live="polite"></p>
