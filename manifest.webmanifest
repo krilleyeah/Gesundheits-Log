@@ -1,7 +1,9 @@
 {
-  "name": "Gesundheits-Log",
-  "short_name": "Gesundheits-Log",
-  "start_url": "./",
+  "name": "Gesundheitslog"
+  "short_name": "Gesundheitslog",
+  "description": "Persönliches Gesundheits- und Stimmungstagebuch als lokale Progressive Web App.",
+  "lang": "de",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f2f5f7",
