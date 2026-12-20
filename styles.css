@@ -1519,7 +1519,7 @@ h3 { font-size: var(--font-h3); }
 
 /* Labels and consistent section spacing */
 label {
-  font-size: calc(var(--font-h2) + 2px) !important;
+  font-size: calc(1em + 2px) !important;
 }
 
 .field > label,
