@@ -96,10 +96,10 @@
       <section class="feelings-section" style="border-top:0;margin-top:8px;padding-top:0">
         <h1>Negative Gefühle und Zustände</h1>
         <div class="feeling-grid" id="negativeFeelings"></div>
-        <div class="field other-feeling"><h2 id="negativeOtherHeading">Neue Kategorie hinzufügen</h2><div class="feeling-category-add-row"><input id="negativeOther" type="text" placeholder="Kategorie eingeben" aria-labelledby="negativeOtherHeading"><button type="button" class="primary" id="saveNegativeCategory">Speichern</button></div></div>
+        <div class="field other-feeling"><label for="negativeOther">Neue Kategorie hinzufügen</label><div class="feeling-category-add-row"><input id="negativeOther" type="text" placeholder="Kategorie eingeben"><button type="button" class="primary" id="saveNegativeCategory">Speichern</button></div></div>
         <h1>Positive Gefühle und Zustände</h1>
         <div class="feeling-grid" id="positiveFeelings"></div>
-        <div class="field other-feeling"><h2 id="positiveOtherHeading">Neue Kategorie hinzufügen</h2><div class="feeling-category-add-row"><input id="positiveOther" type="text" placeholder="Kategorie eingeben" aria-labelledby="positiveOtherHeading"><button type="button" class="primary" id="savePositiveCategory">Speichern</button></div></div>
+        <div class="field other-feeling"><label for="positiveOther">Neue Kategorie hinzufügen</label><div class="feeling-category-add-row"><input id="positiveOther" type="text" placeholder="Kategorie eingeben"><button type="button" class="primary" id="savePositiveCategory">Speichern</button></div></div>
       </section>
       <div class="field"><h1>Schlaf</h1><textarea id="sleep" aria-label="Schlaf" rows="2" placeholder="Zum Beispiel: 7 Stunden, zweimal wach"></textarea></div>
       <div class="field"><h1>Blutdruck und Puls</h1><div class="row"><input type="text" id="sys" inputmode="numeric" pattern="[0-9]*" placeholder="oben" aria-label="Blutdruck oben"><input type="text" id="dia" inputmode="numeric" pattern="[0-9]*" placeholder="unten" aria-label="Blutdruck unten"><input type="text" id="pulse" inputmode="numeric" pattern="[0-9]*" placeholder="Puls" aria-label="Puls"></div></div>
@@ -132,13 +132,13 @@
     </section>
     <section>
       <h2>Medikament hinzufügen</h2>
-      <div class="field"><h2 id="medNameHeading">Name</h2><input id="medName" placeholder="Präparat" type="text" aria-labelledby="medNameHeading"></div>
-      <div class="field"><h2 id="medDoseHeading">Dosis</h2><input id="medDose" placeholder="z. B. 100 mg" type="text" aria-labelledby="medDoseHeading"></div>
-      <div class="field"><h2 id="medTimesHeading">Zeiten</h2><input id="medTimes" placeholder="z. B. morgens" type="text" aria-labelledby="medTimesHeading"></div>
-      <div class="field"><h2 id="medStartHeading">Beginn</h2><input id="medStart" type="date" aria-labelledby="medStartHeading"></div>
-      <div class="field"><h2 id="medStatusSelectHeading">Status</h2><select id="medStatusSelect" aria-labelledby="medStatusSelectHeading"><option value="active">Aktiv</option><option value="stopped">Abgesetzt</option></select></div>
+      <div class="field"><label for="medName">Name</label><input id="medName" placeholder="Präparat" type="text"></div>
+      <div class="field"><label for="medDose">Dosis</label><input id="medDose" placeholder="z. B. 100 mg" type="text"></div>
+      <div class="field"><label for="medTimes">Zeiten</label><input id="medTimes" placeholder="z. B. morgens" type="text"></div>
+      <div class="field"><label for="medStart">Beginn</label><input id="medStart" type="date"></div>
+      <div class="field"><label for="medStatusSelect">Status</label><select id="medStatusSelect"><option value="active">Aktiv</option><option value="stopped">Abgesetzt</option></select></div>
       <div class="field med-stop-field hidden" id="medStopDateField"><h2 id="medStopDateHeading">Absetzdatum</h2><input id="medStopDate" type="date" aria-labelledby="medStopDateHeading"></div>
-      <div class="field"><h2 id="medNoteHeading">Notiz</h2><textarea id="medNote" rows="2" aria-labelledby="medNoteHeading"></textarea></div>
+      <div class="field"><label for="medNote">Notiz</label><textarea id="medNote" rows="2"></textarea></div>
       <button class="primary" id="saveMed">Medikament speichern</button><p class="status" id="medStatus"></p>
     </section>
   </main>
@@ -149,9 +149,9 @@
     </section>
     <section>
       <h2>Krankheit hinzufügen</h2>
-      <div class="field"><h2 id="conditionNameHeading">Bezeichnung</h2><textarea class="condition-name-input" id="conditionName" rows="2" placeholder="Name der Erkrankung" aria-labelledby="conditionNameHeading"></textarea></div>
-      <div class="field"><h2 id="conditionSinceHeading">Seit wann (optional)</h2><input id="conditionSince" type="date" aria-labelledby="conditionSinceHeading"></div>
-      <div class="field"><h2 id="conditionNoteHeading">Beschreibung / wichtige Informationen</h2><textarea id="conditionNote" rows="4" placeholder="Diagnose, Verlauf oder wichtige Hinweise" aria-labelledby="conditionNoteHeading"></textarea></div>
+      <div class="field"><label for="conditionName">Bezeichnung</label><textarea class="condition-name-input" id="conditionName" rows="2" placeholder="Name der Erkrankung"></textarea></div>
+      <div class="field"><label for="conditionSince">Seit wann (optional)</label><input id="conditionSince" type="date"></div>
+      <div class="field"><label for="conditionNote">Beschreibung / wichtige Informationen</label><textarea id="conditionNote" rows="4" placeholder="Diagnose, Verlauf oder wichtige Hinweise"></textarea></div>
       <button class="primary" id="saveCondition" type="button">Krankheit speichern</button>
       <p class="status" id="conditionStatus" role="status" aria-live="polite"></p>
     </section>
@@ -159,17 +159,17 @@
   <main id="profile" class="hidden">
     <section style="border-top:0;margin-top:20px;padding-top:0">
       <p class="hint">Persönliche und medizinische Kontaktdaten. Nur der Name ist erforderlich; alle weiteren Angaben sind optional.</p>
-      <div class="field"><h2>Name *</h2><input id="profileName" type="text" autocomplete="name" required aria-label="Name *"></div>
-      <div class="field"><h2>Adresse / Anschrift</h2><textarea id="profileAddress" rows="3" autocomplete="street-address" aria-label="Adresse / Anschrift"></textarea></div>
-      <div class="field"><h2>Telefonnummer</h2><input id="profilePhone" type="tel" autocomplete="tel" aria-label="Telefonnummer"></div>
-      <div class="field"><h2>E-Mail</h2><input id="profileEmail" type="email" autocomplete="email" aria-label="E-Mail"></div>
-      <div class="field"><h2>Geburtsdatum</h2><input id="profileBirthDate" type="text" autocomplete="bday" aria-label="Geburtsdatum"></div>
+      <div class="field"><label for="profileName">Name *</label><input id="profileName" type="text" autocomplete="name" required></div>
+      <div class="field"><label for="profileAddress">Adresse / Anschrift</label><textarea id="profileAddress" rows="3" autocomplete="street-address"></textarea></div>
+      <div class="field"><label for="profilePhone">Telefonnummer</label><input id="profilePhone" type="tel" autocomplete="tel"></div>
+      <div class="field"><label for="profileEmail">E-Mail</label><input id="profileEmail" type="email" autocomplete="email"></div>
+      <div class="field"><label for="profileBirthDate">Geburtsdatum</label><input id="profileBirthDate" type="text" autocomplete="bday"></div>
       <h2>Notfallkontakt</h2>
-      <div class="field"><h3>Name</h3><input id="profileEmergencyName" type="text" autocomplete="off" aria-label="Name"></div>
-      <div class="field"><h3>Telefonnummer</h3><div class="emergency-phone-row"><input id="profileEmergencyPhone" type="tel" autocomplete="off" aria-label="Telefonnummer"><a id="profileEmergencyCall" class="emergency-call-button hidden" href="tel:">Anrufen</a></div></div>
-      <div class="field"><h2>Krankenversicherung</h2><input id="profileInsurance" type="text" aria-label="Krankenversicherung"></div>
-      <div class="field"><h2>Versicherungsnummer</h2><input id="profileInsuranceNumber" type="text" aria-label="Versicherungsnummer"></div>
-      <div class="field"><h2>Behandelnder Arzt / behandelnde Ärzte</h2><textarea id="profileDoctors" rows="6" placeholder="Namen, Fachrichtungen, Kontaktdaten oder weitere Hinweise" aria-label="Behandelnder Arzt / behandelnde Ärzte"></textarea></div>
+      <div class="field"><label for="profileEmergencyName">Name</label><input id="profileEmergencyName" type="text" autocomplete="off"></div>
+      <div class="field"><label for="profileEmergencyPhone">Telefonnummer</label><div class="emergency-phone-row"><input id="profileEmergencyPhone" type="tel" autocomplete="off"><a id="profileEmergencyCall" class="emergency-call-button hidden" href="tel:">Anrufen</a></div></div>
+      <div class="field"><label for="profileInsurance">Krankenversicherung</label><input id="profileInsurance" type="text"></div>
+      <div class="field"><label for="profileInsuranceNumber">Versicherungsnummer</label><input id="profileInsuranceNumber" type="text"></div>
+      <div class="field"><label for="profileDoctors">Behandelnder Arzt / behandelnde Ärzte</label><textarea id="profileDoctors" rows="6" placeholder="Namen, Fachrichtungen, Kontaktdaten oder weitere Hinweise"></textarea></div>
       <button class="primary" id="saveProfile" type="button">Meine Daten speichern</button>
       <p class="status" id="profileStatus" role="status" aria-live="polite"></p>
     </section>
@@ -181,18 +181,18 @@
     </section>
     <section>
       <h2>Ereignis hinzufügen</h2>
-      <div class="field"><h2 id="eventTitleHeading">Bezeichnung</h2><input id="eventTitle" type="text" placeholder="Worum ging es?" aria-labelledby="eventTitleHeading"></div>
-      <div class="field"><h2 id="eventDateHeading">Datum</h2><input id="eventDate" type="date" required aria-labelledby="eventDateHeading"></div>
+      <div class="field"><label for="eventTitle">Bezeichnung</label><input id="eventTitle" type="text" placeholder="Worum ging es?"></div>
+      <div class="field"><label for="eventDate">Datum</label><input id="eventDate" type="date" required></div>
       <div class="field">
-        <h2 id="eventTypeHeading">Art des Ereignisses</h2>
-        <select id="eventType" aria-labelledby="eventTypeHeading"><option value="negative">Negatives Ereignis</option><option value="positive">Positives Ereignis</option></select>
+        <label for="eventType">Art des Ereignisses</label>
+        <select id="eventType"><option value="negative">Negatives Ereignis</option><option value="positive">Positives Ereignis</option></select>
       </div>
       <div class="field">
-        <h2 id="eventBurdenLabel">Negative Belastung</h2>
-        <div class="range-line"><input id="eventBurden" type="range" min="0" max="100" step="1" value="0" aria-describedby="eventBurdenValue" aria-labelledby="eventBurdenLabel"><output id="eventBurdenValue" for="eventBurden">0 / 100</output></div>
+        <label for="eventBurden">Negative Belastung</label>
+        <div class="range-line"><input id="eventBurden" type="range" min="0" max="100" step="1" value="0" aria-describedby="eventBurdenValue"><output id="eventBurdenValue" for="eventBurden">0 / 100</output></div>
         <p class="hint" id="eventBurdenHint">0 = keine negative Belastung, 100 = extrem hohe negative Belastung</p>
       </div>
-      <div class="field"><h2 id="eventTextHeading">Notizen</h2><textarea id="eventText" rows="5" placeholder="Was möchtest du dazu festhalten?" aria-labelledby="eventTextHeading"></textarea></div>
+      <div class="field"><label for="eventText">Notizen</label><textarea id="eventText" rows="5" placeholder="Was möchtest du dazu festhalten?"></textarea></div>
       <button class="primary" id="saveEvent" type="button">Ereignis speichern</button>
       <p class="status" id="eventStatus" role="status" aria-live="polite"></p>
     </section>
@@ -225,12 +225,12 @@
           <div class="security-toggle-label"><input type="checkbox" id="securityBiometric" aria-label="Biometrie verwenden, wenn verfügbar"> <span>Biometrie verwenden, wenn verfügbar</span></div>
         </div>
         <div class="field">
-          <h2 id="securityPinNewHeading">Neue PIN (4 Ziffern)</h2>
-          <input id="securityPinNew" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false" aria-labelledby="securityPinNewHeading">
+          <label for="securityPinNew">Neue PIN (4 Ziffern)</label>
+          <input id="securityPinNew" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false">
         </div>
         <div class="field">
-          <h2 id="securityPinConfirmHeading">PIN bestätigen</h2>
-          <input id="securityPinConfirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false" aria-labelledby="securityPinConfirmHeading">
+          <label for="securityPinConfirm">PIN bestätigen</label>
+          <input id="securityPinConfirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false">
         </div>
         <button type="button" class="primary" id="securitySaveBtn">Schutz speichern</button>
         <p class="status" id="securityStatus" role="status" aria-live="polite"></p>
@@ -243,8 +243,8 @@
     <section>
       <h1>Darstellung und Lesbarkeit</h1>
       <div class="field">
-        <h2>Schriftgröße</h2>
-        <select id="fontSizeSetting" aria-label="Schriftgröße">
+        <label for="fontSizeSetting">Schriftgröße</label>
+        <select id="fontSizeSetting">
           <option value="normal">Normal</option>
           <option value="large">Groß</option>
           <option value="xlarge">Sehr groß</option>
