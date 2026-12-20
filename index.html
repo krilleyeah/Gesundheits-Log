@@ -8,19 +8,16 @@
   <script src="./app-config.js"></script>
   <script>try{const returnToApp=new URLSearchParams(location.search).get("return")==="app";if(window.opener)sessionStorage.removeItem("gesundheitslog_welcome_seen_tab");if(sessionStorage.getItem("gesundheitslog_welcome_seen_tab")==="1"||returnToApp){document.documentElement.classList.add("welcome-seen");if(returnToApp)sessionStorage.setItem("gesundheitslog_welcome_seen_tab","1")}}catch(e){if(new URLSearchParams(location.search).get("return")==="app")document.documentElement.classList.add("welcome-seen")}</script>
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icon-192-v223.png" type="image/png"><link rel="apple-touch-icon" href="./apple-touch-icon-v223.png">
+  <link rel="icon" href="./icon-192-v224.png" type="image/png"><link rel="apple-touch-icon" href="./apple-touch-icon-v224.png">
   <title>Gesundheits-Log</title>
-    <link rel="stylesheet" href="styles.css">
-
-
-
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <section id="welcomeScreen" class="welcome-screen" aria-label="Sicherheitsverschlüsselung">
     <div class="welcome-content">
       <img class="welcome-brand-logo" src="./gesundheitslog-logo.png" alt="Gesundheits-Log">
       <div id="welcomeSecurityPrompt" class="welcome-security-prompt">
-        <h2>Sicherheitsverschlüsselung</h2>
+        <h1>Sicherheitsverschlüsselung</h1>
         <p class="welcome-security-text">Richte die Verschlüsselung deiner Gesundheitsdaten ein. Dafür ist eine vierstellige PIN erforderlich. Wenn dein Gerät es unterstützt, kannst du zusätzlich Face ID oder Touch ID verwenden.</p>
         <button type="button" class="primary" id="welcomeSecuritySetup">Verschlüsselung einrichten</button>
       </div>
@@ -33,7 +30,7 @@
     <div class="lock-content">
       <img class="lock-logo" src="./gesundheitslog-logo.png" alt="Gesundheits-Log">
       <span class="lock-version" data-app-version></span>
-      <h2>App geschützt</h2>
+      <h1>App geschützt</h1>
       <p class="lock-hint" id="lockHint">Bitte entsperren</p>
       <div id="lockBiometricArea" class="lock-biometric hidden">
         <button type="button" class="primary" id="lockBiometricBtn">Mit Biometrie entsperren</button>
@@ -52,7 +49,7 @@
     <div class="backup-pin-card">
       <h2>Backup-PIN eingeben</h2>
       <p>Dieses Backup ist verschlüsselt. Gib die vierstellige PIN ein, mit der dieses Backup erstellt wurde.</p>
-      <h2 id="backupPinHeading">Vierstellige PIN</h2>
+      <h3 id="backupPinHeading">Vierstellige PIN</h3>
       <input id="backupPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="4 Ziffern" aria-labelledby="backupPinHeading">
       <p id="backupPinError" class="backup-pin-error" role="alert" aria-live="polite"></p>
       <div class="backup-pin-actions">
@@ -62,7 +59,7 @@
     </div>
   </div>
 
-  <div class="app-heading"><h1 class="sr-only">Gesundheitslog</h1><div class="app-brand"><button type="button" class="app-title-home" id="appTitleHome" aria-label="Zum Tagebuch"><img class="app-brand-logo" src="./gesundheitslog-logo.png" alt="Gesundheitslog"></button></div></div>
+  <div class="app-heading"><div class="app-brand"><button type="button" class="app-title-home" id="appTitleHome" aria-label="Zum Tagebuch"><img class="app-brand-logo" src="./gesundheitslog-logo.png" alt="Gesundheitslog"></button></div></div>
   
   
 
@@ -88,16 +85,17 @@
       <button type="button" data-tab="settings"><span>Einstellungen</span><span class="menu-check"></span></button>
     </nav>
   </div>
-  <main id="diary">
+  <main id="appMain">
+  <section id="diary" data-view="diary">
     <section style="border-top:0;margin-top:20px;padding-top:0">
       <div class="field"><div class="date-navigation"><button type="button" class="date-nav-button" id="previousDiaryDay" aria-label="Vorheriger Tag" title="Vorheriger Tag">‹</button><input type="date" id="date"><button type="button" class="date-nav-button" id="nextDiaryDay" aria-label="Nächster Tag" title="Nächster Tag">›</button></div></div>
       <div id="ratings"></div>
 
       <section class="feelings-section" style="border-top:0;margin-top:8px;padding-top:0">
-        <h2>Negative Gefühle und Zustände</h2>
+        <h1>Negative Gefühle und Zustände</h1>
         <div class="feeling-grid" id="negativeFeelings"></div>
         <div class="field other-feeling"><label for="negativeOther">Neue Kategorie hinzufügen</label><div class="feeling-category-add-row"><input id="negativeOther" type="text" placeholder="Kategorie eingeben"><button type="button" class="primary" id="saveNegativeCategory">Speichern</button></div></div>
-        <h2>Positive Gefühle und Zustände</h2>
+        <h1>Positive Gefühle und Zustände</h1>
         <div class="feeling-grid" id="positiveFeelings"></div>
         <div class="field other-feeling"><label for="positiveOther">Neue Kategorie hinzufügen</label><div class="feeling-category-add-row"><input id="positiveOther" type="text" placeholder="Kategorie eingeben"><button type="button" class="primary" id="savePositiveCategory">Speichern</button></div></div>
       </section>
@@ -110,12 +108,12 @@
     </section>
     
     
-  </main>
-
-  <main id="search" class="hidden">
+  
+  </section>
+  <section id="search" class="hidden" data-view="search">
     <section style="border-top:0;margin-top:20px;padding-top:0">
       <p class="hint">Durchsuche deine gespeicherten Tagebucheinträge nach Begriffen, Gefühlen oder Notizen.</p>
-      <div class="search-wrap"><div id="searchInputArea"><h2>Suche</h2><input id="entrySearch" type="search" name="diary-search" aria-label="Einträge suchen" placeholder="Suchbegriff, Gefühl oder Notiz …" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div><div class="actions search-actions"><button class="primary" id="searchEntries" type="button">Suchen</button><button class="primary secondary" id="clearEntrySearch" type="button">Suche löschen</button></div><p class="search-count" id="searchCount" aria-live="polite"></p></div>
+      <div class="search-wrap"><div id="searchInputArea"><h1>Suche</h1><input id="entrySearch" type="search" name="diary-search" aria-label="Einträge suchen" placeholder="Suchbegriff, Gefühl oder Notiz …" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div><div class="actions search-actions"><button class="primary" id="searchEntries" type="button">Suchen</button><button class="primary secondary" id="clearEntrySearch" type="button">Suche löschen</button></div><p class="search-count" id="searchCount" aria-live="polite"></p></div>
       <div id="entries"></div>
     </section>
     <section class="mood-days-section hidden" id="moodDaysSection">
@@ -123,9 +121,9 @@
       <p class="hint">Tippe auf einen Tag, um alle Angaben zu diesem Tag gemeinsam zu sehen.</p>
       <div id="moodDays"></div>
     </section>
-  </main>
-
-  <main id="meds" class="hidden">
+  
+  </section>
+  <section id="meds" class="hidden" data-view="meds">
     <section style="border-top:0;margin-top:20px;padding-top:0">
       <p class="hint">Aktuelle Liste. Änderungen im zeitlichen Verlauf kannst du zusätzlich im Tagebuch dokumentieren. Eine vollständige Medikamentenchronik bauen wir später gemeinsam aus.</p>
       <div id="medList"></div>
@@ -141,8 +139,9 @@
       <div class="field"><label for="medNote">Notiz</label><textarea id="medNote" rows="2"></textarea></div>
       <button class="primary" id="saveMed">Medikament speichern</button><p class="status" id="medStatus"></p>
     </section>
-  </main>
-  <main id="conditions" class="hidden">
+  
+  </section>
+  <section id="conditions" class="hidden" data-view="conditions">
     <section style="border-top:0;margin-top:20px;padding-top:0">
       <p class="hint">Hier kannst du längerfristige Erkrankungen und wichtige gesundheitliche Hintergründe festhalten. Die Angaben sind unabhängig von deinen Tagebucheinträgen.</p>
       <div id="conditionList"></div>
@@ -155,8 +154,9 @@
       <button class="primary" id="saveCondition" type="button">Krankheit speichern</button>
       <p class="status" id="conditionStatus" role="status" aria-live="polite"></p>
     </section>
-  </main>
-  <main id="profile" class="hidden">
+  
+  </section>
+  <section id="profile" class="hidden" data-view="profile">
     <section style="border-top:0;margin-top:20px;padding-top:0">
       <p class="hint">Persönliche und medizinische Kontaktdaten. Nur der Name ist erforderlich; alle weiteren Angaben sind optional.</p>
       <div class="field"><label for="profileName">Name *</label><input id="profileName" type="text" autocomplete="name" required></div>
@@ -173,8 +173,9 @@
       <button class="primary" id="saveProfile" type="button">Meine Daten speichern</button>
       <p class="status" id="profileStatus" role="status" aria-live="polite"></p>
     </section>
-  </main>
-  <main id="events" class="hidden">
+  
+  </section>
+  <section id="events" class="hidden" data-view="events">
     <section style="border-top:0;margin-top:20px;padding-top:0">
       <p class="hint">Hier kannst du positive und negative Ereignisse sowie wichtige Lebensphasen festhalten – zum Beispiel belastende Erfahrungen, schöne Erlebnisse, Erfolge, eine Kur oder andere prägende Erfahrungen.</p>
       <div id="eventList"></div>
@@ -196,29 +197,30 @@
       <button class="primary" id="saveEvent" type="button">Ereignis speichern</button>
       <p class="status" id="eventStatus" role="status" aria-live="polite"></p>
     </section>
-  </main>
-  <main id="data" class="hidden">
+  
+  </section>
+  <section id="data" class="hidden" data-view="data">
     <section style="border-top:0;margin-top:20px;padding-top:0">
       <p class="hint">Exportiere regelmäßig eine Sicherung oder importiere einen vorhandenen Datenstand. Zusätzlich erstellt die App nach erfolgreich gespeicherten Änderungen automatisch eine lokale interne Sicherung. Diese ersetzt keinen Export: Werden alle Website-Daten im Browser gelöscht oder geht das Gerät verloren, ist auch die interne Sicherung weg.</p>
       <div class="backup"><button class="primary" id="export">Daten exportieren</button><button class="primary secondary" id="importButton">Daten importieren</button><button class="primary secondary" id="aiAnalysis" type="button">KI-Analyse</button><input class="hidden" type="file" id="importFile" accept="application/json"></div>
       <p class="status" id="backupStatus" role="status" aria-live="polite"></p>
-      <h2>Datenverwaltung</h2>
+      <h1>Datenverwaltung</h1>
       <p class="hint">Mit „Alle Daten löschen“ werden sämtliche Tagebucheinträge, Medikamente, Krankheiten und Ereignisse dauerhaft von diesem Gerät gelöscht. Exportiere vorher eine Sicherung, wenn du die Daten behalten möchtest.</p>
       <button class="small btn-red" id="deleteAllData" type="button">Alle Daten löschen</button>
       <p class="status" id="deleteStatus" role="status" aria-live="polite"></p>
     </section>
-  </main>
-
-  <main id="analysis" class="hidden">
+  
+  </section>
+  <section id="analysis" class="hidden" data-view="analysis">
     <section style="border-top:0;margin-top:20px;padding-top:0">
       <p class="hint">Dein Verlauf der letzten 30 dokumentierten Tage.</p>
       <div id="chart" class="hint">Ab zwei Einträgen erscheint hier der Verlauf.</div><div class="chart-legend hint" aria-label="Farblegende"><div class="chart-legend-metrics"><span style="color:#2b6b8a">● Stimmung</span><span style="color:#b4711a">● Antrieb</span><span style="color:#8a4f9e">● Freude</span></div><div class="chart-legend-med"><span style="color:#c04444;font-weight:700">● Bedarfsmedikament</span><span><input id="showNeedMedication" type="checkbox" aria-label="Bedarfsmedikament anzeigen" style="width:18px;height:18px;margin:0"> anzeigen</span></div></div>
     </section>
-  </main>
-
-  <main id="settings" class="hidden">
+  
+  </section>
+  <section id="settings" class="hidden" data-view="settings">
     <section style="border-top:0;margin-top:20px;padding-top:0">
-      <h2>Sicherheit</h2>
+      <h1>Sicherheit</h1>
       <p class="hint">Deine Gesundheitsdaten werden verschlüsselt gespeichert. Die vierstellige PIN ist dafür erforderlich. Biometrie kannst du zusätzlich verwenden, wenn dein Gerät sie unterstützt. Nach dem Entsperren bleibt die App 1 Stunde freigeschaltet.</p>
       <div id="securitySetupArea" class="security-setup hidden">
         <div class="field">
@@ -242,13 +244,15 @@
       </div>
     </section>
     <section>
-      <h2>Informationen</h2>
+      <h1>Informationen</h1>
       <p class="hint">Deine Daten werden lokal auf diesem Gerät gespeichert. Es gibt keine automatische Cloud-Synchronisierung. Nach dem ersten Laden kann die App auch offline verwendet werden.</p>
       <p class="hint">Version <span data-app-version></span></p>
 
       <nav class="site-footer" aria-label="Rechtliche Informationen"><a href="./datenschutz.html">Datenschutz</a><a href="./impressum.html">Impressum</a></nav>
     </section>
-  </main>
+  
+  </section>
+</main>
 
 
 <script>
@@ -299,7 +303,6 @@ function captureMedStart(){medStartDraft=normalizeMedStart(medStartInput.value);
 
 // Published-version checks run at startup and when returning from the background.
 // A confirmed version change is the only condition that triggers a page reload.
-const RELOAD_VIEW_KEY='gesundheitslog_reload_view';
 const UPDATE_RELOAD_VERSION_KEY='gesundheitslog_update_reload_version';
 let appWasHidden=false;
 let updateCheckRunning=false;
@@ -371,8 +374,6 @@ document.addEventListener('visibilitychange',()=>{
     checkForPublishedUpdate();
   }
 });
-window.addEventListener('pageshow',()=>{if(document.visibilityState==='visible')checkForPublishedUpdate();});
-window.addEventListener('focus',()=>{if(document.visibilityState==='visible')checkForPublishedUpdate();});
 
 // Register the worker once. A newly installed worker is activated only after
 // the database has initialized, so it cannot interrupt an active DB operation.
@@ -890,7 +891,7 @@ async function restoreInternalBackupIfNeeded(){
       return;
     }
     if(currentIsEmpty&&!intentionalClear&&!legacyAmbiguousMarker&&!pendingChange&&newest){
-      await restoreInternalBackupRecord(newest);
+      await resolveInternalBackupConflict(currentData,records,'Die Hauptdatenbank ist leer, aber es fehlt der Integritätsprüfpunkt. Es wird nichts automatisch überschrieben.');
       return;
     }
     await resolveInternalBackupConflict(currentData,records,'Der bisherige Integritätsprüfpunkt fehlt. Die Datenlage ist deshalb nicht eindeutig.');
@@ -914,7 +915,7 @@ async function restoreInternalBackupIfNeeded(){
   }
 
   if(currentIsEmpty&&!intentionalClear&&!legacyAmbiguousMarker&&!pendingChange&&newest){
-    await restoreInternalBackupRecord(newest);
+    await resolveInternalBackupConflict(currentData,records,'Die Hauptdatenbank ist leer und weicht vom letzten Integritätsprüfpunkt ab. Es wird nichts automatisch überschrieben.');
     return;
   }
 
@@ -929,12 +930,6 @@ function tx(store,mode='readonly'){return db.transaction(store,mode).objectStore
 function readStoredValue(store,key){return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readonly');const request=transaction.objectStore(store).get(key);request.onsuccess=()=>{const record=request.result;(async()=>{try{const decoded=store==='profile'&&[1,2].includes(record?.__encrypted)?await decryptRecord('profile',record):record;resolve(decoded?decoded.value??null:null);}catch(error){reject(error);}})();};request.onerror=()=>reject(request.error);transaction.onerror=()=>reject(transaction.error);});}
 async function writeStoredValue(store,key,value){const record={key,value};const stored=store==='profile'?await encryptRecord('profile',record):record;return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readwrite');transaction.objectStore(store).put(stored);transaction.oncomplete=()=>resolve();transaction.onerror=()=>reject(transaction.error);transaction.onabort=()=>reject(transaction.error||new Error('Speichern abgebrochen'));});}
 async function deleteStoredValue(store,key){return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readwrite');transaction.objectStore(store).delete(key);transaction.oncomplete=()=>resolve();transaction.onerror=()=>reject(transaction.error);transaction.onabort=()=>reject(transaction.error||new Error('Löschen abgebrochen'));});}
-async function migrateLegacyLocalStorageOnce(){
-  const done=await readStoredValue('appState','legacyLocalStorageMigrationDone');
-  if(done===true)return;
-  await migrateLegacyLocalStorage();
-  await writeStoredValue('appState','legacyLocalStorageMigrationDone',true);
-}
 async function migrateLegacyLocalStorage(){
   const profileKey='gesundheitslog_my_data';
   const legacyProfile=localStorage.getItem(profileKey);
@@ -960,13 +955,6 @@ const ENCRYPTED_STORES=new Set(['entries','meds','conditions','events']);
 function recordKeyField(store){return store==='entries'?'date':store==='profile'||store==='appState'?'key':'id';}
 async function encryptRecord(store,value,keyOverride){const key=keyOverride||await HEALTH_DATA_KEY_PROMISE;const version=keyOverride?2:HEALTH_DATA_KEY_VERSION;const iv=crypto.getRandomValues(new Uint8Array(12));const plaintext=new TextEncoder().encode(JSON.stringify(value));const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plaintext);return {[recordKeyField(store)]:value[recordKeyField(store)],__encrypted:version,iv:bytesToBase64(iv),ciphertext:bytesToBase64(new Uint8Array(ciphertext))};}
 async function decryptRecord(store,value){if(!value||![1,2].includes(value.__encrypted))return value;const key=value.__encrypted===1?await LEGACY_HEALTH_DATA_KEY_PROMISE:await HEALTH_DATA_KEY_PROMISE;const plaintext=await crypto.subtle.decrypt({name:'AES-GCM',iv:base64ToBytes(value.iv)},key,base64ToBytes(value.ciphertext));return JSON.parse(new TextDecoder().decode(plaintext));}
-async function migrateHealthDataEncryptionOnce(){
-  if(HEALTH_DATA_KEY_VERSION===2)return;
-  const done=await readStoredValue('appState','encryptionMigrationV2Done');
-  if(done===true)return;
-  await migrateHealthDataEncryption();
-  await writeStoredValue('appState','encryptionMigrationV2Done',true);
-}
 async function migrateHealthDataEncryption(){
   // Version 2 is written only after the complete PIN-based migration succeeds.
   // New writes are encrypted automatically, so a full-store scan is unnecessary.
@@ -1015,18 +1003,7 @@ function getAll(store){
         return;
       }
       settled=true;
-      (async()=>{try{if(ENCRYPTED_STORES.has(store)){
-        const decoded=await Promise.all(result.map(async item=>{
-          try{return await decryptRecord(store,item);}
-          catch(err){
-            console.warn('Datensatz konnte nicht entschlüsselt werden:',store,item?.date||item?.id,err);
-            return {...item,decryptionError:true};
-          }
-        }));
-        resolve(decoded);
-      }else{
-        resolve(result);
-      }}catch(error){fail(error);}})();
+      (async()=>{try{resolve(ENCRYPTED_STORES.has(store)?await Promise.all(result.map(item=>decryptRecord(store,item))):result);}catch(error){fail(error);}})();
     };
     transaction.onerror=()=>fail(transaction.error||request.error||new Error('Lesetransaktion fehlgeschlagen.'));
     transaction.onabort=()=>fail(transaction.error||request.error||new Error('Lesetransaktion wurde abgebrochen.'));
@@ -1073,7 +1050,7 @@ $('#deleteAllData').addEventListener('click',async()=>{
     await flushAutoSave();
     clearTimeout(internalBackupTimer);
     localStorage.setItem(INTENTIONAL_CLEAR_KEY,'1');
-    return runMainDatabaseMutation(()=>new Promise((resolve,reject)=>{
+    await runMainDatabaseMutation(()=>new Promise((resolve,reject)=>{
       const transaction=db.transaction(['entries','meds','conditions','events'],'readwrite');
       transaction.oncomplete=resolve;
       transaction.onerror=()=>reject(transaction.error||new Error('Datenbankfehler.'));
@@ -1095,12 +1072,32 @@ async function saveProfileData(data){await runMainDatabaseMutation(()=>writeStor
 async function loadProfile(){const data=await readProfile();profileFields.forEach(id=>{const field=document.getElementById(id);if(field)field.value=typeof data[id]==='string'?data[id]:'';});updateEmergencyCallLink();}
 function collectProfile(){const data={};profileFields.forEach(id=>{data[id]=document.getElementById(id).value.trim();});return data;}
 function updateEmergencyCallLink(){const phone=document.getElementById('profileEmergencyPhone').value.trim();const link=document.getElementById('profileEmergencyCall');link.textContent='Notfallkontakt anrufen';if(phone){link.href='tel:'+phone.replace(/[^+\d]/g,'');link.classList.remove('hidden','disabled');link.setAttribute('aria-disabled','false');}else{link.removeAttribute('href');link.classList.remove('hidden');link.classList.add('disabled');link.setAttribute('aria-disabled','true');}}
-profileFields.forEach(id=>{const field=document.getElementById(id);const autoSave=async()=>{try{await saveProfileData(collectProfile());if(id==='profileEmergencyPhone')updateEmergencyCallLink();document.getElementById('profileStatus').textContent='Automatisch gespeichert.';}catch(error){document.getElementById('profileStatus').textContent='Speichern fehlgeschlagen: '+error.message;}};field.addEventListener('input',autoSave);field.addEventListener('change',autoSave);});
+let profileSaveTimer=null;
+profileFields.forEach(id=>{
+  const field=document.getElementById(id);
+  const runSave=async()=>{
+    try{
+      await saveProfileData(collectProfile());
+      if(id==='profileEmergencyPhone')updateEmergencyCallLink();
+      document.getElementById('profileStatus').textContent='Automatisch gespeichert.';
+    }catch(error){
+      document.getElementById('profileStatus').textContent='Speichern fehlgeschlagen: '+error.message;
+    }
+  };
+  field.addEventListener('input',()=>{
+    clearTimeout(profileSaveTimer);
+    profileSaveTimer=setTimeout(runSave,1200);
+  });
+  field.addEventListener('change',()=>{
+    clearTimeout(profileSaveTimer);
+    runSave();
+  });
+});
 document.getElementById('saveProfile').addEventListener('click',async()=>{const data=collectProfile();if(!data.profileName){document.getElementById('profileName').reportValidity();document.getElementById('profileStatus').textContent='Bitte den Namen eintragen.';return;}try{await saveProfileData(data);document.getElementById('profileStatus').textContent='Meine Daten gespeichert.';}catch(error){document.getElementById('profileStatus').textContent='Speichern fehlgeschlagen: '+error.message;}});
 updateEmergencyCallLink();
 const authorName={value:localStorage.getItem('gesundheitstagebuch-author')||''};
 const persistAuthorName=()=>localStorage.setItem('gesundheitstagebuch-author',authorName.value);
-function buildRatings(){fields.forEach(([key,label,hint])=>{const wrap=document.createElement('div');wrap.className='field';wrap.innerHTML=`<div class="rating-heading"><h2>${label}</h2><span class="hint">${hint}</span></div><div class="rating" data-key="${key}"></div>`;for(let i=1;i<=10;i++){const b=document.createElement('button');b.type='button';b.textContent=i;b.className='rating-number';b.setAttribute('aria-pressed','false');b.onclick=async()=>{current[key]=current[key]===i?null:i;paintRatings();await saveEntryNow();};wrap.querySelector('.rating').append(b);}$('#ratings').append(wrap);});}
+function buildRatings(){fields.forEach(([key,label,hint])=>{const wrap=document.createElement('div');wrap.className='field';wrap.innerHTML=`<div class="rating-heading"><h1>${label}</h1><span class="hint">${hint}</span></div><div class="rating" data-key="${key}"></div>`;for(let i=1;i<=10;i++){const b=document.createElement('button');b.type='button';b.textContent=i;b.className='rating-number';b.setAttribute('aria-pressed','false');b.onclick=async()=>{current[key]=current[key]===i?null:i;paintRatings();await saveEntryNow();};wrap.querySelector('.rating').append(b);}$('#ratings').append(wrap);});}
 function paintRatings(){document.querySelectorAll('.rating').forEach(r=>r.querySelectorAll('button').forEach((b,i)=>{const selected=current[r.dataset.key]===i+1;b.setAttribute('aria-pressed',selected?'true':'false');b.classList.toggle('rating-number-selected',selected);}));}
 function setAsNeededMedication(v){current.asNeededMedication=v;$('#needMedication').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.value===v?'true':'false'));$('#needMedicationDetails').classList.toggle('hidden',v!=='ja');}
 $('#needMedication').querySelectorAll('button').forEach(b=>b.onclick=()=>{setAsNeededMedication(current.asNeededMedication===b.dataset.value?null:b.dataset.value);scheduleAutoSave();});
@@ -1191,7 +1188,6 @@ $('#date').onchange=async()=>{
   $('#status').textContent='';
   updateDiaryDateNavigation();
 };
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushAutoSave().catch(err=>console.error('Speichern beim Verlassen fehlgeschlagen',err));else updateDiaryDateLimit();});
 window.addEventListener('focus',updateDiaryDateLimit);
 window.addEventListener('pagehide',()=>{flushAutoSave().catch(err=>console.error('Speichern beim Schließen fehlgeschlagen',err));});
 ['sleep','sys','dia','pulse','needMedicationText','medChanges','notes'].forEach(id=>{const el=$('#'+id);el.addEventListener('input',scheduleAutoSave);el.addEventListener('change',scheduleAutoSave);});
@@ -1261,7 +1257,32 @@ function renderMoodDays(){
     details.append(content);box.append(details);
   });
 }
-function renderChart(){const keys=Object.keys(entries).sort().slice(-30),box=$('#chart');if(keys.length<2){box.textContent='Ab zwei Einträgen erscheint hier der Verlauf.';return;}const W=340,H=170,P=26,x=i=>P+i*(W-2*P)/(keys.length-1),y=v=>H-P-8-(v-1)/9*(H-P-8-P);let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf Stimmung, Antrieb, Freude und Bedarfsmedikament">`;[1,5,10].forEach(v=>svg+=`<line x1="${P}" x2="${W-P}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="2" y="${y(v)+4}" fill="var(--mute)" font-size="11">${v}</text>`);[['mood','#2b6b8a'],['drive','#b4711a'],['joy','#8a4f9e']].forEach(([k,c])=>{let d='',pen=false;keys.forEach((date,i)=>{const v=entries[date][k];if(v){d+=(pen?'L':'M')+x(i)+' '+y(v)+' ';pen=true;}else pen=false;});svg+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="2.5"/>`;});if($('#showNeedMedication').checked){keys.forEach((date,i)=>{if(entries[date].asNeededMedication==='ja')svg+=`<line x1="${x(i)}" x2="${x(i)}" y1="${H-P+1}" y2="${H-P+9}" stroke="#c04444" stroke-width="2"/><circle cx="${x(i)}" cy="${H-P+9}" r="3.5" fill="#c04444"/>`;});}svg+='</svg>';box.innerHTML=svg;}
+function renderChart(){
+  const keys=Object.keys(entries).sort().slice(-30),box=$('#chart');
+  if(keys.length<2){box.textContent='Ab zwei Einträgen erscheint hier der Verlauf.';return;}
+  const W=340,H=170,P=26,ns='http://www.w3.org/2000/svg';
+  const x=i=>P+i*(W-2*P)/(keys.length-1),y=v=>H-P-8-(v-1)/9*(H-P-8-P);
+  const el=(tag,attrs={})=>{const node=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));return node;};
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Verlauf Stimmung, Antrieb, Freude und Bedarfsmedikament'});
+  [1,5,10].forEach(v=>{
+    svg.append(el('line',{x1:P,x2:W-P,y1:y(v),y2:y(v),stroke:'var(--line)'}));
+    const t=el('text',{x:2,y:y(v)+4,fill:'var(--mute)','font-size':11});t.textContent=String(v);svg.append(t);
+  });
+  [['mood','#2b6b8a'],['drive','#b4711a'],['joy','#8a4f9e']].forEach(([k,c])=>{
+    let d='',pen=false;
+    keys.forEach((date,i)=>{const v=entries[date][k];if(v){d+=(pen?'L':'M')+x(i)+' '+y(v)+' ';pen=true;}else pen=false;});
+    if(d)svg.append(el('path',{d,fill:'none',stroke:c,'stroke-width':2.5}));
+  });
+  if($('#showNeedMedication').checked){
+    keys.forEach((date,i)=>{
+      if(entries[date].asNeededMedication==='ja'){
+        svg.append(el('line',{x1:x(i),x2:x(i),y1:H-P+1,y2:H-P+9,stroke:'#c04444','stroke-width':2}));
+        svg.append(el('circle',{cx:x(i),cy:H-P+9,r:3.5,fill:'#c04444'}));
+      }
+    });
+  }
+  box.replaceChildren(svg);
+}
 function renderMeds(){
   const box=$('#medList');box.innerHTML='';
   if(!meds.list.length){box.textContent='Noch keine Medikamente eingetragen.';box.className='hint';return;}
@@ -1275,7 +1296,7 @@ function renderMeds(){
     const p=document.createElement('p');p.textContent=details;d.append(p);
     const a=document.createElement('div');a.className='actions';
     if(!stopped){
-      const e=document.createElement('button');e.className='small';e.textContent='Bearbeiten';
+      const e=document.createElement('button');e.type='button';e.className='small';e.textContent='Bearbeiten';
       e.onclick=()=>{
         editingMed=i;$('#medName').value=m.name;$('#medDose').value=m.dose;$('#medTimes').value=m.times;
         $('#medStart').value=normalizeMedStart(m.startDate||'');medStartDraft=$('#medStart').value;
@@ -1287,8 +1308,8 @@ function renderMeds(){
       };
       a.append(e);
     }
-    const del=document.createElement('button');del.className='small button-red';del.textContent='Löschen';
-    del.onclick=async()=>{if(confirm('Medikament wirklich löschen?')){meds.list.splice(i,1);await saveMeds();renderMeds();}};
+    const del=document.createElement('button');del.type='button';del.className='small button-red';del.textContent='Löschen';
+    del.onclick=async()=>{if(confirm('Medikament wirklich löschen?')){const next=meds.list.filter((_,idx)=>idx!==i);await saveMeds(next);renderMeds();}};
     a.append(del);d.append(a);box.append(d);
   });
 }
@@ -1299,11 +1320,12 @@ function normalizeMedication(m){
     stopDate:m.status==='stopped'?normalizeMedStart(m.stopDate||''):''
   };
 }
-async function saveMeds(){
-  meds.list=meds.list.map(normalizeMedication);
-  const saved=meds.list.map(m=>({...m}));
+async function saveMeds(nextList){
+  const sourceList=Array.isArray(nextList)?nextList:meds.list;
+  const normalizedList=sourceList.map(normalizeMedication);
+  const saved=normalizedList.map(m=>({...m}));
   const encryptedItems=await Promise.all(saved.map(item=>encryptRecord('meds',item)));
-  return runMainDatabaseMutation(()=>new Promise((resolve,reject)=>{
+  await runMainDatabaseMutation(()=>new Promise((resolve,reject)=>{
     const transaction=db.transaction(['meds'],'readwrite');
     transaction.objectStore('meds').clear();
     encryptedItems.forEach(item=>transaction.objectStore('meds').put(item));
@@ -1311,6 +1333,7 @@ async function saveMeds(){
     transaction.onerror=()=>reject(transaction.error||new Error('Medikamente konnten nicht gespeichert werden.'));
     transaction.onabort=()=>reject(transaction.error||new Error('Speichern der Medikamente wurde abgebrochen.'));
   }));
+  meds.list=normalizedList;
   scheduleInternalBackup();
 }
 $('#medStatusSelect').addEventListener('change',()=>{
@@ -1342,6 +1365,7 @@ $('#clearEntrySearch').addEventListener('click',()=>{$('#entrySearch').value='';
 $('#showNeedMedication').addEventListener('change',renderChart);
 function render(){renderEntries();renderMoodDays();renderChart();}
 async function exportBackup(){
+  try{const storedAuthor=await readStoredValue('appState','authorName');if(typeof storedAuthor==='string'&&storedAuthor)authorName.value=storedAuthor;}catch(e){}
   persistAuthorName();
   const snapshot=await new Promise((resolve,reject)=>{
     const transaction=db.transaction(['entries','meds','conditions','events'],'readonly');
@@ -1502,7 +1526,7 @@ async function importBackupAtomically(data,{recovery=false}={}){
   if(!validateBackupData(importedPayload))throw new Error('Die Sicherungsdatei enthält unvollständige, ungültige oder doppelte Datensätze. Der bisherige Datenbestand wurde nicht verändert.');
   const stores=['entries','meds','conditions','events','profile'];
   const encryptedImport={entries:await Promise.all(importedEntries.map(item=>encryptRecord('entries',item))),meds:await Promise.all(importedMeds.map(item=>encryptRecord('meds',item))),conditions:await Promise.all(importedConditions.map(item=>encryptRecord('conditions',item))),events:await Promise.all(importedEvents.map(item=>encryptRecord('events',item))),profile:await encryptRecord('profile',{key:'personal',value:importedPayload.profile})};
-  return runMainDatabaseMutation(()=>new Promise((resolve,reject)=>{
+  await runMainDatabaseMutation(()=>new Promise((resolve,reject)=>{
     const transaction=db.transaction(stores,'readwrite');
     let operationError=null;
     const abortWithError=error=>{operationError=error||new Error('Import konnte nicht geprüft werden.');try{transaction.abort();}catch(abortError){}};
@@ -1639,12 +1663,13 @@ function renderConditions(){
     const edit=document.createElement('button');edit.className='small button-blue';edit.type='button';edit.textContent='Bearbeiten';
     edit.onclick=()=>{editingCondition=i;$('#conditionName').value=c.name||'';$('#conditionSince').value=c.since||'';$('#conditionNote').value=c.note||'';$('#conditions h2').textContent='Krankheit bearbeiten';$('#conditionName').scrollIntoView({behavior:'smooth',block:'center'});};
     const del=document.createElement('button');del.className='small button-red';del.type='button';del.textContent='Löschen';
-    del.onclick=async()=>{if(confirm('Diesen Krankheitseintrag wirklich löschen?')){conditions.splice(i,1);await saveConditions();renderConditions();}};
+    del.onclick=async()=>{if(confirm('Diesen Krankheitseintrag wirklich löschen?')){const next=conditions.filter((_,idx)=>idx!==i);await saveConditions(next);renderConditions();}};
     actions.append(edit,del);d.append(actions);box.append(d);
   });
 }
-async function saveConditions(){
-  const saved=conditions.map(c=>({...c}));
+async function saveConditions(nextList){
+  const sourceList=Array.isArray(nextList)?nextList:conditions;
+  const saved=sourceList.map(c=>({...c}));
   const encryptedItems=await Promise.all(saved.map(item=>encryptRecord('conditions',item)));
   await runMainDatabaseMutation(()=>new Promise((resolve,reject)=>{
     const transaction=db.transaction(['conditions'],'readwrite');
@@ -1654,6 +1679,7 @@ async function saveConditions(){
     transaction.onerror=()=>reject(transaction.error||new Error('Krankheiten konnten nicht gespeichert werden.'));
     transaction.onabort=()=>reject(transaction.error||new Error('Speichern der Krankheiten wurde abgebrochen.'));
   }));
+  conditions=saved;
   scheduleInternalBackup();
 }
 $('#saveCondition').onclick=async()=>{
@@ -1680,12 +1706,13 @@ function renderEvents(){
     const edit=document.createElement('button');edit.className='small button-blue';edit.type='button';edit.textContent='Bearbeiten';
     edit.onclick=()=>{editingEvent=index;$('#eventTitle').value=item.title||'';$('#eventDate').value=item.date||'';$('#eventType').value=item.type==='positive'?'positive':'negative';updateEventRatingLabel();$('#eventBurden').value=Number.isFinite(item.burden)?item.burden:0;$('#eventBurdenValue').textContent=$('#eventBurden').value+' / 100';$('#eventText').value=item.text||'';$('#events h2').textContent='Ereignis bearbeiten';$('#eventTitle').scrollIntoView({behavior:'smooth',block:'center'});};
     const del=document.createElement('button');del.className='small btn-red';del.type='button';del.textContent='Löschen';
-    del.onclick=async()=>{if(confirm('Dieses Ereignis wirklich löschen?')){events.splice(index,1);await saveEvents();renderEvents();}};
+    del.onclick=async()=>{if(confirm('Dieses Ereignis wirklich löschen?')){const next=events.filter((_,idx)=>idx!==index);await saveEvents(next);renderEvents();}};
     actions.append(edit,del);d.append(actions);box.append(d);
   });
 }
-async function saveEvents(){
-  const saved=events.map(item=>({...item}));
+async function saveEvents(nextList){
+  const sourceList=Array.isArray(nextList)?nextList:events;
+  const saved=sourceList.map(item=>({...item}));
   const encryptedItems=await Promise.all(saved.map(item=>encryptRecord('events',item)));
   await runMainDatabaseMutation(()=>new Promise((resolve,reject)=>{
     const transaction=db.transaction(['events'],'readwrite');
@@ -1695,9 +1722,10 @@ async function saveEvents(){
     transaction.onerror=()=>reject(transaction.error||new Error('Ereignisse konnten nicht gespeichert werden.'));
     transaction.onabort=()=>reject(transaction.error||new Error('Speichern der Ereignisse wurde abgebrochen.'));
   }));
+  events=saved;
   scheduleInternalBackup();
 }
-function updateEventRatingLabel(){const positive=$('#eventType').value==='positive';$('#eventBurdenLabel').textContent=positive?'Positive Wirkung':'Negative Belastung';$('#eventBurdenHint').textContent=positive?'0 = keine positive Wirkung, 100 = sehr starke positive Wirkung':'0 = keine negative Belastung, 100 = extrem hohe negative Belastung';}
+function updateEventRatingLabel(){const positive=$('#eventType').value==='positive';const labelEl=$('#eventBurdenLabel');if(labelEl)labelEl.textContent=positive?'Positive Wirkung':'Negative Belastung';const hintEl=$('#eventBurdenHint');if(hintEl)hintEl.textContent=positive?'0 = keine positive Wirkung, 100 = sehr starke positive Wirkung':'0 = keine negative Belastung, 100 = extrem hohe negative Belastung';}
 $('#eventType').addEventListener('change',updateEventRatingLabel);
 $('#eventBurden').addEventListener('input',()=>{$('#eventBurdenValue').textContent=$('#eventBurden').value+' / 100';});
 $('#saveEvent').onclick=async()=>{
@@ -1806,7 +1834,7 @@ async function loadDataEncryptionKey(){
   return key&&key.type==='secret'&&key.algorithm?.name==='AES-GCM'?key:null;
 }
 async function removeDataEncryptionKey(){
-  await writeStoredValue('appState','dataEncryptionKey',null);
+  await deleteStoredValue('appState','dataEncryptionKey');
 }
 function bytesToBase64(bytes){
   let binary='';
@@ -1948,8 +1976,13 @@ let biometricUnlockPending=false;
 function enforceAppLock(){
   if(appDatabaseInitialized&&securityConfig.enabled&&securityConfig.pinHash&&!isUnlockValid())showLockScreen();
 }
-window.addEventListener('focus',enforceAppLock);
-window.addEventListener('pageshow',enforceAppLock);
+const onWindowResume=()=>{
+  if(document.visibilityState!=='visible')return;
+  enforceAppLock();
+  checkForPublishedUpdate();
+};
+window.addEventListener('focus',onWindowResume);
+window.addEventListener('pageshow',onWindowResume);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')enforceAppLock();});
 
 async function tryBiometricUnlock(){
@@ -2049,28 +2082,22 @@ function updateSecurityUI(){
   }
 }
 
-let appUnlockPromise=null;
 async function ensureAppUnlocked(){
-  if(appUnlockPromise)return appUnlockPromise;
-  appUnlockPromise=(async()=>{
-    await loadSecurityConfig();
-    updateSecurityUI();
-    if(!securityConfig.enabled||!securityConfig.pinHash){
-      clearUnlock();
-      hideLockScreen();
-      $('#lockPinInput').value='';
-      $('#lockPinArea').classList.remove('hidden');
-      $('#lockBiometricArea').classList.add('hidden');
-      return true;
-    }
-    if(isUnlockValid()){
-      hideLockScreen();
-      return true;
-    }
-    showLockScreen();
-    return false;
-  })().finally(()=>{appUnlockPromise=null;});
-  return appUnlockPromise;
+  await loadSecurityConfig();
+  updateSecurityUI();
+  if(!securityConfig.enabled||!securityConfig.pinHash){
+    clearUnlock();
+    hideLockScreen();
+    $('#lockPinInput').value='';
+    $('#lockPinArea').classList.remove('hidden');
+    $('#lockBiometricArea').classList.add('hidden');
+    return;
+  }
+  if(isUnlockValid()){
+    hideLockScreen();
+    return;
+  }
+  showLockScreen();
 }
 
 // Event-Listener für Lock-Screen und Settings
@@ -2173,69 +2200,12 @@ document.getElementById('securitySaveBtn')?.addEventListener('click',async()=>{
 
 
 // First-time visitors must configure encryption; returning users go straight to the app lock.
-async function loadStoreSafely(storeName,fallbackValue,mapper=rows=>rows){
-  try{
-    const rows=await getAll(storeName);
-    return await mapper(Array.isArray(rows)?rows:[]);
-  }catch(error){
-    console.warn('Store konnte nicht sicher geladen werden:',storeName,error);
-    return fallbackValue;
-  }
-}
-async function cleanupStarterConditionsIfNeeded(currentConditions){
-  if(!Array.isArray(currentConditions))return [];
-  const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];
-  const cleaned=currentConditions.filter(c=>!(starterNames.includes(c?.name)&&!c?.since&&!c?.note));
-  if(cleaned.length!==currentConditions.length){
-    conditions=cleaned;
-    await saveConditions();
-  }
-  return cleaned;
-}
-let appInitStarted=false;
-async function init(){
-  if(appInitStarted)return;
-  appInitStarted=true;
-  buildRatings();
-  db=await openDB();
-  const storedDataKey=await loadDataEncryptionKey();
-  const storedDataKeyVersion=await readStoredValue('appState','dataEncryptionKeyVersion');
-  if(storedDataKey&&storedDataKeyVersion===2){
-    HEALTH_DATA_KEY_PROMISE=Promise.resolve(storedDataKey);
-    HEALTH_DATA_KEY_VERSION=2;
-  }
-  await migrateLegacyLocalStorageOnce();
-  await deleteStoredValue('appState','fontSize');
-  try{localStorage.removeItem('gesundheitslog-font-size');}catch(error){}
-  const savedAuthor=await readStoredValue('appState','authorName');
-  if(typeof savedAuthor==='string')authorName.value=savedAuthor;
-  try{
-    await restoreInternalBackupIfNeeded();
-  }catch(error){
-    console.warn('Interne Sicherung konnte beim Start nicht geprüft werden:',error);
-  }
-  await migrateHealthDataEncryptionOnce();
-  await loadProfile();
-  feelingCategories=normalizeFeelingCategories(await readStoredValue('profile','feelingCategories'));
-  if(await readStoredValue('profile','feelingCategories')===null)await writeStoredValue('profile','feelingCategories',feelingCategories);
-  renderFeelingCategories();
-  entries=await loadStoreSafely('entries',{},rows=>Object.fromEntries(rows.filter(e=>e&&e.date).map(e=>[e.date,e])));
-  meds=await loadStoreSafely('meds',{list:[]},rows=>({list:rows.map(normalizeMedication)}));
-  conditions=await loadStoreSafely('conditions',[],rows=>rows);
-  events=await loadStoreSafely('events',[],rows=>rows);
-  conditions=await cleanupStarterConditionsIfNeeded(conditions);
-  setEntryDateToToday();
-  $('#eventDate').value=localTodayISO();
-  fill($('#date').value);
-  render();
-  renderMeds();
-  renderConditions();
-  renderEvents();
-  await ensureAppUnlocked();
-}
+async function init(){buildRatings();db=await openDB();const storedDataKey=await loadDataEncryptionKey();const storedDataKeyVersion=await readStoredValue('appState','dataEncryptionKeyVersion');if(storedDataKey&&storedDataKeyVersion===2){HEALTH_DATA_KEY_PROMISE=Promise.resolve(storedDataKey);HEALTH_DATA_KEY_VERSION=2;}await migrateLegacyLocalStorage();await deleteStoredValue('appState','fontSize');try{localStorage.removeItem('gesundheitslog-font-size');}catch(error){}const savedAuthor=await readStoredValue('appState','authorName');if(typeof savedAuthor==='string')authorName.value=savedAuthor;await restoreInternalBackupIfNeeded();await migrateHealthDataEncryption();await loadProfile();feelingCategories=normalizeFeelingCategories(await readStoredValue('profile','feelingCategories'));if(await readStoredValue('profile','feelingCategories')===null)await writeStoredValue('profile','feelingCategories',feelingCategories);renderFeelingCategories();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];const cleaned=conditions.filter(c=>!(starterNames.includes(c.name)&&!c.since&&!c.note));if(cleaned.length!==conditions.length){conditions=cleaned;await saveConditions();}setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();await ensureAppUnlocked();}
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){
     flushAutoSave().then(()=>flushInternalBackup()).catch(error=>console.warn('Sicherung beim Verlassen fehlgeschlagen:',error));
+  }else{
+    updateDiaryDateLimit();
   }
 });
 // Initialize the database before showing the mandatory encryption setup
