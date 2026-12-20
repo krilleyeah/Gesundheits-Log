@@ -1,48 +1,54 @@
-importScripts('./app-config.js');
+const CACHE_PREFIX = 'gesundheitslog-';
+const CACHE_NAME = CACHE_PREFIX + 'v3';
 
-const CACHE = 'gesundheitstagebuch-' + APP_CONFIG.VERSION.replace(/\./g, '-');
-const APP_SHELL = [
+const CORE_ASSETS = [
   './',
   './index.html',
-  './app-config.js',
   './styles.css',
+  './app-config.js',
   './manifest.webmanifest',
   './gesundheitslog-logo.png',
-  './icon-192-v223.png',
-  './icon-512-v223.png',
-  './apple-touch-icon-v223.png',
+  './icon-192-v224.png',
+  './apple-touch-icon-v224.png',
   './datenschutz.html',
-  './impressum.html'
+  './impressum.html',
+  './welcome-init.js',
+  './app.js'
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(CACHE);
-    await Promise.allSettled(
-      APP_SHELL.map(async asset => {
-        try {
-          const response = await fetch(asset, { cache: 'no-store' });
-          if (response && response.ok) await cache.put(asset, response);
-        } catch (error) {
-          console.warn('Shell asset could not be precached:', asset, error);
-        }
-      })
-    );
-  })());
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(CORE_ASSETS))
+      .catch(error => console.warn('Precache unvollständig:', error))
+  );
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(
-      keys.filter(key => key !== CACHE).map(key => caches.delete(key))
+      keys
+        .filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+        .map(key => caches.delete(key))
     );
     await self.clients.claim();
   })());
 });
 
-function isCacheableResponse(response) {
-  return Boolean(response && response.ok && response.type === 'basic');
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
+function isNavigationRequest(request) {
+  return request.mode === 'navigate' ||
+    (request.method === 'GET' && request.headers.get('accept')?.includes('text/html'));
+}
+
+function isDynamicConfigRequest(url) {
+  return url.pathname.endsWith('/app-config.js') || url.pathname.endsWith('/sw.js');
 }
 
 self.addEventListener('fetch', event => {
@@ -52,87 +58,52 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Version check endpoint: network-first with safe offline fallback
-  if (url.pathname.endsWith('/version.json')) {
-    event.respondWith((async () => {
-      try {
-        return await fetch(request, { cache: 'no-store' });
-      } catch (error) {
-        return new Response(JSON.stringify({ version: APP_CONFIG.VERSION, offline: true }), {
-          status: 503,
-          headers: { 'Content-Type': 'application/json; charset=utf-8' }
-        });
-      }
-    })());
+  // Always prefer network for config/worker checks so version changes are detected reliably.
+  if (isDynamicConfigRequest(url)) {
+    event.respondWith(
+      fetch(request, { cache: 'no-store' })
+        .then(response => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {});
+          }
+          return response;
+        })
+        .catch(() => caches.match(request))
+    );
     return;
   }
 
-  // Config and styles: always try fresh network, cache valid responses
-  if (url.pathname.endsWith('/app-config.js') || url.pathname.endsWith('/styles.css')) {
-    event.respondWith((async () => {
-      const cache = await caches.open(CACHE);
-      const cacheKey = url.pathname.endsWith('/app-config.js') ? './app-config.js' : request;
-      try {
-        const response = await fetch(request, { cache: 'no-store' });
-        if (isCacheableResponse(response)) {
-          await cache.put(cacheKey, response.clone());
-        }
-        return response;
-      } catch (error) {
-        return (await cache.match(cacheKey, { ignoreSearch: true })) || Response.error();
-      }
-    })());
+  // Network-first for HTML navigations so users don't get stuck on stale app shells.
+  if (isNavigationRequest(request)) {
+    event.respondWith(
+      fetch(request)
+        .then(response => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy)).catch(() => {});
+          }
+          return response;
+        })
+        .catch(async () => (await caches.match(request)) || (await caches.match('./index.html')) || (await caches.match('./')))
+    );
     return;
   }
 
-  // Navigation requests: network-first, fallback to cached app shell
-  if (request.mode === 'navigate') {
-    event.respondWith((async () => {
-      const cache = await caches.open(CACHE);
-      try {
-        const response = await fetch(request, { cache: 'no-store' });
-        if (isCacheableResponse(response) && !response.redirected) {
-          await cache.put('./index.html', response.clone());
-          await cache.put('./', response.clone());
-        }
-        return response;
-      } catch (error) {
-        return (
-          (await cache.match(request, { ignoreSearch: true })) ||
-          (await cache.match('./index.html')) ||
-          (await cache.match('./')) ||
-          Response.error()
-        );
-      }
-    })());
-    return;
-  }
+  // Cache-first with background refresh (stale-while-revalidate) for static JS/CSS/media assets.
+  event.respondWith(
+    caches.match(request).then(cached => {
+      const networkFetch = fetch(request)
+        .then(response => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {});
+          }
+          return response;
+        })
+        .catch(() => cached);
 
-  // Static assets: cache-first with background refresh
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    const cached = await cache.match(request, { ignoreSearch: true });
-    const networkFetch = fetch(request, { cache: 'no-cache' })
-      .then(async response => {
-        if (isCacheableResponse(response)) {
-          await cache.put(request, response.clone());
-        }
-        return response;
-      })
-      .catch(() => null);
-
-    if (cached) {
-      event.waitUntil(networkFetch);
-      return cached;
-    }
-
-    const fresh = await networkFetch;
-    return fresh || Response.error();
-  })());
-});
-
-self.addEventListener('message', event => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
+      return cached || networkFetch;
+    })
+  );
 });
