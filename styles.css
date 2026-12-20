@@ -779,18 +779,6 @@ section {
   accent-color: var(--acc);
 }
 
-body[data-font-size="large"] .feeling-grid,
-body[data-font-size="xlarge"] .feeling-grid {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 7px;
-}
-
-body[data-font-size="large"] .feeling-grid > div,
-body[data-font-size="xlarge"] .feeling-grid > div {
-  min-height: 40px;
-  padding: 3px 0;
-}
-
 .other-feeling {
   margin-top: 8px;
   margin-bottom: 22px;
