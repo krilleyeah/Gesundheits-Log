@@ -56,14 +56,13 @@ body {
 
 /* ---------- Typography & Base ---------- */
 body {
-  --font-scale: 1;
-  --font-body: calc(22px * var(--font-scale));
-  --font-control: calc(18px * var(--font-scale));
-  --font-small: calc(19px * var(--font-scale));
-  --font-tiny: calc(15px * var(--font-scale));
-  --font-h1: calc(21px * var(--font-scale));
-  --font-h2: calc(18px * var(--font-scale));
-  --font-h3: calc(15px * var(--font-scale));
+  --font-body: 22px;
+  --font-control: 18px;
+  --font-small: 19px;
+  --font-tiny: 15px;
+  --font-h1: 21px;
+  --font-h2: 18px;
+  --font-h3: 15px;
 
   margin: 0 auto;
   max-width: 640px;
@@ -77,14 +76,6 @@ body {
   overflow-wrap: normal;
   word-break: normal;
   hyphens: none;
-}
-
-body[data-font-size="large"] {
-  --font-scale: 1.12;
-}
-
-body[data-font-size="xlarge"] {
-  --font-scale: 1.25;
 }
 
 p,
@@ -773,7 +764,7 @@ section {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: calc(15px * var(--font-scale));
+  font-size: 15px;
   line-height: 1.4;
   font-weight: 400;
   margin: 0;
@@ -870,7 +861,7 @@ body[data-font-size="xlarge"] .feeling-grid > div {
 }
 
 .mood-day-value {
-  font-size: calc(13px * var(--font-scale));
+  font-size: 13px;
   color: var(--mute);
 }
 
@@ -1167,7 +1158,7 @@ body[data-font-size="xlarge"] .feeling-grid > div {
 
 .welcome-subtitle {
   width: 100%;
-  font-size: calc(18px * var(--font-scale));
+  font-size: 18px;
   line-height: 1.35;
   text-align: center;
   margin: 0 0 18px;
@@ -1183,7 +1174,7 @@ body[data-font-size="xlarge"] .feeling-grid > div {
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: 7px 13px;
-  font-size: calc(11px * var(--font-scale));
+  font-size: 11px;
   letter-spacing: 0.5px;
   font-weight: 800;
   text-align: center;
@@ -1193,7 +1184,7 @@ body[data-font-size="xlarge"] .feeling-grid > div {
 
 .welcome-description {
   width: 100%;
-  font-size: calc(16px * var(--font-scale));
+  font-size: 16px;
   line-height: 1.48;
   text-align: center;
   max-width: 380px;
@@ -1263,7 +1254,7 @@ body[data-font-size="xlarge"] .feeling-grid > div {
   bottom: max(8px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
   width: min(340px, calc(100% - 36px));
-  font-size: calc(10px * var(--font-scale));
+  font-size: 10px;
   color: var(--mute);
   text-align: left;
   margin: 0;
@@ -1367,7 +1358,7 @@ html.welcome-seen #welcomeScreen {
 
   .prototype-label {
     letter-spacing: 0.2px;
-    font-size: calc(10px * var(--font-scale));
+    font-size: 10px;
   }
 
   .welcome-version {
@@ -1589,7 +1580,7 @@ section,
   flex: 1;
   min-width: 0;
   color: var(--ink);
-  font-size: calc(20px * var(--font-scale));
+  font-size: 20px;
   line-height: 1.35;
 }
 .feeling-category-row button {
@@ -1601,7 +1592,7 @@ section,
   border-radius: 8px;
   background: var(--field);
   color: var(--ink);
-  font-size: calc(16px * var(--font-scale));
+  font-size: 16px;
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
 }
