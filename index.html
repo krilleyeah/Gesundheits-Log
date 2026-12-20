@@ -236,8 +236,9 @@
         <p class="status" id="securityStatus" role="status" aria-live="polite"></p>
       </div>
       <div id="securityActiveInfo" class="hidden">
-        <p class="hint">App-Schutz ist aktiv. PIN und ggf. Biometrie sind eingerichtet.</p>
-        
+        <p class="hint" id="securityActiveHint">App-Schutz ist aktiv. PIN und ggf. Biometrie sind eingerichtet.</p>
+        <button type="button" class="secondary" id="securityToggleBtn">App-Schutz deaktivieren</button>
+        <p class="status" id="securityToggleStatus" role="status" aria-live="polite"></p>
       </div>
     </section>
     <section>
@@ -2011,9 +2012,13 @@ function updateSecurityUI(){
   const setup=$('#securitySetupArea');
   const active=$('#securityActiveInfo');
   if(!setup||!active)return;
-  if(securityConfig.enabled&&securityConfig.pinHash){
+  if(securityConfig.pinHash){
     setup.classList.add('hidden');
     active.classList.remove('hidden');
+    $('#securityActiveHint').textContent=securityConfig.enabled
+      ?'App-Schutz ist aktiv. PIN und ggf. Biometrie sind eingerichtet. Die gespeicherten Daten bleiben verschlüsselt.'
+      :'App-Schutz ist deaktiviert. Die gespeicherten Daten bleiben weiterhin verschlüsselt.';
+    $('#securityToggleBtn').textContent=securityConfig.enabled?'App-Schutz deaktivieren':'App-Schutz aktivieren';
   }else{
     setup.classList.remove('hidden');
     active.classList.add('hidden');
@@ -2064,6 +2069,26 @@ document.getElementById('lockBiometricBtn')?.addEventListener('click',()=>tryBio
       status.textContent='PINs stimmen überein.';
     }else status.textContent='';
   });
+});
+document.getElementById('securityToggleBtn')?.addEventListener('click',async()=>{
+  const status=$('#securityToggleStatus');
+  status.textContent='';
+  securityConfig.enabled=!securityConfig.enabled;
+  try{
+    await saveSecurityConfig();
+    if(!securityConfig.enabled){
+      clearUnlock();
+      hideLockScreen();
+      status.textContent='App-Schutz deaktiviert. Die Datenbank bleibt weiterhin verschlüsselt.';
+    }else{
+      markUnlocked();
+      status.textContent='App-Schutz aktiviert. Beim nächsten Öffnen ist wieder eine PIN erforderlich.';
+    }
+    updateSecurityUI();
+  }catch(error){
+    securityConfig.enabled=!securityConfig.enabled;
+    status.textContent='Einstellung konnte nicht gespeichert werden: '+error.message;
+  }
 });
 document.getElementById('securitySaveBtn')?.addEventListener('click',async()=>{
   const pin=$('#securityPinNew').value;
@@ -2170,7 +2195,7 @@ const databaseReady=init().then(async()=>{
   appDatabaseInitialized=true;
   window.__gesundheitsLogReady=true;
   startupStatus.textContent='Gesundheits-Log ist bereit.';
-  const hasConfiguredSecurity=!!(securityConfig.enabled&&securityConfig.pinHash);
+  const hasConfiguredSecurity=!!securityConfig.pinHash;
   if(hasConfiguredSecurity){
     document.documentElement.classList.add('welcome-seen');
     $('#welcomeScreen').classList.add('hidden');
