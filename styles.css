@@ -1513,11 +1513,6 @@ html.welcome-seen #welcomeScreen {
   min-height: 46px;
 }
 
-h1, h2, h3 {
-  margin-top: 15px !important;
-  margin-bottom: 15px !important;
-}
-
 h1 { font-size: var(--font-h1); }
 h2 { font-size: var(--font-h2); }
 h3 { font-size: var(--font-h3); }
@@ -1543,12 +1538,6 @@ section,
 .field {
   display: flow-root;
 }
-
-h1, h2, h3 {
-  margin-top: 15px !important;
-  margin-bottom: 15px !important;
-}
-
 
 /* Diary rating buttons: neutral grey until explicitly selected. */
 #diary .rating button.rating-number {
