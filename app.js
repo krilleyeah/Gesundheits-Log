@@ -2085,7 +2085,6 @@ function showWelcomePage(page){
   if(showProtection)updateWelcomeTestScreen();
 }
 $('#welcomeNext')?.addEventListener('click',()=>showWelcomePage('protection'));
-$('#welcomeBack')?.addEventListener('click',()=>showWelcomePage('intro'));
 $('#welcomeTestButton')?.addEventListener('click',()=>{
   welcomeTestMode=true;
   document.documentElement.classList.remove('welcome-seen');
