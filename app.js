@@ -2067,10 +2067,12 @@ document.addEventListener('visibilitychange',()=>{
 // or activating a newly installed service worker.
 const startupStatus=$('#welcomeUpdateStatus');
 function showWelcomePage(page){
-  const pages=$('#welcomePages');
-  if(!pages)return;
-  const target=page==='protection'?$('#welcomeProtectionPage'):$('#welcomeIntroPage');
-  if(target)pages.scrollTo({left:target.offsetLeft-pages.offsetLeft,behavior:'smooth'});
+  const intro=$('#welcomeIntroPage');
+  const protection=$('#welcomeProtectionPage');
+  if(!intro||!protection)return;
+  const showProtection=page==='protection';
+  intro.classList.toggle('active',!showProtection);
+  protection.classList.toggle('active',showProtection);
 }
 $('#welcomeNext')?.addEventListener('click',()=>showWelcomePage('protection'));
 $('#welcomeBack')?.addEventListener('click',()=>showWelcomePage('intro'));

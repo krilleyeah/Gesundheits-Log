@@ -1,5 +1,5 @@
 globalThis.APP_CONFIG = Object.freeze({
-  VERSION: 'v2.72',
+  VERSION: 'v2.73',
   STORAGE_PREFIX: 'gesundheitslog',
   BACKUP_VERSION: 3,
   PIN_LENGTH: 4,
