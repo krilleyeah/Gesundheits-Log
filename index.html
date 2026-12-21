@@ -59,6 +59,10 @@
         <button type="button" class="primary" id="securitySaveBtn">App-Schutz aktivieren</button>
         <p class="status" id="securityStatus" role="status" aria-live="polite"></p>
       </div>
+          <div id="welcomeTestMode" class="hidden">
+            <p class="hint">Testansicht: Der App-Schutz ist bereits eingerichtet. PIN und verschlüsselte Daten bleiben unverändert.</p>
+            <button type="button" class="primary" id="welcomeTestFinish">Zum Logbuch</button>
+          </div>
           <button type="button" class="secondary welcome-back" id="welcomeBack">Zurück</button>
         </section>
       </div>
@@ -284,6 +288,10 @@
         </div>
         <p class="status" id="securityToggleStatus" role="status" aria-live="polite"></p>
       </div>
+      <div class="actions">
+        <button type="button" class="secondary" id="welcomeTestResetBtn">Startscreen beim nächsten App-Start anzeigen (Test)</button>
+      </div>
+      <p class="status" id="welcomeTestResetStatus" role="status" aria-live="polite"></p>
     </section>
     <section>
       <h1>Informationen</h1>

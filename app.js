@@ -2076,6 +2076,16 @@ function showWelcomePage(page){
 }
 $('#welcomeNext')?.addEventListener('click',()=>showWelcomePage('protection'));
 $('#welcomeBack')?.addEventListener('click',()=>showWelcomePage('intro'));
+$('#welcomeTestFinish')?.addEventListener('click',()=>finishFirstTimeSetup());
+$('#welcomeTestResetBtn')?.addEventListener('click',()=>{
+  const status=$('#welcomeTestResetStatus');
+  try{
+    localStorage.setItem('gesundheitslog_welcome_test_next','1');
+    status.textContent='Der Startscreen wird beim nächsten App-Start einmalig angezeigt. PIN und Daten bleiben unverändert.';
+  }catch(error){
+    status.textContent='Testmodus konnte nicht gespeichert werden: '+error.message;
+  }
+});
 
 async function finishFirstTimeSetup(){
   $('#welcomeScreen').classList.add('hidden');
@@ -2101,8 +2111,13 @@ const databaseReady=init().then(async()=>{
   appDatabaseInitialized=true;
   window.__gesundheitsLogReady=true;
   startupStatus.textContent='Gesundheits-Log ist bereit.';
+  let welcomeTestMode=false;
+  try{
+    welcomeTestMode=localStorage.getItem('gesundheitslog_welcome_test_next')==='1';
+    if(welcomeTestMode)localStorage.removeItem('gesundheitslog_welcome_test_next');
+  }catch(error){}
   const hasConfiguredSecurity=!!securityConfig.pinHash;
-  if(hasConfiguredSecurity){
+  if(hasConfiguredSecurity&&!welcomeTestMode){
     document.documentElement.classList.add('welcome-seen');
     $('#welcomeScreen').classList.add('hidden');
     try{sessionStorage.setItem('gesundheitslog_welcome_seen_tab','1');}catch(error){}
@@ -2111,6 +2126,7 @@ const databaseReady=init().then(async()=>{
     $('#welcomeScreen').classList.remove('hidden');
     $('#welcomePages').scrollLeft=0;
     updateSecurityUI();
+    $('#welcomeTestMode')?.classList.toggle('hidden',!welcomeTestMode);
   }
   if(serviceWorkerRegistration && serviceWorkerRegistration.waiting){
     serviceWorkerRegistration.waiting.postMessage({type:'SKIP_WAITING'});
