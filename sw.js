@@ -58,14 +58,23 @@ self.addEventListener('fetch', event => {
   if (url.pathname.endsWith('/app-config.js')) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
+      // The version loaded by the app must match this worker's cached assets.
+      // Only the explicit update check may fetch the latest published version.
+      if (url.searchParams.has('check')) {
+        try {
+          return await fetch(request, { cache: 'no-store' });
+        } catch (error) {
+          return (await cache.match('./app-config.js')) || Response.error();
+        }
+      }
+      const cached = await cache.match('./app-config.js');
+      if (cached) return cached;
       try {
         const response = await fetch(request, { cache: 'no-store' });
-        if (response && response.ok) {
-          await cache.put('./app-config.js', response.clone());
-        }
+        if (response && response.ok) await cache.put('./app-config.js', response.clone());
         return response;
       } catch (error) {
-        return (await cache.match('./app-config.js')) || Response.error();
+        return Response.error();
       }
     })());
     return;
