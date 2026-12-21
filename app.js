@@ -12,13 +12,8 @@
     const detail=event.reason&&event.reason.message?event.reason.message:String(event.reason||'Unbekannter Fehler');
     revealStartupProblem('App-Fehler: '+detail);
   });
-  document.addEventListener('DOMContentLoaded',()=>{
-    const reload=document.getElementById('welcomeReload');
-    if(reload)reload.addEventListener('click',()=>location.reload());
-    window.setTimeout(()=>{
-      if(!window.__gesundheitsLogReady)revealStartupProblem('Die App ist nach 30 Sekunden noch nicht vollständig gestartet. Bitte lade sie neu. Falls das wiederholt auftritt, liegt ein Initialisierungsfehler vor.');
-    },30000);
-  });
+  const reload=document.getElementById('welcomeReload');
+  if(reload)reload.addEventListener('click',()=>location.reload());
 })();
 // Close every native date picker as soon as the user selects a date.
 document.querySelectorAll('input[type="date"]').forEach(field=>field.addEventListener('change',()=>setTimeout(()=>field.blur(),0)));
