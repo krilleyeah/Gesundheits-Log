@@ -2129,8 +2129,9 @@ const databaseReady=init().then(async()=>{
         document.documentElement.classList.add('welcome-seen');
         showLockScreen();
       }else{
-        const prompt=$('#welcomeSecurityPrompt');
-        if(prompt)prompt.classList.remove('hidden');
+        document.documentElement.classList.remove('welcome-seen');
+        $('#welcomeScreen').classList.remove('hidden');
+        updateSecurityUI();
       }
     }
   }catch(recoveryError){
