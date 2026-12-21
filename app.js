@@ -2093,6 +2093,7 @@ $('#welcomeNext')?.addEventListener('click',()=>showWelcomePage('protection'));
 $('#welcomeBack')?.addEventListener('click',()=>showWelcomePage('intro'));
 $('#welcomeTestButton')?.addEventListener('click',()=>{
   welcomeTestMode=true;
+  document.documentElement.classList.remove('welcome-seen');
   showWelcomePage('intro');
   $('#welcomePages').scrollLeft=0;
   $('#welcomeScreen').classList.remove('hidden');
@@ -2101,6 +2102,7 @@ $('#welcomeTestButton')?.addEventListener('click',()=>{
 $('#welcomeTestSettingsButton')?.addEventListener('click',()=>{
   welcomeTestMode=false;
   $('#welcomeScreen').classList.add('hidden');
+  document.documentElement.classList.add('welcome-seen');
   const settingsButton=document.querySelector('#menuPanel button[data-tab="settings"]');
   if(settingsButton)settingsButton.click();
 });
