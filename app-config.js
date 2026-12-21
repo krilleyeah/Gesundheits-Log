@@ -1,5 +1,5 @@
 window.APP_CONFIG = Object.freeze({
-  VERSION: 'v2.68',
+  VERSION: 'v2.69',
   STORAGE_PREFIX: 'gesundheitslog',
   BACKUP_VERSION: 3,
   PIN_LENGTH: 4,
