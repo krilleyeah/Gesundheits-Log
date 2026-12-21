@@ -59,6 +59,20 @@
     </div>
   </div>
 
+  <div id="exportPinDialog" class="backup-pin-overlay hidden" role="dialog" aria-modal="true" aria-label="Export-PIN festlegen">
+    <div class="backup-pin-card">
+      <h2>Export verschlüsseln</h2>
+      <p>Gib eine vierstellige PIN ein, um diese Sicherungsdatei zu verschlüsseln. Der App-Schutz bleibt dabei unverändert.</p>
+      <label for="exportPinInput">Vierstellige PIN</label>
+      <input id="exportPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="4 Ziffern">
+      <p id="exportPinError" class="backup-pin-error" role="alert" aria-live="polite"></p>
+      <div class="backup-pin-actions">
+        <button type="button" class="secondary" id="exportPinCancel">Abbrechen</button>
+        <button type="button" class="primary" id="exportPinSubmit">Verschlüsselt exportieren</button>
+      </div>
+    </div>
+  </div>
+
   <div class="app-heading"><div class="app-brand"><button type="button" class="app-title-home" id="appTitleHome" aria-label="Zum Tagebuch"><img class="app-brand-logo" src="./gesundheitslog-logo.png" alt="Gesundheitslog"></button></div></div>
   
   
@@ -202,7 +216,7 @@
   <section id="data" class="hidden" data-view="data">
     <section style="border-top:0;margin-top:20px;padding-top:0">
       <p class="hint">Exportiere regelmäßig eine Sicherung oder importiere einen vorhandenen Datenstand. Zusätzlich erstellt die App nach erfolgreich gespeicherten Änderungen automatisch eine lokale interne Sicherung. Diese ersetzt keinen Export: Werden alle Website-Daten im Browser gelöscht oder geht das Gerät verloren, ist auch die interne Sicherung weg.</p>
-      <div class="backup"><button class="primary" id="export">Daten exportieren</button><button class="primary secondary" id="importButton">Daten importieren</button><button class="primary secondary" id="aiAnalysis" type="button">KI-Analyse</button><input class="hidden" type="file" id="importFile" accept="application/json"></div>
+      <div class="backup"><button class="primary" id="export">Daten exportieren</button><button class="primary secondary" id="exportEncryptedStandalone" type="button">Verschlüsselt exportieren (PIN)</button><button class="primary secondary" id="importButton">Daten importieren</button><button class="primary secondary" id="aiAnalysis" type="button">KI-Analyse</button><input class="hidden" type="file" id="importFile" accept="application/json"></div>
       <p class="status" id="backupStatus" role="status" aria-live="polite"></p>
       <h1>Datenverwaltung</h1>
       <p class="hint">Mit „Alle Daten löschen“ werden sämtliche Tagebucheinträge, Medikamente, Krankheiten und Ereignisse dauerhaft von diesem Gerät gelöscht. Exportiere vorher eine Sicherung, wenn du die Daten behalten möchtest.</p>
