@@ -2050,6 +2050,7 @@ document.getElementById('securitySaveBtn')?.addEventListener('click',async()=>{
   updateSecurityUI();
   $('#securityPinNew').value='';
   $('#securityPinConfirm').value='';
+  await finishFirstTimeSetup();
 });
 
 
@@ -2065,43 +2066,33 @@ document.addEventListener('visibilitychange',()=>{
 // Initialize the database before showing the mandatory encryption setup
 // or activating a newly installed service worker.
 const startupStatus=$('#welcomeUpdateStatus');
-async function openSecurityFromWelcome(){
-  // Load the saved security state before changing the setup controls.
-  await loadSecurityConfig();
+function showWelcomePage(page){
+  const pages=$('#welcomePages');
+  if(!pages)return;
+  const target=page==='protection'?$('#welcomeProtectionPage'):$('#welcomeIntroPage');
+  if(target)pages.scrollTo({left:target.offsetLeft-pages.offsetLeft,behavior:'smooth'});
+}
+$('#welcomeNext')?.addEventListener('click',()=>showWelcomePage('protection'));
+$('#welcomeBack')?.addEventListener('click',()=>showWelcomePage('intro'));
 
-  // Hide the welcome screen without starting a competing unlock/UI refresh.
-  document.getElementById('welcomeScreen').classList.add('hidden');
+async function finishFirstTimeSetup(){
+  $('#welcomeScreen').classList.add('hidden');
   document.documentElement.classList.add('welcome-seen');
   try{sessionStorage.setItem('gesundheitslog_welcome_seen_tab','1');}catch(error){}
-
-  // Open the settings tab directly; the previous click-based navigation raced
-  // with ensureAppUnlocked() and could hide the PIN and biometric setup fields.
-  const tab='settings';
-  ['diary','meds','conditions','profile','events','search','data','settings','analysis'].forEach(id=>{
-    $('#'+id).classList.toggle('hidden',id!==tab);
-  });
-  const settingsBtn=document.querySelector('#menuPanel button[data-tab="settings"]');
+  const tabs=['diary','meds','conditions','profile','events','search','data','settings','analysis'];
+  tabs.forEach(id=>$('#'+id)?.classList.toggle('hidden',id!=='diary'));
   menuPanel.querySelectorAll('button[data-tab]').forEach(button=>{
-    const active=button===settingsBtn;
+    const active=button.dataset.tab==='diary';
     if(active)button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
     const check=button.querySelector('.menu-check');
     if(check)check.textContent=active?'✓':'';
   });
-  $('#currentSection').textContent='Einstellungen';
+  $('#currentSection').textContent='Logbuch';
   closeMainMenu();
-  await storeCurrentView(tab,0);
-
-  if(!securityConfig.enabled)updateSecurityUI();
-  setTimeout(()=>{
-    const section=document.querySelector('#settings h2');
-    if(section)section.scrollIntoView({behavior:'smooth',block:'start'});
-  },150);
+  await storeCurrentView('diary',0);
+  window.scrollTo({top:0,behavior:'instant'});
 }
-
-document.getElementById('welcomeSecuritySetup')?.addEventListener('click',()=>{
-  openSecurityFromWelcome();
-});
 const databaseReady=init().then(async()=>{
   await restoreViewAfterReload();
   updateDiaryDateNavigation();
@@ -2114,10 +2105,10 @@ const databaseReady=init().then(async()=>{
     $('#welcomeScreen').classList.add('hidden');
     try{sessionStorage.setItem('gesundheitslog_welcome_seen_tab','1');}catch(error){}
   }else{
-    // The security setup is the only first-start screen; no general welcome step.
     document.documentElement.classList.remove('welcome-seen');
     $('#welcomeScreen').classList.remove('hidden');
-    $('#welcomeSecurityPrompt').classList.remove('hidden');
+    $('#welcomePages').scrollLeft=0;
+    updateSecurityUI();
   }
   if(serviceWorkerRegistration && serviceWorkerRegistration.waiting){
     serviceWorkerRegistration.waiting.postMessage({type:'SKIP_WAITING'});

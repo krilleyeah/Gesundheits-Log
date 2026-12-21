@@ -13,13 +13,54 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <section id="welcomeScreen" class="welcome-screen" aria-label="Sicherheitsverschlüsselung">
+  <section id="welcomeScreen" class="welcome-screen" aria-label="Willkommen beim Gesundheits-Log">
     <div class="welcome-content">
-      <img class="welcome-brand-logo" src="./gesundheitslog-logo.png" alt="Gesundheits-Log">
-      <div id="welcomeSecurityPrompt" class="welcome-security-prompt">
-        <h1>Sicherheitsverschlüsselung</h1>
-        <p class="welcome-security-text">Richte die Verschlüsselung deiner Gesundheitsdaten ein. Dafür ist eine vierstellige PIN erforderlich. Wenn dein Gerät es unterstützt, kannst du zusätzlich Face ID oder Touch ID verwenden.</p>
-        <button type="button" class="primary" id="welcomeSecuritySetup">Verschlüsselung einrichten</button>
+      <div class="welcome-pages" id="welcomePages">
+        <section class="welcome-page" id="welcomeIntroPage" aria-label="Gesundheits-Log kennenlernen">
+          <img class="welcome-brand-logo" src="./gesundheitslog-logo.png" alt="Gesundheits-Log">
+          <span class="welcome-version" data-app-version></span>
+          <div class="welcome-intro">
+            <h1>Deine Gesundheit. Deine Daten.</h1>
+            <p class="welcome-lead">Dein persönliches Gesundheits-Log – sicher, privat und übersichtlich.</p>
+            <div class="welcome-features">
+              <div class="welcome-feature">
+                <h2>Alles im Blick</h2>
+                <p>Medikamente, Stimmung, Beschwerden und Gesundheitsverlauf dokumentieren.</p>
+              </div>
+              <div class="welcome-feature">
+                <h2>Entwicklungen erkennen</h2>
+                <p>Veränderungen und Zusammenhänge über die Zeit nachvollziehen.</p>
+              </div>
+              <div class="welcome-feature">
+                <h2>Deine Daten bleiben bei dir</h2>
+                <p>Deine Daten werden niemals über das Internet übertragen und bleiben sicher verschlüsselt auf deinem Gerät. Du kannst deine Daten verschlüsselt exportieren und wieder importieren.</p>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="primary welcome-next" id="welcomeNext">Weiter</button>
+        </section>
+        <section class="welcome-page welcome-protection-page" id="welcomeProtectionPage" aria-label="App-Schutz einrichten">
+          <div class="welcome-protection-heading">
+            <h1>Schütze deine Gesundheitsdaten</h1>
+            <p>Richte jetzt den Zugang zu deiner App ein. Du kannst sie anschließend mit Face ID / Touch ID oder deiner PIN entsperren.</p>
+          </div>
+                <div id="securitySetupArea" class="security-setup hidden">
+        <div class="field">
+          <div class="security-toggle-label"><input type="checkbox" id="securityBiometric" aria-label="Biometrie verwenden, wenn verfügbar"> <span>Biometrie verwenden, wenn verfügbar</span></div>
+        </div>
+        <div class="field">
+          <label for="securityPinNew">Neue PIN (4 Ziffern)</label>
+          <input id="securityPinNew" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="securityPinConfirm">PIN bestätigen</label>
+          <input id="securityPinConfirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+        <button type="button" class="primary" id="securitySaveBtn">App-Schutz aktivieren</button>
+        <p class="status" id="securityStatus" role="status" aria-live="polite"></p>
+      </div>
+          <button type="button" class="secondary welcome-back" id="welcomeBack">Zurück</button>
+        </section>
       </div>
       <p class="sr-only" id="welcomeUpdateStatus" role="status" aria-live="polite">App wird vorbereitet …</p>
       <button class="secondary welcome-bypass" id="welcomeReload" type="button" hidden>App neu laden</button>
@@ -236,21 +277,6 @@
     <section style="border-top:0;margin-top:20px;padding-top:0">
       <h1>Sicherheit</h1>
       <p class="hint">Deine Gesundheitsdaten werden verschlüsselt gespeichert. Die vierstellige PIN ist dafür erforderlich. Biometrie kannst du zusätzlich verwenden, wenn dein Gerät sie unterstützt. Nach dem Entsperren bleibt die App 1 Stunde freigeschaltet.</p>
-      <div id="securitySetupArea" class="security-setup hidden">
-        <div class="field">
-          <div class="security-toggle-label"><input type="checkbox" id="securityBiometric" aria-label="Biometrie verwenden, wenn verfügbar"> <span>Biometrie verwenden, wenn verfügbar</span></div>
-        </div>
-        <div class="field">
-          <label for="securityPinNew">Neue PIN (4 Ziffern)</label>
-          <input id="securityPinNew" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false">
-        </div>
-        <div class="field">
-          <label for="securityPinConfirm">PIN bestätigen</label>
-          <input id="securityPinConfirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false">
-        </div>
-        <button type="button" class="primary" id="securitySaveBtn">Schutz speichern</button>
-        <p class="status" id="securityStatus" role="status" aria-live="polite"></p>
-      </div>
       <div id="securityActiveInfo" class="hidden">
         <p class="hint" id="securityActiveHint">App-Schutz ist aktiv. PIN und ggf. Biometrie sind eingerichtet.</p>
         <div class="actions">
