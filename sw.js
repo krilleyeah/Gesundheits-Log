@@ -1,5 +1,7 @@
+importScripts('./app-config.js');
+
 const CACHE_PREFIX = 'gesundheitslog-';
-const CACHE_NAME = CACHE_PREFIX + 'v3';
+const CACHE_NAME = CACHE_PREFIX + globalThis.APP_CONFIG.VERSION.replace(/\./g, '-');
 
 const CORE_ASSETS = [
   './',
@@ -8,8 +10,9 @@ const CORE_ASSETS = [
   './app-config.js',
   './manifest.webmanifest',
   './gesundheitslog-logo.png',
-  './icon-192-v224.png',
-  './apple-touch-icon-v224.png',
+  './icon-192-v223.png',
+  './icon-512-v223.png',
+  './apple-touch-icon-v223.png',
   './datenschutz.html',
   './impressum.html',
   './welcome-init.js',
@@ -17,14 +20,16 @@ const CORE_ASSETS = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(CORE_ASSETS))
-      .catch(error => console.warn('Precache unvollständig:', error))
-  );
+  // Installation is atomic: if any required asset is missing, this worker
+  // must not activate and the previous working cache must remain available.
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(CORE_ASSETS);
+  })());
 });
 
 self.addEventListener('activate', event => {
+  // Old caches are removed only after this worker installed successfully.
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(
@@ -42,15 +47,6 @@ self.addEventListener('message', event => {
   }
 });
 
-function isNavigationRequest(request) {
-  return request.mode === 'navigate' ||
-    (request.method === 'GET' && request.headers.get('accept')?.includes('text/html'));
-}
-
-function isDynamicConfigRequest(url) {
-  return url.pathname.endsWith('/app-config.js') || url.pathname.endsWith('/sw.js');
-}
-
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -58,52 +54,41 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Always prefer network for config/worker checks so version changes are detected reliably.
-  if (isDynamicConfigRequest(url)) {
-    event.respondWith(
-      fetch(request, { cache: 'no-store' })
-        .then(response => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {});
-          }
-          return response;
-        })
-        .catch(() => caches.match(request))
-    );
+  // Fetch current config online; use the version-matched cached copy offline.
+  if (url.pathname.endsWith('/app-config.js')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(request, { cache: 'no-store' });
+        if (response && response.ok) {
+          await cache.put('./app-config.js', response.clone());
+        }
+        return response;
+      } catch (error) {
+        return (await cache.match('./app-config.js')) || Response.error();
+      }
+    })());
     return;
   }
 
-  // Network-first for HTML navigations so users don't get stuck on stale app shells.
-  if (isNavigationRequest(request)) {
-    event.respondWith(
-      fetch(request)
-        .then(response => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy)).catch(() => {});
-          }
-          return response;
-        })
-        .catch(async () => (await caches.match(request)) || (await caches.match('./index.html')) || (await caches.match('./')))
-    );
-    return;
-  }
+  // Network-first keeps HTML and assets current while preserving an offline
+  // fallback from the complete, version-specific cache.
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const isNavigation = request.mode === 'navigate';
+    const cacheKey = isNavigation ? './index.html' : request;
 
-  // Cache-first with background refresh (stale-while-revalidate) for static JS/CSS/media assets.
-  event.respondWith(
-    caches.match(request).then(cached => {
-      const networkFetch = fetch(request)
-        .then(response => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {});
-          }
-          return response;
-        })
-        .catch(() => cached);
-
-      return cached || networkFetch;
-    })
-  );
+    try {
+      const response = await fetch(request, { cache: 'no-store' });
+      if (response && response.ok) {
+        await cache.put(cacheKey, response.clone());
+        if (isNavigation) await cache.put('./', response.clone());
+      }
+      return response;
+    } catch (error) {
+      return (await cache.match(request))
+        || (isNavigation ? (await cache.match('./index.html')) || (await cache.match('./')) : null)
+        || Response.error();
+    }
+  })());
 });
