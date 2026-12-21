@@ -1150,6 +1150,11 @@ button[aria-pressed="true"] {
   flex: 0 0 auto;
 }
 
+.welcome-next {
+  margin-top: auto;
+  margin-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
 .welcome-protection-page {
   justify-content: center;
 }
