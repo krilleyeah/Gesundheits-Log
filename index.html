@@ -59,6 +59,10 @@
         <button type="button" class="primary" id="securitySaveBtn">App-Schutz aktivieren</button>
         <p class="status" id="securityStatus" role="status" aria-live="polite"></p>
       </div>
+          <div id="welcomeTestStatusArea" class="hidden">
+            <p class="hint" id="welcomeTestStatus" role="status" aria-live="polite"></p>
+            <button type="button" class="primary" id="welcomeTestSettingsButton">Sicherheitseinstellungen öffnen</button>
+          </div>
           <button type="button" class="secondary welcome-back" id="welcomeBack">Zurück</button>
         </section>
       </div>
@@ -276,6 +280,9 @@
     <section style="border-top:0;margin-top:20px;padding-top:0">
       <h1>Sicherheit</h1>
       <p class="hint">Deine Gesundheitsdaten werden verschlüsselt gespeichert. Die vierstellige PIN ist dafür erforderlich. Biometrie kannst du zusätzlich verwenden, wenn dein Gerät sie unterstützt. Nach dem Entsperren bleibt die App 1 Stunde freigeschaltet.</p>
+      <div class="actions">
+        <button type="button" class="secondary" id="welcomeTestButton">Startscreen testen</button>
+      </div>
       <div id="securityActiveInfo" class="hidden">
         <p class="hint" id="securityActiveHint">App-Schutz ist aktiv. PIN und ggf. Biometrie sind eingerichtet.</p>
         <div class="actions">

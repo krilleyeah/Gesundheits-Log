@@ -2066,6 +2066,20 @@ document.addEventListener('visibilitychange',()=>{
 // Initialize the database before showing the mandatory encryption setup
 // or activating a newly installed service worker.
 const startupStatus=$('#welcomeUpdateStatus');
+let welcomeTestMode=false;
+function updateWelcomeTestScreen(){
+  const statusArea=$('#welcomeTestStatusArea');
+  const setup=$('#securitySetupArea');
+  if(!statusArea||!setup)return;
+  const configured=!!securityConfig.pinHash;
+  statusArea.classList.toggle('hidden',!welcomeTestMode||!configured);
+  setup.classList.toggle('hidden',welcomeTestMode&&configured);
+  if(welcomeTestMode&&configured){
+    const protection=securityConfig.enabled?'App-Schutz ist aktiv.':'App-Schutz ist derzeit deaktiviert.';
+    const biometric=securityConfig.biometric?'Biometrie ist eingerichtet.':'Entsperren erfolgt mit der PIN.';
+    $('#welcomeTestStatus').textContent=protection+' '+biometric+' Deine bestehende PIN und Verschlüsselung bleiben unverändert.';
+  }
+}
 function showWelcomePage(page){
   const intro=$('#welcomeIntroPage');
   const protection=$('#welcomeProtectionPage');
@@ -2073,11 +2087,26 @@ function showWelcomePage(page){
   const showProtection=page==='protection';
   intro.classList.toggle('active',!showProtection);
   protection.classList.toggle('active',showProtection);
+  if(showProtection)updateWelcomeTestScreen();
 }
 $('#welcomeNext')?.addEventListener('click',()=>showWelcomePage('protection'));
 $('#welcomeBack')?.addEventListener('click',()=>showWelcomePage('intro'));
+$('#welcomeTestButton')?.addEventListener('click',()=>{
+  welcomeTestMode=true;
+  showWelcomePage('intro');
+  $('#welcomePages').scrollLeft=0;
+  $('#welcomeScreen').classList.remove('hidden');
+  window.scrollTo({top:0,behavior:'instant'});
+});
+$('#welcomeTestSettingsButton')?.addEventListener('click',()=>{
+  welcomeTestMode=false;
+  $('#welcomeScreen').classList.add('hidden');
+  const settingsButton=document.querySelector('#menuPanel button[data-tab="settings"]');
+  if(settingsButton)settingsButton.click();
+});
 
 async function finishFirstTimeSetup(){
+  welcomeTestMode=false;
   $('#welcomeScreen').classList.add('hidden');
   document.documentElement.classList.add('welcome-seen');
   try{sessionStorage.setItem('gesundheitslog_welcome_seen_tab','1');}catch(error){}
@@ -2102,6 +2131,8 @@ const databaseReady=init().then(async()=>{
   window.__gesundheitsLogReady=true;
   startupStatus.textContent='Gesundheits-Log ist bereit.';
   const hasConfiguredSecurity=!!securityConfig.pinHash;
+  welcomeTestMode=false;
+  updateWelcomeTestScreen();
   if(hasConfiguredSecurity){
     document.documentElement.classList.add('welcome-seen');
     $('#welcomeScreen').classList.add('hidden');
