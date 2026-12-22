@@ -1230,19 +1230,20 @@ button[aria-pressed="true"] {
 }
 
 
-/* Firefox: use the body as the vertical scroll container to avoid a frozen document root. */
+/* Keep the document root as the vertical scroll container in Firefox. */
 @-moz-document url-prefix() {
   html {
-    height: 100%;
-    overflow-y: hidden;
-  }
-
-  body {
-    height: 100%;
+    height: auto;
     min-height: 100%;
     overflow-x: hidden;
     overflow-y: auto;
-    overscroll-behavior-y: auto;
+  }
+
+  body {
+    height: auto;
+    min-height: 100vh;
+    overflow-x: hidden;
+    overflow-y: visible;
   }
 }
 
