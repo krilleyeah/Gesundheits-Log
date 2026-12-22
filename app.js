@@ -14,6 +14,11 @@
   });
   const reload=document.getElementById('welcomeReload');
   if(reload)reload.addEventListener('click',()=>location.reload());
+  // Startup watchdog (this script is deferred, so the DOM is ready): if init() never finishes,
+  // show the error text and the reload button instead of leaving a silent splash screen.
+  window.setTimeout(()=>{
+    if(!window.__gesundheitsLogReady)revealStartupProblem('Die App ist nach 30 Sekunden noch nicht vollständig gestartet. Bitte lade sie neu. Falls das wiederholt auftritt, liegt ein Initialisierungsfehler vor.');
+  },30000);
 })();
 // Close every native date picker as soon as the user selects a date.
 document.querySelectorAll('input[type="date"]').forEach(field=>field.addEventListener('change',()=>setTimeout(()=>field.blur(),0)));
@@ -43,7 +48,6 @@ function captureMedStart(){medStartDraft=normalizeMedStart(medStartInput.value);
 const UPDATE_RELOAD_VERSION_KEY='gesundheitslog_update_reload_version';
 const UPDATE_CHECK_COOLDOWN_MS=10000;
 let appWasHidden=false;
-let updateCheckRunning=false;
 let updateCheckPromise=null;
 let lastUpdateCheckAt=0;
 let serviceWorkerRegistration=null;
@@ -64,19 +68,8 @@ async function restoreViewAfterReload(){
   try{saved=await readStoredValue('appState','lastView');}
   catch(error){console.warn('Gespeicherte Ansicht konnte nicht aus IndexedDB gelesen werden:',error);}
   if(!saved||typeof saved.tab!=='string')return;
-  const target=Array.from(menuPanel.querySelectorAll('button[data-tab]')).find(button=>button.dataset.tab===saved.tab);
-  if(!target)return;
-  ['diary','meds','conditions','profile','events','search','data','settings','analysis'].forEach(id=>{
-    const section=document.getElementById(id);
-    if(section)section.classList.toggle('hidden',id!==saved.tab);
-  });
-  menuPanel.querySelectorAll('button[data-tab]').forEach(button=>{
-    const active=button===target;
-    if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
-    const check=button.querySelector('.menu-check');if(check)check.textContent=active?'✓':'';
-  });
-  const label=target.querySelector('span');
-  if(label)document.getElementById('currentSection').textContent=label.textContent.trim();
+  if(!TAB_IDS.includes(saved.tab))return;
+  showTab(saved.tab);
   requestAnimationFrame(()=>window.scrollTo({top:Number.isFinite(saved.scrollY)?saved.scrollY:0,behavior:'instant'}));
 }
 async function checkForPublishedUpdate({force=false}={}){
@@ -85,7 +78,6 @@ async function checkForPublishedUpdate({force=false}={}){
   const now=Date.now();
   if(!force&&lastUpdateCheckAt&&(now-lastUpdateCheckAt)<UPDATE_CHECK_COOLDOWN_MS)return;
   lastUpdateCheckAt=now;
-  updateCheckRunning=true;
   updateCheckPromise=(async()=>{
     try{
       const response=await fetch('./app-config.js?check='+Date.now(),{cache:'no-store'});
@@ -106,22 +98,12 @@ async function checkForPublishedUpdate({force=false}={}){
       // If the server cannot confirm a version, stay on the current page.
       console.warn('Update-Prüfung fehlgeschlagen; aktuelle Ansicht bleibt geöffnet:',error);
     }finally{
-      updateCheckRunning=false;
       updateCheckPromise=null;
     }
   })();
   return updateCheckPromise;
 }
-document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='hidden'){
-    appWasHidden=true;
-    return;
-  }
-  if(appWasHidden){
-    appWasHidden=false;
-    checkForPublishedUpdate();
-  }
-});
+// (visibilitychange / pageshow / focus are handled in ONE place at the end of this file.)
 
 // Register the worker once. A newly installed worker is activated only after
 // the database has initialized, so it cannot interrupt an active DB operation.
@@ -190,7 +172,7 @@ $('#nextDiaryDay').addEventListener('click',()=>shiftDiaryDate(1));
 // Keep the two newest verified internal snapshots with monotonically increasing revisions.
 const INTERNAL_BACKUP_DB='gesundheitstagebuch-interne-sicherung';
 const INTERNAL_BACKUP_STORE='snapshots';
-const INTERNAL_BACKUP_KEEP=2;
+const INTERNAL_BACKUP_KEEP=APP_CONFIG.INTERNAL_BACKUP_KEEP;
 const INTENTIONAL_CLEAR_KEY='gesundheitslog-intentional-clear-v2';
 const LEGACY_AMBIGUOUS_MARKER_KEY='gesundheitslog-intentional-clear-v1';
 const INTERNAL_CHANGE_PENDING_KEY='gesundheitslog-main-change-pending-v1';
@@ -211,26 +193,11 @@ function clearInternalBackupPending(){
   try{localStorage.removeItem(INTERNAL_CHANGE_PENDING_KEY);}catch(error){}
 }
 
-async function backupSha256Main(signature){
-  const bytes=new TextEncoder().encode(signature);
-  const digest=await crypto.subtle.digest('SHA-256',bytes);
-  return [...new Uint8Array(digest)].map(value=>value.toString(16).padStart(2,'0')).join('');
-}
 async function backupSha256(data){
   if(!globalThis.crypto?.subtle)throw new Error('Die Integritätsprüfung ist in diesem Browser nicht verfügbar.');
-  const signature=backupContentSignature(data);
-  if(cryptoWorkerApi){
-    try{
-      const hex=await cryptoWorkerApi.call('sha256',{text:signature});
-      if(typeof hex!=='string'||!/^[a-f0-9]{64}$/i.test(hex)){
-        throw new Error('Ungültige Worker-Antwort bei SHA-256.');
-      }
-      return hex.toLowerCase();
-    }catch(error){
-      console.warn('SHA-256: Worker-Fallback auf Hauptthread:',error&&error.message?error.message:error);
-    }
-  }
-  return backupSha256Main(signature);
+  const bytes=new TextEncoder().encode(backupContentSignature(data));
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  return [...new Uint8Array(digest)].map(value=>value.toString(16).padStart(2,'0')).join('');
 }
 
 async function mainDatabaseFingerprint(data){
@@ -390,8 +357,16 @@ async function readVerifiedInternalBackupRecords(){
   const rawRecords=await readInternalBackupRecords();
   const verified=[];
   for(const raw of rawRecords){
-    const normalized=normalizeInternalBackupRecord(raw);
+    // Snapshots are stored encrypted ("sealed"). Older snapshots (plaintext "data" field) are still
+    // readable here, but they are replaced by sealed ones on the next successful snapshot write.
+    let source=raw;
+    if(raw&&raw.sealed){
+      try{source={...raw,data:(await decryptRecord('snapshots',raw.sealed)).data};}
+      catch(error){continue;} // wrong key or damaged ciphertext: treat as an unusable snapshot
+    }
+    const normalized=normalizeInternalBackupRecord(source);
     if(!normalized)continue;
+    normalized.sealVersion=raw&&raw.sealed?raw.sealed.__encrypted:0; // 0 = legacy plaintext snapshot
     if(normalized.checksum){
       try{
         if(await backupSha256(normalized.data)!==normalized.checksum.toLowerCase())continue;
@@ -454,13 +429,19 @@ async function writeInternalBackup(){
 
   const existingState=await readVerifiedInternalBackupRecords();
   const newest=existingState.verified[0]||null;
+  // Skip the write only if nothing changed AND the newest snapshot is already sealed with the current key
+  // (after a PIN setup the key changes, so the snapshot must be rewritten once).
   if(newest&&newest.checksum&&existingState.rawRecords.length===existingState.verified.length&&
+     newest.sealVersion===HEALTH_DATA_KEY_VERSION&&
      backupContentSignature(newest.data)===backupContentSignature(data)){
     try{localStorage.removeItem(INTENTIONAL_CLEAR_KEY);localStorage.removeItem(LEGACY_AMBIGUOUS_MARKER_KEY);localStorage.removeItem(INTERNAL_RECOVERY_ACCEPTED_KEY);}catch(error){}
     return newest;
   }
 
   const checksum=await backupSha256(data);
+  // Encrypt the snapshot with the same key as the main database. Before this fix the snapshot
+  // (diary, medication, conditions, events, personal data) was stored as readable plaintext.
+  const sealed=await encryptRecord('snapshots',{id:'payload',data});
   const backupDb=await openInternalBackupDB();
   let committedRecord=null;
   try{
@@ -483,23 +464,23 @@ async function writeInternalBackup(){
             return;
           }
           const verifiedIds=new Set(existingState.verified.map(item=>item.id));
-          const validExisting=existing
-            .filter(item=>verifiedIds.has(item.id))
-            .map(normalizeInternalBackupRecord).filter(Boolean);
+          // Keep only verified snapshots that are sealed with the CURRENT key. Legacy plaintext snapshots
+          // and snapshots sealed with the old public fallback key are dropped after this write succeeds.
+          const validExisting=existingState.verified.filter(item=>verifiedIds.has(item.id)&&item.sealVersion===HEALTH_DATA_KEY_VERSION);
           const highestStoredRevision=existing.reduce((highest,item)=>Math.max(highest,storedBackupRevision(item)),0);
           const revision=highestStoredRevision+1;
           if(!Number.isSafeInteger(revision))throw new Error('Die Sicherungsrevision ist nicht mehr gültig.');
-          const record={id:'revision-'+revision,revision,savedAt:new Date().toISOString(),checksum,data};
+          const record={id:'revision-'+revision,revision,savedAt:new Date().toISOString(),checksum,sealed};
           const putRequest=store.put(record);
           putRequest.onerror=()=>abortWithError(putRequest.error);
           putRequest.onsuccess=()=>{
             const verifyRequest=store.get(record.id);
             verifyRequest.onerror=()=>abortWithError(verifyRequest.error);
             verifyRequest.onsuccess=()=>{
-              const verifiedRecord=normalizeInternalBackupRecord(verifyRequest.result);
-              if(!verifiedRecord||verifiedRecord.revision!==revision||
-                 verifiedRecord.savedAt!==record.savedAt||verifiedRecord.checksum!==checksum||
-                 backupContentSignature(verifiedRecord.data)!==backupContentSignature(data)){
+              // Read-back check of the sealed record (the plaintext is no longer stored, so compare the ciphertext).
+              const stored=verifyRequest.result;
+              if(!stored||stored.revision!==revision||stored.savedAt!==record.savedAt||
+                 stored.checksum!==checksum||!stored.sealed||stored.sealed.ciphertext!==sealed.ciphertext){
                 abortWithError(new Error('Die neue Sicherung konnte nach dem Schreiben nicht vollständig bestätigt werden.'));
                 return;
               }
@@ -527,7 +508,7 @@ function scheduleInternalBackup(){
   internalBackupTimer=setTimeout(()=>{
     internalBackupRunning=internalBackupRunning.then(writeInternalBackup,writeInternalBackup)
       .catch(error=>console.warn('Interne Sicherung nicht aktualisiert:',error));
-  },5000);
+  },APP_CONFIG.INTERNAL_BACKUP_DEBOUNCE_MS);
 }
 
 async function flushInternalBackup(){
@@ -689,24 +670,23 @@ async function restoreInternalBackupIfNeeded(){
 }
 
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('entries'))d.createObjectStore('entries',{keyPath:'date'});if(!d.objectStoreNames.contains('meds'))d.createObjectStore('meds',{keyPath:'id'});if(!d.objectStoreNames.contains('conditions'))d.createObjectStore('conditions',{keyPath:'id'});if(!d.objectStoreNames.contains('events'))d.createObjectStore('events',{keyPath:'id'});if(!d.objectStoreNames.contains('profile'))d.createObjectStore('profile',{keyPath:'key'});if(!d.objectStoreNames.contains('appState'))d.createObjectStore('appState',{keyPath:'key'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
-function tx(store,mode='readonly'){return db.transaction(store,mode).objectStore(store);}
 function readStoredValue(store,key){return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readonly');const request=transaction.objectStore(store).get(key);request.onsuccess=()=>{const record=request.result;(async()=>{try{const decoded=store==='profile'&&[1,2].includes(record?.__encrypted)?await decryptRecord('profile',record):record;resolve(decoded?decoded.value??null:null);}catch(error){reject(error);}})();};request.onerror=()=>reject(request.error);transaction.onerror=()=>reject(transaction.error);});}
 async function writeStoredValue(store,key,value){const record={key,value};const stored=store==='profile'?await encryptRecord('profile',record):record;return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readwrite');transaction.objectStore(store).put(stored);transaction.oncomplete=()=>resolve();transaction.onerror=()=>reject(transaction.error);transaction.onabort=()=>reject(transaction.error||new Error('Speichern abgebrochen'));});}
 async function deleteStoredValue(store,key){return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readwrite');transaction.objectStore(store).delete(key);transaction.oncomplete=()=>resolve();transaction.onerror=()=>reject(transaction.error);transaction.onabort=()=>reject(transaction.error||new Error('Löschen abgebrochen'));});}
+function safeJsonParse(text){try{return JSON.parse(text);}catch(error){return null;}} // a broken legacy value must not stop the app from starting
 async function migrateLegacyLocalStorage(){
   const profileKey='gesundheitslog_my_data';
   const legacyProfile=localStorage.getItem(profileKey);
   if(legacyProfile!==null){
     const current=await readStoredValue('profile','personal');
-    if(current===null){let parsed=JSON.parse(legacyProfile);if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))await writeStoredValue('profile','personal',parsed);}
+    if(current===null){const parsed=safeJsonParse(legacyProfile);if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))await writeStoredValue('profile','personal',parsed);}
     const verified=await readStoredValue('profile','personal');
     if(verified!==null)localStorage.removeItem(profileKey);
   }
   const legacyView=localStorage.getItem('gesundheitslog_last_view')||localStorage.getItem('gesundheitslog_update_reload_view');
-  if(legacyView!==null){if(await readStoredValue('appState','lastView')===null){let parsed=JSON.parse(legacyView);if(parsed&&typeof parsed==='object'&&typeof parsed.tab==='string')await writeStoredValue('appState','lastView',parsed);}if(await readStoredValue('appState','lastView')!==null){localStorage.removeItem('gesundheitslog_last_view');localStorage.removeItem('gesundheitslog_update_reload_view');}}
-  const legacyAuthor=localStorage.getItem('gesundheitstagebuch-author');
-  if(legacyAuthor!==null){if(await readStoredValue('appState','authorName')===null)await writeStoredValue('appState','authorName',legacyAuthor);if(await readStoredValue('appState','authorName')!==null)localStorage.removeItem('gesundheitstagebuch-author');}
-  try{localStorage.removeItem('gesundheitslog-font-size');}catch(error){}
+  if(legacyView!==null){if(await readStoredValue('appState','lastView')===null){const parsed=safeJsonParse(legacyView);if(parsed&&typeof parsed==='object'&&typeof parsed.tab==='string')await writeStoredValue('appState','lastView',parsed);}if(await readStoredValue('appState','lastView')!==null){localStorage.removeItem('gesundheitslog_last_view');localStorage.removeItem('gesundheitslog_update_reload_view');}}
+  // The author-name feature was removed; only clean up its old key.
+  try{localStorage.removeItem('gesundheitstagebuch-author');}catch(error){}
   const legacyWelcome=localStorage.getItem('gesundheitslog_welcome_seen_v2');
   if(legacyWelcome!==null){if(await readStoredValue('appState','welcomeSeen')===null)await writeStoredValue('appState','welcomeSeen',legacyWelcome);if(await readStoredValue('appState','welcomeSeen')!==null)localStorage.removeItem('gesundheitslog_welcome_seen_v2');}
 }
@@ -766,46 +746,15 @@ function getAll(store){
         return;
       }
       settled=true;
-      (async()=>{try{resolve(ENCRYPTED_STORES.has(store)?await Promise.all(result.map(item=>decryptRecord(store,item))):result);}catch(error){fail(error);}})();
+      // NOTE: 'settled' is already true here, so fail() would be ignored and the promise would hang forever
+      // when a record cannot be decrypted. Call reject() directly instead.
+      (async()=>{try{resolve(ENCRYPTED_STORES.has(store)?await Promise.all(result.map(item=>decryptRecord(store,item))):result);}catch(error){reject(error);}})();
     };
     transaction.onerror=()=>fail(transaction.error||request.error||new Error('Lesetransaktion fehlgeschlagen.'));
     transaction.onabort=()=>fail(transaction.error||request.error||new Error('Lesetransaktion wurde abgebrochen.'));
   });
 }
 async function put(store,value){const stored=ENCRYPTED_STORES.has(store)?await encryptRecord(store,value):value;return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readwrite');transaction.objectStore(store).put(stored);transaction.oncomplete=resolve;transaction.onerror=()=>reject(transaction.error||new Error('Speichervorgang fehlgeschlagen.'));transaction.onabort=()=>reject(transaction.error||new Error('Speichervorgang wurde abgebrochen.'));});}
-function clearStore(store){
-  return new Promise((resolve,reject)=>{
-    let transaction;
-    let request;
-    let requestSucceeded=false;
-    let settled=false;
-    const fail=error=>{
-      if(settled)return;
-      settled=true;
-      reject(error||new Error('Daten konnten nicht gelöscht werden.'));
-    };
-    try{
-      transaction=db.transaction(store,'readwrite');
-      request=transaction.objectStore(store).clear();
-    }catch(error){
-      fail(error);
-      return;
-    }
-    request.onsuccess=()=>{requestSucceeded=true;};
-    request.onerror=()=>fail(request.error||new Error('Löschen fehlgeschlagen.'));
-    transaction.oncomplete=()=>{
-      if(settled)return;
-      if(!requestSucceeded){
-        fail(new Error('Löschtransaktion wurde ohne erfolgreiches Ergebnis abgeschlossen.'));
-        return;
-      }
-      settled=true;
-      resolve();
-    };
-    transaction.onerror=()=>fail(transaction.error||request.error||new Error('Löschtransaktion fehlgeschlagen.'));
-    transaction.onabort=()=>fail(transaction.error||request.error||new Error('Löschtransaktion wurde abgebrochen.'));
-  });
-}
 $('#deleteAllData').addEventListener('click',async()=>{
   const warning='Alle Tagebucheinträge, Medikamente, Krankheiten und Ereignisse werden dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden. Möchtest du wirklich alle Daten löschen?';
   if(!confirm(warning))return;
@@ -858,8 +807,6 @@ profileFields.forEach(id=>{
 });
 document.getElementById('saveProfile').addEventListener('click',async()=>{const data=collectProfile();if(!data.profileName){document.getElementById('profileName').reportValidity();document.getElementById('profileStatus').textContent='Bitte den Namen eintragen.';return;}try{await saveProfileData(data);document.getElementById('profileStatus').textContent='Meine Daten gespeichert.';}catch(error){document.getElementById('profileStatus').textContent='Speichern fehlgeschlagen: '+error.message;}});
 updateEmergencyCallLink();
-const authorName={value:localStorage.getItem('gesundheitstagebuch-author')||''};
-const persistAuthorName=()=>localStorage.setItem('gesundheitstagebuch-author',authorName.value);
 function buildRatings(){fields.forEach(([key,label,hint])=>{const wrap=document.createElement('div');wrap.className='field';wrap.innerHTML=`<div class="rating-heading"><h1>${label}</h1><span class="hint">${hint}</span></div><div class="rating" data-key="${key}"></div>`;for(let i=1;i<=10;i++){const b=document.createElement('button');b.type='button';b.textContent=i;b.className='rating-number';b.setAttribute('aria-pressed','false');b.onclick=async()=>{current[key]=current[key]===i?null:i;paintRatings();await saveEntryNow();};wrap.querySelector('.rating').append(b);}$('#ratings').append(wrap);});}
 function paintRatings(){document.querySelectorAll('.rating').forEach(r=>r.querySelectorAll('button').forEach((b,i)=>{const selected=current[r.dataset.key]===i+1;b.setAttribute('aria-pressed',selected?'true':'false');b.classList.toggle('rating-number-selected',selected);}));}
 function setAsNeededMedication(v){current.asNeededMedication=v;$('#needMedication').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.value===v?'true':'false'));$('#needMedicationDetails').classList.toggle('hidden',v!=='ja');}
@@ -932,7 +879,7 @@ const num=id=>$(id).value.trim()===''?null:Number($(id).value);
 let autoSaveTimer=null,autoSaveInProgress=Promise.resolve();
 function buildEntry(){const date=activeEntryDate||$('#date').value;const selectedNeed=$('#needMedication').querySelector('button[aria-pressed="true"]');const previous=entries[date]||{};const selectedFeelings=kind=>{const selected=[...document.querySelectorAll('#'+kind+'Feelings input:checked')].map(c=>c.value);const available=feelingCategories[kind];const historical=(previous[kind+'Feelings']||[]).filter(value=>!available.includes(value));return [...new Set([...selected,...historical])];};return {date,...current,asNeededMedication:selectedNeed?.dataset.value??null,negativeFeelings:selectedFeelings('negative'),positiveFeelings:selectedFeelings('positive'),negativeOther:previous.negativeOther||'',positiveOther:previous.positiveOther||'',sleep:$('#sleep').value.trim(),sys:num('#sys'),dia:num('#dia'),pulse:num('#pulse'),asNeededMedicationDetails:$('#needMedicationText').value.trim(),medChanges:$('#medChanges').value.trim(),notes:$('#notes').value.trim(),updatedAt:Date.now()};}
 async function saveEntryNow(){const date=activeEntryDate||$('#date').value;if(!date){$('#status').textContent='Bitte zuerst ein Datum auswählen.';return;}if(date>localTodayISO()){$('#status').textContent='Zukünftige Tage können nicht gespeichert werden.';return;}const e=buildEntry();const save=async()=>{try{await runMainDatabaseMutation(()=>put('entries',e));entries[date]=e;scheduleInternalBackup();renderChart();const savedAt=new Date(e.updatedAt).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});$('#status').textContent='Gespeichert · '+savedAt+'.';}catch(err){$('#status').textContent='Speichern fehlgeschlagen: '+err.message;throw err;}};autoSaveInProgress=autoSaveInProgress.then(save,save);return autoSaveInProgress;}
-function scheduleAutoSave(){if(autoSaveTimer)clearTimeout(autoSaveTimer);$('#status').textContent='Speichert …';autoSaveTimer=setTimeout(()=>{autoSaveTimer=null;saveEntryNow().catch(err=>console.error('Automatisches Speichern fehlgeschlagen',err));},2000);}
+function scheduleAutoSave(){if(autoSaveTimer)clearTimeout(autoSaveTimer);$('#status').textContent='Speichert …';autoSaveTimer=setTimeout(()=>{autoSaveTimer=null;saveEntryNow().catch(err=>console.error('Automatisches Speichern fehlgeschlagen',err));},APP_CONFIG.AUTO_SAVE_DEBOUNCE_MS);}
 async function flushAutoSave(){if(autoSaveTimer){clearTimeout(autoSaveTimer);autoSaveTimer=null;await saveEntryNow();}else await autoSaveInProgress;}
 $('#date').onchange=async()=>{
   // Close the native date picker after a date has been selected.
@@ -951,7 +898,6 @@ $('#date').onchange=async()=>{
   $('#status').textContent='';
   updateDiaryDateNavigation();
 };
-window.addEventListener('focus',updateDiaryDateLimit);
 window.addEventListener('pagehide',()=>{flushAutoSave().catch(err=>console.error('Speichern beim Schließen fehlgeschlagen',err));});
 ['sleep','sys','dia','pulse','needMedicationText','medChanges','notes'].forEach(id=>{const el=$('#'+id);el.addEventListener('input',scheduleAutoSave);el.addEventListener('change',scheduleAutoSave);});
 $('#notes').addEventListener('input',resizeDiaryNotes);
@@ -1128,8 +1074,6 @@ $('#clearEntrySearch').addEventListener('click',()=>{$('#entrySearch').value='';
 $('#showNeedMedication').addEventListener('change',renderChart);
 function render(){renderEntries();renderMoodDays();renderChart();}
 async function exportBackup(){
-  try{const storedAuthor=await readStoredValue('appState','authorName');if(typeof storedAuthor==='string'&&storedAuthor)authorName.value=storedAuthor;}catch(e){}
-  persistAuthorName();
   const snapshot=await new Promise((resolve,reject)=>{
     const transaction=db.transaction(['entries','meds','conditions','events'],'readonly');
     const result={entries:[],medications:[],conditions:[],events:[]};
@@ -1145,7 +1089,8 @@ async function exportBackup(){
   });
   for(const [storeName,resultKey] of [['entries','entries'],['meds','medications'],['conditions','conditions'],['events','events']])snapshot[resultKey]=await Promise.all(snapshot[resultKey].map(item=>decryptRecord(storeName,item)));
   const backupEntries=snapshot.entries.map(normalizeDiaryEntryForJson);
-  return {format:'gesundheitstagebuch-backup',version:3,exportedAt:new Date().toISOString(),authorName:authorName.value,profile:await readProfile(),entries:backupEntries,medications:snapshot.medications.map(normalizeMedication),conditions:snapshot.conditions,events:snapshot.events,feelingCategories:normalizeFeelingCategories(await readStoredValue('profile','feelingCategories'))};
+  return {format:'gesundheitstagebuch-backup',version:3,exportedAt:new Date().toISOString(),authorName:'', // legacy field, kept (empty) so the backup format and integrity fingerprints stay compatible
+    profile:await readProfile(),entries:backupEntries,medications:snapshot.medications.map(normalizeMedication),conditions:snapshot.conditions,events:snapshot.events,feelingCategories:normalizeFeelingCategories(await readStoredValue('profile','feelingCategories'))};
 }
 async function downloadBackupFile(json,filename){
   const blob=new Blob([json],{type:'application/json;charset=utf-8'});
@@ -1353,10 +1298,10 @@ async function importBackupAtomically(data,{recovery=false}={}){
   const importedConditions=(data.conditions??[]).map(c=>({...c,id:c.id||crypto.randomUUID()}));
   const importedEvents=(data.events??[]).map(e=>({...e,id:e.id||crypto.randomUUID()}));
   const importedFeelingCategories=normalizeFeelingCategories(data.feelingCategories);
-  const importedPayload={format:'gesundheitstagebuch-backup',version:3,authorName:typeof data.authorName==='string'?data.authorName:'',profile:data.profile&&typeof data.profile==='object'?data.profile:{},entries:importedEntries,medications:importedMeds,conditions:importedConditions,events:importedEvents,feelingCategories:importedFeelingCategories};
+  const importedPayload={format:'gesundheitstagebuch-backup',version:3,authorName:'',profile:data.profile&&typeof data.profile==='object'?data.profile:{},entries:importedEntries,medications:importedMeds,conditions:importedConditions,events:importedEvents,feelingCategories:importedFeelingCategories};
   if(!validateBackupData(importedPayload))throw new Error('Die Sicherungsdatei enthält unvollständige, ungültige oder doppelte Datensätze. Der bisherige Datenbestand wurde nicht verändert.');
   const stores=['entries','meds','conditions','events','profile'];
-  const encryptedImport={entries:await Promise.all(importedEntries.map(item=>encryptRecord('entries',item))),meds:await Promise.all(importedMeds.map(item=>encryptRecord('meds',item))),conditions:await Promise.all(importedConditions.map(item=>encryptRecord('conditions',item))),events:await Promise.all(importedEvents.map(item=>encryptRecord('events',item))),profile:await encryptRecord('profile',{key:'personal',value:importedPayload.profile})};
+  const encryptedImport={entries:await Promise.all(importedEntries.map(item=>encryptRecord('entries',item))),meds:await Promise.all(importedMeds.map(item=>encryptRecord('meds',item))),conditions:await Promise.all(importedConditions.map(item=>encryptRecord('conditions',item))),events:await Promise.all(importedEvents.map(item=>encryptRecord('events',item))),profile:await encryptRecord('profile',{key:'personal',value:importedPayload.profile}),feeling:await encryptRecord('profile',{key:'feelingCategories',value:importedFeelingCategories})};
   await runMainDatabaseMutation(()=>new Promise((resolve,reject)=>{
     const transaction=db.transaction(stores,'readwrite');
     let operationError=null;
@@ -1370,35 +1315,19 @@ async function importBackupAtomically(data,{recovery=false}={}){
     encryptedImport.conditions.forEach(item=>transaction.objectStore('conditions').put(item));
     encryptedImport.events.forEach(item=>transaction.objectStore('events').put(item));
     transaction.objectStore('profile').put(encryptedImport.profile);
-    const expected={entries:importedEntries,meds:importedMeds,conditions:importedConditions,events:importedEvents,profile:[{key:'personal',value:importedPayload.profile}]};
-    const actual={};
-    let completedReads=0;
-    stores.forEach(storeName=>{
-      const request=transaction.objectStore(storeName).getAll();
-      request.onerror=()=>abortWithError(request.error);
-      request.onsuccess=async()=>{
-        actual[storeName]=await Promise.all((request.result||[]).map(item=>decryptRecord(storeName,item)));
-        completedReads++;
-        if(completedReads===stores.length){
-          const keyFor={entries:'date',meds:'id',conditions:'id',events:'id',profile:'key'};
-          const canonical=(items,key)=>items.slice().sort((a,b)=>String(a[key]).localeCompare(String(b[key])));
-          for(const name of stores){
-            if(stableBackupSerialize(canonical(actual[name],keyFor[name]))!==stableBackupSerialize(canonical(expected[name],keyFor[name]))){
-              abortWithError(new Error('Die importierten Daten konnten innerhalb der Transaktion nicht vollständig bestätigt werden.'));
-              return;
-            }
-          }
-        }
-      };
-    });
+    transaction.objectStore('profile').put(encryptedImport.feeling); // same transaction as everything else, so categories cannot get lost
+    // (The old in-transaction verification was removed: IndexedDB commits a transaction as soon as no request is
+    // pending, so awaiting WebCrypto inside it could never abort anything. The check now runs after the commit.)
   }));
-  await runMainDatabaseMutation(()=>writeStoredValue('profile','feelingCategories',importedFeelingCategories));
+  // Post-commit verification: read everything back and compare it with what was imported.
+  const verifyData=await exportBackup();
+  if(backupContentSignature({...verifyData,authorName:''})!==backupContentSignature({...importedPayload,authorName:''}))
+    throw new Error('Der Import konnte nach dem Schreiben nicht bestätigt werden. Bitte die Sicherungsdatei erneut importieren.');
   // Update the visible application state only after the transaction has completed successfully.
   feelingCategories=importedFeelingCategories;
   renderFeelingCategories();
   entries=Object.fromEntries(importedEntries.map(item=>[item.date,item]));
   meds={list:importedMeds};conditions=importedConditions;events=importedEvents;
-  if(typeof data.authorName==='string'){authorName.value=data.authorName;persistAuthorName();}
   await loadProfile();
   renderConditions();renderEvents();setEntryDateToToday();fill($('#date').value);render();renderMeds();
   const counts=`${importedEntries.length} Tagebucheinträge, ${importedMeds.length} Medikamente, ${importedConditions.length} Krankheiten und ${importedEvents.length} Ereignisse`;
@@ -1580,19 +1509,28 @@ menuToggle.addEventListener('click',()=>{
   menuToggle.setAttribute('aria-expanded',opening?'true':'false');
 });
 function closeMainMenu(){menuPanel.classList.add('hidden');menuToggle.setAttribute('aria-expanded','false');}
+// Single source of truth for switching the visible tab. Used by the menu, by the
+// "restore last view" logic and by the first-time setup (it used to be copied three times).
+const TAB_IDS=['diary','meds','conditions','profile','events','search','data','settings','analysis'];
+function showTab(tab){
+  TAB_IDS.forEach(id=>{const section=document.getElementById(id);if(section)section.classList.toggle('hidden',id!==tab);});
+  menuPanel.querySelectorAll('button[data-tab]').forEach(button=>{
+    const active=button.dataset.tab===tab;
+    if(active){
+      button.setAttribute('aria-current','page');
+      $('#currentSection').textContent=button.querySelector('span').textContent.trim();
+    }else button.removeAttribute('aria-current');
+    const check=button.querySelector('.menu-check');
+    if(check)check.textContent=active?'✓':'';
+  });
+}
 const personalDataToggle=document.getElementById('personalDataToggle');
 const personalDataSubmenu=document.getElementById('personalDataSubmenu');
 personalDataToggle.addEventListener('click',()=>{const opening=personalDataSubmenu.classList.contains('hidden');personalDataSubmenu.classList.toggle('hidden',!opening);personalDataToggle.setAttribute('aria-expanded',opening?'true':'false');});
 menuPanel.querySelectorAll('button[data-tab]').forEach(b=>b.addEventListener('click',async()=>{
   try{await flushAutoSave();}catch(err){$('#status').textContent='Speichern fehlgeschlagen. Bitte Verbindung/App nicht schließen und erneut versuchen.';return;}
   const tab=b.dataset.tab;
-  ['diary','meds','conditions','profile','events','search','data','settings','analysis'].forEach(id=>$('#'+id).classList.toggle('hidden',id!==tab));
-  menuPanel.querySelectorAll('button[data-tab]').forEach(x=>{
-    const active=x===b;
-    if(active)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');
-    x.querySelector('.menu-check').textContent=active?'✓':'';
-  });
-  $('#currentSection').textContent=b.querySelector('span').textContent.trim();
+  showTab(tab);
   // Persist navigation immediately, so it survives app termination before a reload event.
   storeCurrentView(tab,0);
   closeMainMenu();
@@ -1604,134 +1542,12 @@ document.getElementById('appTitleHome').addEventListener('click',()=>{
 });
 document.addEventListener('click',ev=>{if(!mainMenu.contains(ev.target))closeMainMenu();});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeMainMenu();});
-
-// ---------- Crypto Web Worker bridge ----------
-// Robust error handling: timeout, crash recovery, main-thread fallback.
-const cryptoWorkerApi=(()=>{
-  if(typeof Worker==='undefined')return null;
-
-  const DEFAULT_TIMEOUT_MS=60000;
-  const MAX_CREATE_ATTEMPTS=3;
-  let worker=null;
-  let createAttempts=0;
-  let disabled=false;
-  let seq=0;
-  const pending=new Map();
-
-  const rejectAll=reason=>{
-    for(const [,job] of pending){
-      try{clearTimeout(job.timer);}catch(e){}
-      job.reject(reason instanceof Error?reason:new Error(String(reason)));
-    }
-    pending.clear();
-  };
-
-  const destroyWorker=()=>{
-    if(!worker)return;
-    try{worker.onmessage=null;worker.onerror=null;worker.onmessageerror=null;}catch(e){}
-    try{worker.terminate();}catch(e){}
-    worker=null;
-  };
-
-  const attachHandlers=w=>{
-    w.onmessage=event=>{
-      const data=event&&event.data;
-      if(!data||typeof data!=='object')return;
-      const job=pending.get(data.id);
-      if(!job)return;
-      pending.delete(data.id);
-      try{clearTimeout(job.timer);}catch(e){}
-      if(data.ok)job.resolve(data.result);
-      else{
-        const err=new Error(data.error||'Worker-Fehler');
-        if(data.code)err.code=data.code;
-        job.reject(err);
-      }
-    };
-    w.onmessageerror=()=>{
-      console.warn('Crypto-Worker: messageerror – Worker wird neu gestartet.');
-      rejectAll(new Error('Worker-Nachricht ungültig (messageerror).'));
-      destroyWorker();
-    };
-    w.onerror=event=>{
-      const message=(event&&event.message)||'Unbekannter Worker-Laufzeitfehler';
-      console.warn('Crypto-Worker-Fehler:',message);
-      rejectAll(new Error(message));
-      destroyWorker();
-      // Allow a limited number of recreations; then disable.
-      if(createAttempts>=MAX_CREATE_ATTEMPTS){
-        disabled=true;
-        console.warn('Crypto-Worker dauerhaft deaktiviert nach wiederholten Fehlern.');
-      }
-    };
-  };
-
-  const ensureWorker=()=>{
-    if(disabled)return null;
-    if(worker)return worker;
-    if(createAttempts>=MAX_CREATE_ATTEMPTS){
-      disabled=true;
-      return null;
-    }
-    createAttempts+=1;
-    try{
-      const w=new Worker('./crypto-worker.js');
-      attachHandlers(w);
-      worker=w;
-      return worker;
-    }catch(error){
-      console.warn('Crypto-Worker konnte nicht gestartet werden:',error);
-      worker=null;
-      if(createAttempts>=MAX_CREATE_ATTEMPTS)disabled=true;
-      return null;
-    }
-  };
-
-  const call=(type,payload,timeoutMs)=>{
-    if(disabled)return Promise.reject(new Error('Crypto-Worker ist deaktiviert.'));
-    const w=ensureWorker();
-    if(!w)return Promise.reject(new Error('Crypto-Worker nicht verfügbar.'));
-    const id=++seq;
-    const wait=typeof timeoutMs==='number'&&timeoutMs>0?timeoutMs:DEFAULT_TIMEOUT_MS;
-    return new Promise((resolve,reject)=>{
-      const timer=setTimeout(()=>{
-        if(!pending.has(id))return;
-        pending.delete(id);
-        // Timed-out job: recycle worker so a hung task cannot block forever.
-        destroyWorker();
-        reject(new Error('Crypto-Worker-Timeout nach '+wait+'ms ('+type+').'));
-      },wait);
-      pending.set(id,{resolve,reject,timer,type});
-      try{
-        w.postMessage({id,type,payload:payload||{}});
-      }catch(error){
-        pending.delete(id);
-        clearTimeout(timer);
-        destroyWorker();
-        reject(error instanceof Error?error:new Error(String(error)));
-      }
-    });
-  };
-
-  // Non-blocking warm-up; failures are ignored (fallback path remains).
-  Promise.resolve().then(()=>call('ping',{},5000)).catch(()=>{});
-
-  return {
-    get available(){return !disabled&&!!ensureWorker();},
-    call,
-    /** Force-disable and fall back to main thread only. */
-    disable(){disabled=true;rejectAll(new Error('Crypto-Worker deaktiviert.'));destroyWorker();},
-    /** Reset after transient failures (e.g. user retry). */
-    reset(){disabled=false;createAttempts=0;destroyWorker();}
-  };
-})();
-
 // ---------- App-Schutz (Biometrie + 4-stellige PIN, 1h Sitzung) ----------
-const SECURITY_UNLOCK_MS=60*60*1000; // 1 Stunde
+const SECURITY_UNLOCK_MS=APP_CONFIG.SESSION_TTL_MS; // unlock window (1 hour)
 const SECURITY_UNLOCK_KEY='gesundheitslog_unlock_until';
 let securityConfig={enabled:false,pinHash:null,pinSalt:null,biometric:false,credentialId:null};
 
-async function hashPinMain(pin,saltB64,iterations){
+async function hashPin(pin,saltB64){
   const enc=new TextEncoder();
   let salt;
   if(saltB64){
@@ -1740,55 +1556,20 @@ async function hashPinMain(pin,saltB64,iterations){
     salt=crypto.getRandomValues(new Uint8Array(16));
   }
   const keyMaterial=await crypto.subtle.importKey('raw',enc.encode(pin),'PBKDF2',false,['deriveBits']);
-  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations,hash:'SHA-256'},keyMaterial,256);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:120000,hash:'SHA-256'},keyMaterial,256);
   const hash=btoa(String.fromCharCode(...new Uint8Array(bits)));
   const saltOut=btoa(String.fromCharCode(...salt));
   return {hash,salt:saltOut};
 }
-async function hashPin(pin,saltB64){
-  const iterations=(typeof APP_CONFIG!=='undefined'&&APP_CONFIG.PIN_HASH_ITERATIONS)||120000;
-  if(cryptoWorkerApi){
-    try{
-      const out=await cryptoWorkerApi.call('pbkdf2',{pin,saltB64:saltB64||null,iterations,bitLength:256});
-      if(!out||typeof out.bitsB64!=='string'||typeof out.saltB64!=='string'){
-        throw new Error('Ungültige Worker-Antwort bei PIN-Hash.');
-      }
-      return {hash:out.bitsB64,salt:out.saltB64};
-    }catch(error){
-      console.warn('PIN-Hash: Worker-Fallback auf Hauptthread:',error&&error.message?error.message:error);
-    }
-  }
-  return hashPinMain(pin,saltB64,iterations);
-}
 
 // Derive the database encryption key from the PIN and its random per-installation salt.
-const DATA_ENCRYPTION_ITERATIONS=(typeof APP_CONFIG!=='undefined'&&APP_CONFIG.DATA_ENCRYPTION_ITERATIONS)||310000;
-async function deriveDataEncryptionKeyMain(pin,saltB64){
+const DATA_ENCRYPTION_ITERATIONS=310000;
+async function deriveDataEncryptionKey(pin,saltB64){
   const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey(
     {name:'PBKDF2',salt:base64ToBytes(saltB64),iterations:DATA_ENCRYPTION_ITERATIONS,hash:'SHA-256'},
     material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']
   );
-}
-async function deriveDataEncryptionKey(pin,saltB64){
-  if(cryptoWorkerApi){
-    try{
-      const out=await cryptoWorkerApi.call('pbkdf2',{
-        pin,
-        saltB64,
-        iterations:DATA_ENCRYPTION_ITERATIONS,
-        bitLength:256
-      });
-      if(!out||typeof out.bitsB64!=='string'){
-        throw new Error('Ungültige Worker-Antwort bei Schlüsselableitung.');
-      }
-      const raw=base64ToBytes(out.bitsB64);
-      return crypto.subtle.importKey('raw',raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-    }catch(error){
-      console.warn('Schlüsselableitung: Worker-Fallback auf Hauptthread:',error&&error.message?error.message:error);
-    }
-  }
-  return deriveDataEncryptionKeyMain(pin,saltB64);
 }
 async function saveDataEncryptionKey(key){
   await writeStoredValue('appState','dataEncryptionKey',key);
@@ -1796,33 +1577,54 @@ async function saveDataEncryptionKey(key){
   HEALTH_DATA_KEY_PROMISE=Promise.resolve(key);
   HEALTH_DATA_KEY_VERSION=2;
 }
-async function activatePinEncryption(pin,salt){
+// Decrypt one stored record for re-encryption. A record that is already v2 is normally readable with the
+// currently loaded key; if not (an earlier run was interrupted), try the freshly derived key as well.
+async function decryptForMigration(store,record,newKey){
+  try{return await decryptRecord(store,record);}
+  catch(error){
+    if(!record||record.__encrypted!==2)throw error;
+    const plaintext=await crypto.subtle.decrypt({name:'AES-GCM',iv:base64ToBytes(record.iv)},newKey,base64ToBytes(record.ciphertext));
+    return JSON.parse(new TextDecoder().decode(plaintext));
+  }
+}
+// Re-encrypts ALL protected records with the PIN-derived key and stores the new key (and, when given,
+// the security config) in ONE IndexedDB transaction. Before this fix the records, the key and the config
+// were written in separate steps: if the app was closed in between (for example while the Face ID prompt
+// was open) the key was overwritten but some records were not converted, which made the data unreadable.
+async function activatePinEncryption(pin,salt,securityRecord=null){
+  await flushAutoSave();
+  await mainDatabaseMutationQueue;
   const key=await deriveDataEncryptionKey(pin,salt);
-  const stores=['entries','meds','conditions','events'];
-  for(const store of stores){
-    const raw=await new Promise((resolve,reject)=>{const tx=db.transaction(store,'readonly');const req=tx.objectStore(store).getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);tx.onerror=()=>reject(tx.error);});
-    const converted=[];
-    for(const record of raw){
-      if(HEALTH_DATA_KEY_VERSION===2&&record?.__encrypted===2)continue;
-      const plain=await decryptRecord(store,record);
-      converted.push(await encryptRecord(store,plain,key));
+  return runMainDatabaseMutation(async()=>{
+    const stores=['entries','meds','conditions','events','profile']; // 'profile' includes ALL its records (e.g. feelingCategories)
+    const prepared={};
+    for(const store of stores){
+      const raw=await new Promise((resolve,reject)=>{const t=db.transaction(store,'readonly');const req=t.objectStore(store).getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);t.onerror=()=>reject(t.error);});
+      prepared[store]=[];
+      for(const record of raw){
+        const plain=await decryptForMigration(store,record,key);
+        prepared[store].push(await encryptRecord(store,plain,key));
+      }
     }
-    if(converted.length)await new Promise((resolve,reject)=>{const tx=db.transaction(store,'readwrite');converted.forEach(item=>tx.objectStore(store).put(item));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Datenmigration abgebrochen.'));});
-  }
-  const profile=await new Promise((resolve,reject)=>{const tx=db.transaction('profile','readonly');const req=tx.objectStore('profile').get('personal');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);tx.onerror=()=>reject(tx.error);});
-  if(profile){
-    const plain=await decryptRecord('profile',profile);
-    const converted=await encryptRecord('profile',plain,key);
-    await new Promise((resolve,reject)=>{const tx=db.transaction('profile','readwrite');tx.objectStore('profile').put(converted);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Profilmigration abgebrochen.'));});
-  }
-  await saveDataEncryptionKey(key);
+    // Nothing has been written so far; now commit everything at once (all stores or nothing).
+    await new Promise((resolve,reject)=>{
+      const t=db.transaction([...stores,'appState'],'readwrite');
+      for(const store of stores)prepared[store].forEach(item=>t.objectStore(store).put(item));
+      const app=t.objectStore('appState');
+      app.put({key:'dataEncryptionKey',value:key});
+      app.put({key:'dataEncryptionKeyVersion',value:2});
+      if(securityRecord)app.put({key:'security',value:securityRecord});
+      t.oncomplete=resolve;
+      t.onerror=()=>reject(t.error||new Error('Datenmigration fehlgeschlagen.'));
+      t.onabort=()=>reject(t.error||new Error('Datenmigration abgebrochen.'));
+    });
+    HEALTH_DATA_KEY_PROMISE=Promise.resolve(key);
+    HEALTH_DATA_KEY_VERSION=2;
+  }).then(()=>{scheduleInternalBackup();}); // re-seal the internal snapshot with the new key
 }
 async function loadDataEncryptionKey(){
   const key=await readStoredValue('appState','dataEncryptionKey');
   return key&&key.type==='secret'&&key.algorithm?.name==='AES-GCM'?key:null;
-}
-async function removeDataEncryptionKey(){
-  await deleteStoredValue('appState','dataEncryptionKey');
 }
 function bytesToBase64(bytes){
   let binary='';
@@ -1964,13 +1766,7 @@ let biometricUnlockPending=false;
 function enforceAppLock(){
   if(appDatabaseInitialized&&securityConfig.enabled&&securityConfig.pinHash&&!isUnlockValid())showLockScreen();
 }
-const onWindowResume=()=>{
-  if(document.visibilityState!=='visible')return;
-  enforceAppLock();
-};
-window.addEventListener('focus',onWindowResume);
-window.addEventListener('pageshow',onWindowResume);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')enforceAppLock();});
+// (The re-lock check on resume lives in handleAppResumed() at the end of this file.)
 
 async function tryBiometricUnlock(){
   if(!securityConfig.biometric||!window.PublicKeyCredential||!securityConfig.credentialId){
@@ -2003,6 +1799,21 @@ async function tryBiometricUnlock(){
   }
 }
 
+// Back-off after repeated wrong PINs. This only slows down guessing in the UI (it is stored in
+// localStorage, so it also survives a page reload); it cannot protect against offline attacks.
+const PIN_THROTTLE_KEY='gesundheitslog_pin_throttle';
+function readPinThrottle(){
+  try{return JSON.parse(localStorage.getItem(PIN_THROTTLE_KEY)||'null')||{fails:0,lockedUntil:0};}
+  catch(error){return {fails:0,lockedUntil:0};}
+}
+function getPinLockRemainingMs(){return Math.max(0,(readPinThrottle().lockedUntil||0)-Date.now());}
+function registerPinFailure(){
+  const state=readPinThrottle();
+  state.fails=(state.fails||0)+1;
+  if(state.fails>=3)state.lockedUntil=Date.now()+Math.min(15*60*1000,5000*2**(state.fails-3)); // 5 s, 10 s, 20 s ... max. 15 min
+  try{localStorage.setItem(PIN_THROTTLE_KEY,JSON.stringify(state));}catch(error){}
+}
+function clearPinThrottle(){try{localStorage.removeItem(PIN_THROTTLE_KEY);}catch(error){}}
 async function tryPinUnlock(pin){
   if(!/^\d{4}$/.test(pin)){
     $('#lockError').textContent='Bitte 4 Ziffern eingeben.';
@@ -2012,11 +1823,19 @@ async function tryPinUnlock(pin){
     $('#lockError').textContent='Kein PIN hinterlegt.';
     return false;
   }
-  const {hash}=await hashPin(pin,securityConfig.pinSalt);
-  if(hash!==securityConfig.pinHash){
-    $('#lockError').textContent='PIN ist falsch.';
+  const waitMs=getPinLockRemainingMs();
+  if(waitMs>0){
+    $('#lockError').textContent='Zu viele Versuche. Bitte '+Math.ceil(waitMs/1000)+' Sekunden warten.';
     return false;
   }
+  const {hash}=await hashPin(pin,securityConfig.pinSalt);
+  if(hash!==securityConfig.pinHash){
+    registerPinFailure();
+    const lockMs=getPinLockRemainingMs();
+    $('#lockError').textContent=lockMs>0?'PIN ist falsch. Bitte '+Math.ceil(lockMs/1000)+' Sekunden warten.':'PIN ist falsch.';
+    return false;
+  }
+  clearPinThrottle();
   const storedKey=await loadDataEncryptionKey();
   const keyVersion=await readStoredValue('appState','dataEncryptionKeyVersion');
   if(storedKey&&keyVersion===2){
@@ -2188,8 +2007,12 @@ document.getElementById('securitySaveBtn')?.addEventListener('click',async()=>{
   // Begin WebAuthn synchronously in the click handler, before awaiting PIN hashing.
   const biometricPromise=useBiometric?registerBiometric():Promise.resolve(null);
   const {hash,salt}=await hashPin(pin);
+  // Wait for the Face ID / Touch ID prompt BEFORE any stored data is touched. The key, the converted
+  // records and the security config are then written together in one transaction (see activatePinEncryption).
+  const credId=useBiometric?await biometricPromise:null;
+  const record={enabled:true,pinHash:hash,pinSalt:salt,biometric:!!credId,credentialId:credId||null};
   try{
-    await activatePinEncryption(pin,salt);
+    await activatePinEncryption(pin,salt,record);
   }catch(error){
     status.textContent='Verschlüsselungsschlüssel konnte nicht gespeichert werden: '+error.message;
     status.classList.add('security-error');
@@ -2198,21 +2021,13 @@ document.getElementById('securitySaveBtn')?.addEventListener('click',async()=>{
   securityConfig.enabled=true;
   securityConfig.pinHash=hash;
   securityConfig.pinSalt=salt;
-  securityConfig.biometric=false;
-  securityConfig.credentialId=null;
+  securityConfig.biometric=!!credId;
+  securityConfig.credentialId=credId||null;
   if(useBiometric){
-    const credId=await biometricPromise;
-    if(credId){
-      securityConfig.biometric=true;
-      securityConfig.credentialId=credId;
-      status.textContent='Schutz mit Biometrie und PIN gespeichert.';
-    }else{
-      status.textContent='Biometrie konnte nicht eingerichtet werden. Schutz nur mit PIN gespeichert.';
-    }
+    status.textContent=credId?'Schutz mit Biometrie und PIN gespeichert.':'Biometrie konnte nicht eingerichtet werden. Schutz nur mit PIN gespeichert.';
   }else{
     status.textContent='Schutz mit PIN gespeichert.';
   }
-  await saveSecurityConfig();
   markUnlocked();
   updateSecurityUI();
   $('#securityPinNew').value='';
@@ -2222,13 +2037,29 @@ document.getElementById('securitySaveBtn')?.addEventListener('click',async()=>{
 
 
 // First-time visitors must configure encryption; returning users go straight to the app lock.
-async function init(){buildRatings();db=await openDB();const storedDataKey=await loadDataEncryptionKey();const storedDataKeyVersion=await readStoredValue('appState','dataEncryptionKeyVersion');if(storedDataKey&&storedDataKeyVersion===2){HEALTH_DATA_KEY_PROMISE=Promise.resolve(storedDataKey);HEALTH_DATA_KEY_VERSION=2;}await migrateLegacyLocalStorage();await deleteStoredValue('appState','fontSize');try{localStorage.removeItem('gesundheitslog-font-size');}catch(error){}const savedAuthor=await readStoredValue('appState','authorName');if(typeof savedAuthor==='string')authorName.value=savedAuthor;await restoreInternalBackupIfNeeded();await migrateHealthDataEncryption();await loadProfile();feelingCategories=normalizeFeelingCategories(await readStoredValue('profile','feelingCategories'));if(await readStoredValue('profile','feelingCategories')===null)await writeStoredValue('profile','feelingCategories',feelingCategories);renderFeelingCategories();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');const starterNames=['Diabetes mellitus Typ 1','Depression','Rücken / Wirbelsäulenschäden'];const cleaned=conditions.filter(c=>!(starterNames.includes(c.name)&&!c.since&&!c.note));if(cleaned.length!==conditions.length){conditions=cleaned;await saveConditions();}setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();await ensureAppUnlocked();}
+async function init(){buildRatings();db=await openDB();const storedDataKey=await loadDataEncryptionKey();const storedDataKeyVersion=await readStoredValue('appState','dataEncryptionKeyVersion');if(storedDataKey&&storedDataKeyVersion===2){HEALTH_DATA_KEY_PROMISE=Promise.resolve(storedDataKey);HEALTH_DATA_KEY_VERSION=2;}await migrateLegacyLocalStorage();await deleteStoredValue('appState','authorName');await restoreInternalBackupIfNeeded();await migrateHealthDataEncryption();await loadProfile();feelingCategories=normalizeFeelingCategories(await readStoredValue('profile','feelingCategories'));if(await readStoredValue('profile','feelingCategories')===null)await writeStoredValue('profile','feelingCategories',feelingCategories);renderFeelingCategories();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');/* Removed: a startup cleanup that silently DELETED every condition entry whose name matched an old starter name and had no date or note. */setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();await ensureAppUnlocked();}
+// ONE central handler for "app left" / "app came back". It replaces five separate listeners
+// that each did a part of this job (update check, re-lock, date refresh, flush on hide).
+function handleAppResumed(){
+  updateDiaryDateLimit();   // the calendar day may have changed while the app was in the background
+  enforceAppLock();         // re-lock when the unlock window has expired
+  if(appWasHidden){appWasHidden=false;checkForPublishedUpdate();}
+}
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){
+    appWasHidden=true;
+    // Persist unsaved input and refresh the internal snapshot before the app may be suspended.
     flushAutoSave().then(()=>flushInternalBackup()).catch(error=>console.warn('Sicherung beim Verlassen fehlgeschlagen:',error));
-  }else{
-    updateDiaryDateLimit();
+    return;
   }
+  handleAppResumed();
+});
+window.addEventListener('pageshow',event=>{
+  if(event.persisted)appWasHidden=true;   // restored from the back/forward cache: treat like a resume
+  if(document.visibilityState==='visible')handleAppResumed();
+});
+window.addEventListener('focus',()=>{      // desktop: window focus without a visibility change
+  if(document.visibilityState==='visible'){updateDiaryDateLimit();enforceAppLock();}
 });
 // Initialize the database before showing the mandatory encryption setup
 // or activating a newly installed service worker.
@@ -2278,21 +2109,12 @@ async function finishFirstTimeSetup(){
   $('#welcomeScreen').classList.add('hidden');
   document.documentElement.classList.add('welcome-seen');
   try{sessionStorage.setItem('gesundheitslog_welcome_seen_tab','1');}catch(error){}
-  const tabs=['diary','meds','conditions','profile','events','search','data','settings','analysis'];
-  tabs.forEach(id=>$('#'+id)?.classList.toggle('hidden',id!=='diary'));
-  menuPanel.querySelectorAll('button[data-tab]').forEach(button=>{
-    const active=button.dataset.tab==='diary';
-    if(active)button.setAttribute('aria-current','page');
-    else button.removeAttribute('aria-current');
-    const check=button.querySelector('.menu-check');
-    if(check)check.textContent=active?'✓':'';
-  });
-  $('#currentSection').textContent='Logbuch';
+  showTab('diary');
   closeMainMenu();
   await storeCurrentView('diary',0);
   window.scrollTo({top:0,behavior:'instant'});
 }
-const databaseReady=init().then(async()=>{
+init().then(async()=>{
   await restoreViewAfterReload();
   updateDiaryDateNavigation();
   appDatabaseInitialized=true;

@@ -1,103 +1,86 @@
 importScripts('./app-config.js');
 
-const CACHE_PREFIX = 'gesundheitslog-';
-const CACHE_NAME = CACHE_PREFIX + globalThis.APP_CONFIG.VERSION.replace(/\./g, '-');
+// Cache name per version. (The old regex /\\./g matched a backslash, not a dot.)
+const CACHE='gesundheitstagebuch-' + APP_CONFIG.VERSION.replace(/\./g, '-');
+const APP_SHELL=['./','./index.html','./app.js','./welcome-init.js','./app-config.js','./styles.css','./manifest.webmanifest','./gesundheitslog-logo.png','./icon-192-v224.png','./icon-512-v224.png','./apple-touch-icon-v224.png','./datenschutz.html','./impressum.html'];
+// Code and config are always fetched network-first so a new release is never mixed with old cached code.
+const NETWORK_FIRST=['/app-config.js','/app.js','/welcome-init.js','/styles.css'];
 
-const CORE_ASSETS = [
-  './',
-  './index.html',
-  './styles.css',
-  './app-config.js',
-  './manifest.webmanifest',
-  './gesundheitslog-logo.png',
-  './icon-192-v224.png',
-  './icon-512-v224.png',
-  './apple-touch-icon-v224.png',
-  './datenschutz.html',
-  './impressum.html',
-  './welcome-init.js',
-  './app.js'
-];
-
-self.addEventListener('install', event => {
-  // Installation is atomic: if any required asset is missing, this worker
-  // must not activate and the previous working cache must remain available.
-  event.waitUntil((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(CORE_ASSETS);
-  })());
+self.addEventListener('install',event=>{
+  // cache:'reload' bypasses the browser HTTP cache so the new version really installs the new files.
+  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(APP_SHELL.map(url=>new Request(url,{cache:'reload'})))));
 });
 
-self.addEventListener('activate', event => {
-  // Old caches are removed only after this worker installed successfully.
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(
-      keys
-        .filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
-        .map(key => caches.delete(key))
-    );
-    await self.clients.claim();
-  })());
+self.addEventListener('activate',event=>{
+  event.waitUntil(
+    caches.keys()
+      .then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key))))
+      .then(()=>self.clients.claim())
+  );
 });
 
-self.addEventListener('message', event => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
+const networkFirst=async request=>{
+  const cache=await caches.open(CACHE);
+  try{
+    const response=await fetch(request,{cache:'no-store'});
+    // Do not cache requests with a query string (the update check uses ?check=<timestamp> and would fill the cache).
+    if(response&&response.ok&&!new URL(request.url).search)await cache.put(request,response.clone());
+    return response;
+  }catch(error){
+    return (await cache.match(request,{ignoreSearch:true}))||Response.error();
   }
-});
+};
 
-self.addEventListener('fetch', event => {
-  const request = event.request;
-  if (request.method !== 'GET') return;
+self.addEventListener('fetch',event=>{
+  const request=event.request;
+  if(request.method!=='GET') return;
+  const url=new URL(request.url);
+  if(url.origin!==self.location.origin) return;
 
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  if(NETWORK_FIRST.some(path=>url.pathname.endsWith(path))){
+    event.respondWith(networkFirst(request));
+    return;
+  }
 
-  // Fetch current config online; use the version-matched cached copy offline.
-  if (url.pathname.endsWith('/app-config.js')) {
-    event.respondWith((async () => {
-      const cache = await caches.open(CACHE_NAME);
-      // The version loaded by the app must match this worker's cached assets.
-      // Only the explicit update check may fetch the latest published version.
-      if (url.searchParams.has('check')) {
-        try {
-          return await fetch(request, { cache: 'no-store' });
-        } catch (error) {
-          return (await cache.match('./app-config.js')) || Response.error();
+  // Page navigations: network first, cache when offline.
+  if(request.mode==='navigate'){
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE);
+      const isApp=url.pathname.endsWith('/')||url.pathname.endsWith('/index.html');
+      try{
+        const response=await fetch(request,{cache:'no-store'});
+        if(response&&response.ok){
+          if(isApp){
+            await cache.put('./index.html',response.clone());
+            await cache.put('./',response.clone());
+          }else{
+            // BUG FIX: other pages (Datenschutz, Impressum) used to overwrite the cached start page.
+            await cache.put(request,response.clone());
+          }
         }
-      }
-      const cached = await cache.match('./app-config.js');
-      if (cached) return cached;
-      try {
-        const response = await fetch(request, { cache: 'no-store' });
-        if (response && response.ok) await cache.put('./app-config.js', response.clone());
         return response;
-      } catch (error) {
-        return Response.error();
+      }catch(error){
+        return (await cache.match(request))||(isApp?await cache.match('./index.html'):null)||Response.error();
       }
     })());
     return;
   }
 
-  // Network-first keeps HTML and assets current while preserving an offline
-  // fallback from the complete, version-specific cache.
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    const isNavigation = request.mode === 'navigate';
-    const cacheKey = isNavigation ? './index.html' : request;
-
-    try {
-      const response = await fetch(request, { cache: 'no-store' });
-      if (response && response.ok) {
-        await cache.put(cacheKey, response.clone());
-        if (isNavigation) await cache.put('./', response.clone());
-      }
+  // Everything else (icons, logo ...): cache first.
+  event.respondWith((async()=>{
+    const cache=await caches.open(CACHE);
+    const cached=await cache.match(request);
+    if(cached) return cached;
+    try{
+      const response=await fetch(request,{cache:'no-cache'});
+      if(response&&response.ok) await cache.put(request,response.clone());
       return response;
-    } catch (error) {
-      return (await cache.match(request))
-        || (isNavigation ? (await cache.match('./index.html')) || (await cache.match('./')) : null)
-        || Response.error();
+    }catch(error){
+      return Response.error();
     }
   })());
+});
+
+self.addEventListener('message',event=>{
+  if(event.data && event.data.type==='SKIP_WAITING') self.skipWaiting();
 });

@@ -1,12 +1,9 @@
+// Central, frozen app configuration. Only keys that the code really reads live here
+// (STORAGE_PREFIX, BACKUP_VERSION and PIN_LENGTH were never used and were removed).
 globalThis.APP_CONFIG = Object.freeze({
-  VERSION: 'v2.83',
-  STORAGE_PREFIX: 'gesundheitslog',
-  BACKUP_VERSION: 3,
-  PIN_LENGTH: 4,
-  PIN_HASH_ITERATIONS: 120000,
-  DATA_ENCRYPTION_ITERATIONS: 310000,
-  SESSION_TTL_MS: 60 * 60 * 1000,
-  AUTO_SAVE_DEBOUNCE_MS: 2000,
-  INTERNAL_BACKUP_DEBOUNCE_MS: 5000,
-  INTERNAL_BACKUP_KEEP: 2
+  VERSION: 'v2.83',                    // bump on EVERY release: it triggers the update check and renames the SW cache
+  SESSION_TTL_MS: 60 * 60 * 1000,      // how long the app stays unlocked after a successful unlock
+  AUTO_SAVE_DEBOUNCE_MS: 2000,         // delay between the last keystroke and the diary auto-save
+  INTERNAL_BACKUP_DEBOUNCE_MS: 5000,   // delay between a data change and the internal snapshot
+  INTERNAL_BACKUP_KEEP: 2              // number of encrypted internal snapshots that are kept
 });

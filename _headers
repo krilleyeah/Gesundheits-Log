@@ -1,13 +1,24 @@
-/
-  Cache-Control: no-cache, no-store, must-revalidate
-/index.html
-  Cache-Control: no-cache, no-store, must-revalidate
-/sw.js
-  Cache-Control: no-cache, no-store, must-revalidate
-/manifest.webmanifest
-  Cache-Control: no-cache, must-revalidate
-/app-config.js
-  Cache-Control: no-cache, no-store, must-revalidate
+# Security headers for every file. No inline <script> exists any more, so script-src needs no 'unsafe-inline'.
+# style-src keeps 'unsafe-inline' because index.html still has style="..." attributes (clean up with the CSS round).
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
 
-/version.json
-  Cache-Control: no-cache, no-store, must-revalidate
+# Always revalidate the entry files and code (the old /version.json rule was removed: that file does not exist).
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/app.js
+  Cache-Control: no-cache
+/app-config.js
+  Cache-Control: no-cache
+/welcome-init.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
