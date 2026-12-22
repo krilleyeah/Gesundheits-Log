@@ -211,11 +211,26 @@ function clearInternalBackupPending(){
   try{localStorage.removeItem(INTERNAL_CHANGE_PENDING_KEY);}catch(error){}
 }
 
-async function backupSha256(data){
-  if(!globalThis.crypto?.subtle)throw new Error('Die Integritätsprüfung ist in diesem Browser nicht verfügbar.');
-  const bytes=new TextEncoder().encode(backupContentSignature(data));
+async function backupSha256Main(signature){
+  const bytes=new TextEncoder().encode(signature);
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return [...new Uint8Array(digest)].map(value=>value.toString(16).padStart(2,'0')).join('');
+}
+async function backupSha256(data){
+  if(!globalThis.crypto?.subtle)throw new Error('Die Integritätsprüfung ist in diesem Browser nicht verfügbar.');
+  const signature=backupContentSignature(data);
+  if(cryptoWorkerApi){
+    try{
+      const hex=await cryptoWorkerApi.call('sha256',{text:signature});
+      if(typeof hex!=='string'||!/^[a-f0-9]{64}$/i.test(hex)){
+        throw new Error('Ungültige Worker-Antwort bei SHA-256.');
+      }
+      return hex.toLowerCase();
+    }catch(error){
+      console.warn('SHA-256: Worker-Fallback auf Hauptthread:',error&&error.message?error.message:error);
+    }
+  }
+  return backupSha256Main(signature);
 }
 
 async function mainDatabaseFingerprint(data){
@@ -1589,12 +1604,134 @@ document.getElementById('appTitleHome').addEventListener('click',()=>{
 });
 document.addEventListener('click',ev=>{if(!mainMenu.contains(ev.target))closeMainMenu();});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeMainMenu();});
+
+// ---------- Crypto Web Worker bridge ----------
+// Robust error handling: timeout, crash recovery, main-thread fallback.
+const cryptoWorkerApi=(()=>{
+  if(typeof Worker==='undefined')return null;
+
+  const DEFAULT_TIMEOUT_MS=60000;
+  const MAX_CREATE_ATTEMPTS=3;
+  let worker=null;
+  let createAttempts=0;
+  let disabled=false;
+  let seq=0;
+  const pending=new Map();
+
+  const rejectAll=reason=>{
+    for(const [,job] of pending){
+      try{clearTimeout(job.timer);}catch(e){}
+      job.reject(reason instanceof Error?reason:new Error(String(reason)));
+    }
+    pending.clear();
+  };
+
+  const destroyWorker=()=>{
+    if(!worker)return;
+    try{worker.onmessage=null;worker.onerror=null;worker.onmessageerror=null;}catch(e){}
+    try{worker.terminate();}catch(e){}
+    worker=null;
+  };
+
+  const attachHandlers=w=>{
+    w.onmessage=event=>{
+      const data=event&&event.data;
+      if(!data||typeof data!=='object')return;
+      const job=pending.get(data.id);
+      if(!job)return;
+      pending.delete(data.id);
+      try{clearTimeout(job.timer);}catch(e){}
+      if(data.ok)job.resolve(data.result);
+      else{
+        const err=new Error(data.error||'Worker-Fehler');
+        if(data.code)err.code=data.code;
+        job.reject(err);
+      }
+    };
+    w.onmessageerror=()=>{
+      console.warn('Crypto-Worker: messageerror – Worker wird neu gestartet.');
+      rejectAll(new Error('Worker-Nachricht ungültig (messageerror).'));
+      destroyWorker();
+    };
+    w.onerror=event=>{
+      const message=(event&&event.message)||'Unbekannter Worker-Laufzeitfehler';
+      console.warn('Crypto-Worker-Fehler:',message);
+      rejectAll(new Error(message));
+      destroyWorker();
+      // Allow a limited number of recreations; then disable.
+      if(createAttempts>=MAX_CREATE_ATTEMPTS){
+        disabled=true;
+        console.warn('Crypto-Worker dauerhaft deaktiviert nach wiederholten Fehlern.');
+      }
+    };
+  };
+
+  const ensureWorker=()=>{
+    if(disabled)return null;
+    if(worker)return worker;
+    if(createAttempts>=MAX_CREATE_ATTEMPTS){
+      disabled=true;
+      return null;
+    }
+    createAttempts+=1;
+    try{
+      const w=new Worker('./crypto-worker.js');
+      attachHandlers(w);
+      worker=w;
+      return worker;
+    }catch(error){
+      console.warn('Crypto-Worker konnte nicht gestartet werden:',error);
+      worker=null;
+      if(createAttempts>=MAX_CREATE_ATTEMPTS)disabled=true;
+      return null;
+    }
+  };
+
+  const call=(type,payload,timeoutMs)=>{
+    if(disabled)return Promise.reject(new Error('Crypto-Worker ist deaktiviert.'));
+    const w=ensureWorker();
+    if(!w)return Promise.reject(new Error('Crypto-Worker nicht verfügbar.'));
+    const id=++seq;
+    const wait=typeof timeoutMs==='number'&&timeoutMs>0?timeoutMs:DEFAULT_TIMEOUT_MS;
+    return new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>{
+        if(!pending.has(id))return;
+        pending.delete(id);
+        // Timed-out job: recycle worker so a hung task cannot block forever.
+        destroyWorker();
+        reject(new Error('Crypto-Worker-Timeout nach '+wait+'ms ('+type+').'));
+      },wait);
+      pending.set(id,{resolve,reject,timer,type});
+      try{
+        w.postMessage({id,type,payload:payload||{}});
+      }catch(error){
+        pending.delete(id);
+        clearTimeout(timer);
+        destroyWorker();
+        reject(error instanceof Error?error:new Error(String(error)));
+      }
+    });
+  };
+
+  // Non-blocking warm-up; failures are ignored (fallback path remains).
+  Promise.resolve().then(()=>call('ping',{},5000)).catch(()=>{});
+
+  return {
+    get available(){return !disabled&&!!ensureWorker();},
+    call,
+    /** Force-disable and fall back to main thread only. */
+    disable(){disabled=true;rejectAll(new Error('Crypto-Worker deaktiviert.'));destroyWorker();},
+    /** Reset after transient failures (e.g. user retry). */
+    reset(){disabled=false;createAttempts=0;destroyWorker();}
+  };
+})();
+
 // ---------- App-Schutz (Biometrie + 4-stellige PIN, 1h Sitzung) ----------
 const SECURITY_UNLOCK_MS=60*60*1000; // 1 Stunde
 const SECURITY_UNLOCK_KEY='gesundheitslog_unlock_until';
 let securityConfig={enabled:false,pinHash:null,pinSalt:null,biometric:false,credentialId:null};
 
-async function hashPin(pin,saltB64){
+async function hashPinMain(pin,saltB64,iterations){
   const enc=new TextEncoder();
   let salt;
   if(saltB64){
@@ -1603,20 +1740,55 @@ async function hashPin(pin,saltB64){
     salt=crypto.getRandomValues(new Uint8Array(16));
   }
   const keyMaterial=await crypto.subtle.importKey('raw',enc.encode(pin),'PBKDF2',false,['deriveBits']);
-  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:(APP_CONFIG.PIN_HASH_ITERATIONS||120000),hash:'SHA-256'},keyMaterial,256);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations,hash:'SHA-256'},keyMaterial,256);
   const hash=btoa(String.fromCharCode(...new Uint8Array(bits)));
   const saltOut=btoa(String.fromCharCode(...salt));
   return {hash,salt:saltOut};
 }
+async function hashPin(pin,saltB64){
+  const iterations=(typeof APP_CONFIG!=='undefined'&&APP_CONFIG.PIN_HASH_ITERATIONS)||120000;
+  if(cryptoWorkerApi){
+    try{
+      const out=await cryptoWorkerApi.call('pbkdf2',{pin,saltB64:saltB64||null,iterations,bitLength:256});
+      if(!out||typeof out.bitsB64!=='string'||typeof out.saltB64!=='string'){
+        throw new Error('Ungültige Worker-Antwort bei PIN-Hash.');
+      }
+      return {hash:out.bitsB64,salt:out.saltB64};
+    }catch(error){
+      console.warn('PIN-Hash: Worker-Fallback auf Hauptthread:',error&&error.message?error.message:error);
+    }
+  }
+  return hashPinMain(pin,saltB64,iterations);
+}
 
 // Derive the database encryption key from the PIN and its random per-installation salt.
-const DATA_ENCRYPTION_ITERATIONS=APP_CONFIG.DATA_ENCRYPTION_ITERATIONS||310000;
-async function deriveDataEncryptionKey(pin,saltB64){
+const DATA_ENCRYPTION_ITERATIONS=(typeof APP_CONFIG!=='undefined'&&APP_CONFIG.DATA_ENCRYPTION_ITERATIONS)||310000;
+async function deriveDataEncryptionKeyMain(pin,saltB64){
   const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey(
     {name:'PBKDF2',salt:base64ToBytes(saltB64),iterations:DATA_ENCRYPTION_ITERATIONS,hash:'SHA-256'},
     material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']
   );
+}
+async function deriveDataEncryptionKey(pin,saltB64){
+  if(cryptoWorkerApi){
+    try{
+      const out=await cryptoWorkerApi.call('pbkdf2',{
+        pin,
+        saltB64,
+        iterations:DATA_ENCRYPTION_ITERATIONS,
+        bitLength:256
+      });
+      if(!out||typeof out.bitsB64!=='string'){
+        throw new Error('Ungültige Worker-Antwort bei Schlüsselableitung.');
+      }
+      const raw=base64ToBytes(out.bitsB64);
+      return crypto.subtle.importKey('raw',raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+    }catch(error){
+      console.warn('Schlüsselableitung: Worker-Fallback auf Hauptthread:',error&&error.message?error.message:error);
+    }
+  }
+  return deriveDataEncryptionKeyMain(pin,saltB64);
 }
 async function saveDataEncryptionKey(key){
   await writeStoredValue('appState','dataEncryptionKey',key);
