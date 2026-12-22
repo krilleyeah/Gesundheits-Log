@@ -1515,7 +1515,7 @@ function closeMainMenu(){menuPanel.classList.add('hidden');menuToggle.setAttribu
 // "restore last view" logic and by the first-time setup (it used to be copied three times).
 const TAB_IDS=['diary','meds','conditions','profile','events','search','data','settings','analysis'];
 function showTab(tab){
-  TAB_IDS.forEach(id=>{const section=document.getElementById(id);if(section)section.classList.toggle('hidden',id!==tab);});
+  TAB_IDS.forEach(id=>{const section=document.querySelector('[data-view="'+id+'"]');if(section)section.classList.toggle('hidden',id!==tab);});
   menuPanel.querySelectorAll('button[data-tab]').forEach(button=>{
     const active=button.dataset.tab===tab;
     if(active){
