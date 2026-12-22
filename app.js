@@ -901,7 +901,7 @@ $('#date').onchange=async()=>{
 window.addEventListener('pagehide',()=>{flushAutoSave().catch(err=>console.error('Speichern beim Schließen fehlgeschlagen',err));});
 ['sleep','sys','dia','pulse','needMedicationText','medChanges','notes'].forEach(id=>{const el=$('#'+id);el.addEventListener('input',scheduleAutoSave);el.addEventListener('change',scheduleAutoSave);});
 $('#notes').addEventListener('input',resizeDiaryNotes);
-$('#notes').addEventListener('focus',()=>{const field=$('#notes');setTimeout(()=>{resizeDiaryNotes();field.scrollIntoView({behavior:'smooth',block:'center'});},300);});
+$('#notes').addEventListener('focus',resizeDiaryNotes);
 $('#notes').addEventListener('blur',()=>{resizeDiaryNotes();});
 document.querySelectorAll('#negativeFeelings input,#positiveFeelings input').forEach(el=>el.addEventListener('change',scheduleAutoSave));
 function summary(e){const a=[];if(e.mood)a.push('Stimmung '+e.mood);if(e.drive)a.push('Antrieb '+e.drive);if(e.joy)a.push('Freude '+e.joy);const b=[];if(e.sleep)b.push('Schlaf: '+e.sleep);if(e.sys!=null&&e.dia!=null)b.push('Blutdruck '+e.sys+'/'+e.dia);if(e.pulse!=null)b.push('Puls '+e.pulse);if(e.negativeFeelings?.length)b.push('Negative Gefühle: '+e.negativeFeelings.join(', '));if(e.negativeOther)b.push('Anderes negatives Gefühl: '+e.negativeOther);if(e.positiveFeelings?.length)b.push('Positive Gefühle: '+e.positiveFeelings.join(', '));if(e.positiveOther)b.push('Anderes positives Gefühl: '+e.positiveOther);if(e.asNeededMedication==='ja')b.push('Bedarfsmedikament: ja'+(e.asNeededMedicationDetails?' ('+e.asNeededMedicationDetails+')':''));if(e.asNeededMedication==='nein')b.push('Bedarfsmedikament: nein');return [...a,...b];}
