@@ -1,11 +1,11 @@
 # Security headers for every file. No inline <script> exists any more, so script-src needs no 'unsafe-inline'.
-# style-src keeps 'unsafe-inline' because index.html still has style="..." attributes (clean up with the CSS round).
+# No inline style="..." attributes exist any more either, so style-src needs no 'unsafe-inline' (JS may still set el.style.x, which CSP allows).
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
 
 # Always revalidate the entry files and code (the old /version.json rule was removed: that file does not exist).
 /

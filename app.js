@@ -878,7 +878,7 @@ function resizeDiaryNotes(){const field=$('#notes');if(!field)return;field.style
 const num=id=>$(id).value.trim()===''?null:Number($(id).value);
 let autoSaveTimer=null,autoSaveInProgress=Promise.resolve();
 function buildEntry(){const date=activeEntryDate||$('#date').value;const selectedNeed=$('#needMedication').querySelector('button[aria-pressed="true"]');const previous=entries[date]||{};const selectedFeelings=kind=>{const selected=[...document.querySelectorAll('#'+kind+'Feelings input:checked')].map(c=>c.value);const available=feelingCategories[kind];const historical=(previous[kind+'Feelings']||[]).filter(value=>!available.includes(value));return [...new Set([...selected,...historical])];};return {date,...current,asNeededMedication:selectedNeed?.dataset.value??null,negativeFeelings:selectedFeelings('negative'),positiveFeelings:selectedFeelings('positive'),negativeOther:previous.negativeOther||'',positiveOther:previous.positiveOther||'',sleep:$('#sleep').value.trim(),sys:num('#sys'),dia:num('#dia'),pulse:num('#pulse'),asNeededMedicationDetails:$('#needMedicationText').value.trim(),medChanges:$('#medChanges').value.trim(),notes:$('#notes').value.trim(),updatedAt:Date.now()};}
-async function saveEntryNow(){const date=activeEntryDate||$('#date').value;if(!date){$('#status').textContent='Bitte zuerst ein Datum auswählen.';return;}if(date>localTodayISO()){$('#status').textContent='Zukünftige Tage können nicht gespeichert werden.';return;}const e=buildEntry();const save=async()=>{try{await runMainDatabaseMutation(()=>put('entries',e));entries[date]=e;scheduleInternalBackup();renderChart();const savedAt=new Date(e.updatedAt).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});$('#status').textContent='Gespeichert · '+savedAt+'.';}catch(err){$('#status').textContent='Speichern fehlgeschlagen: '+err.message;throw err;}};autoSaveInProgress=autoSaveInProgress.then(save,save);return autoSaveInProgress;}
+async function saveEntryNow(){const date=activeEntryDate||$('#date').value;if(!date){$('#status').textContent='Bitte zuerst ein Datum auswählen.';return;}if(date>localTodayISO()){$('#status').textContent='Zukünftige Tage können nicht gespeichert werden.';return;}const e=buildEntry();const save=async()=>{try{await runMainDatabaseMutation(()=>put('entries',e));entries[date]=e;scheduleInternalBackup();renderChart();renderBackupReminder();const savedAt=new Date(e.updatedAt).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});$('#status').textContent='Gespeichert · '+savedAt+'.';}catch(err){$('#status').textContent='Speichern fehlgeschlagen: '+err.message;throw err;}};autoSaveInProgress=autoSaveInProgress.then(save,save);return autoSaveInProgress;}
 function scheduleAutoSave(){if(autoSaveTimer)clearTimeout(autoSaveTimer);$('#status').textContent='Speichert …';autoSaveTimer=setTimeout(()=>{autoSaveTimer=null;saveEntryNow().catch(err=>console.error('Automatisches Speichern fehlgeschlagen',err));},APP_CONFIG.AUTO_SAVE_DEBOUNCE_MS);}
 async function flushAutoSave(){if(autoSaveTimer){clearTimeout(autoSaveTimer);autoSaveTimer=null;await saveEntryNow();}else await autoSaveInProgress;}
 $('#date').onchange=async()=>{
@@ -1192,6 +1192,7 @@ async function performBackupExport({standalonePin=false}={}){
   const json=JSON.stringify(encryptedBackup,null,2);
   // Share only the JSON file on iOS; do not attach a text payload.
   const delivery=await downloadBackupFile(json,filename);
+  await recordLastExport(); // remember the time for the "last export" reminder
   $('#backupStatus').textContent=delivery==='shared'
     ?'Dein JSON-Backup wurde zum Speichern bereitgestellt.'
     :'Die JSON-Datei ist fertig. Tippe jetzt auf „JSON-Datei jetzt speichern“.';
@@ -1332,6 +1333,7 @@ async function importBackupAtomically(data,{recovery=false}={}){
   renderConditions();renderEvents();setEntryDateToToday();fill($('#date').value);render();renderMeds();
   const counts=`${importedEntries.length} Tagebucheinträge, ${importedMeds.length} Medikamente, ${importedConditions.length} Krankheiten und ${importedEvents.length} Ereignisse`;
   $('#backupStatus').textContent='Import erfolgreich: '+counts+'.';
+  renderBackupReminder();
   if(!recovery&&!suppressInternalBackup)scheduleInternalBackup();
 }
 function requestBackupPin(data){
@@ -1620,7 +1622,12 @@ async function activatePinEncryption(pin,salt,securityRecord=null){
     });
     HEALTH_DATA_KEY_PROMISE=Promise.resolve(key);
     HEALTH_DATA_KEY_VERSION=2;
-  }).then(()=>{scheduleInternalBackup();}); // re-seal the internal snapshot with the new key
+  }).then(async()=>{
+    // Re-seal the internal snapshot with the new key right away. Snapshots sealed with the OLD key can no
+    // longer be read and would otherwise trigger the integrity dialog at the next start.
+    try{await flushInternalBackup();}
+    catch(error){console.warn('Interne Sicherung nach Schlüsselwechsel verschoben:',error);scheduleInternalBackup();}
+  });
 }
 async function loadDataEncryptionKey(){
   const key=await readStoredValue('appState','dataEncryptionKey');
@@ -2036,6 +2043,50 @@ document.getElementById('securitySaveBtn')?.addEventListener('click',async()=>{
 });
 
 
+// ---- Change PIN ---------------------------------------------------------------------------------
+// Needs the current PIN. All data is re-encrypted with a key derived from the new PIN inside ONE transaction
+// (see activatePinEncryption). Wrong attempts count towards the same back-off as the lock screen.
+(function setupChangePin(){
+  const area=$('#securityChangePinArea'),openBtn=$('#securityChangePinBtn'),saveBtn=$('#securityChangePinSave');
+  const cancelBtn=$('#securityChangePinCancel'),status=$('#securityChangePinStatus');
+  if(!area||!openBtn||!saveBtn||!status)return;
+  const inputs=['#securityPinOld','#securityPinChangeNew','#securityPinChangeConfirm'].map(selector=>$(selector));
+  const reset=()=>{inputs.forEach(input=>{input.value='';});status.textContent='';status.classList.remove('security-error');};
+  const fail=message=>{status.textContent=message;status.classList.add('security-error');};
+  openBtn.addEventListener('click',()=>{reset();area.classList.toggle('hidden');});
+  cancelBtn?.addEventListener('click',()=>{reset();area.classList.add('hidden');});
+  saveBtn.addEventListener('click',async()=>{
+    status.classList.remove('security-error');
+    const [oldPin,newPin,confirmPin]=inputs.map(input=>input.value);
+    if(![oldPin,newPin,confirmPin].every(value=>/^\d{4}$/.test(value)))return fail('Bitte in allen Feldern genau 4 Ziffern eingeben.');
+    if(newPin!==confirmPin)return fail('Die neuen PINs stimmen nicht überein.');
+    if(newPin===oldPin)return fail('Die neue PIN muss sich von der aktuellen PIN unterscheiden.');
+    if(!securityConfig.pinHash||!securityConfig.pinSalt)return fail('Es ist noch keine PIN eingerichtet.');
+    const waitMs=getPinLockRemainingMs();
+    if(waitMs>0)return fail('Zu viele Versuche. Bitte '+Math.ceil(waitMs/1000)+' Sekunden warten.');
+    saveBtn.disabled=true;
+    status.textContent='PIN wird geändert …';
+    try{
+      const {hash:oldHash}=await hashPin(oldPin,securityConfig.pinSalt);
+      if(oldHash!==securityConfig.pinHash){registerPinFailure();return fail('Die aktuelle PIN ist falsch.');}
+      clearPinThrottle();
+      const {hash,salt}=await hashPin(newPin);
+      const record={enabled:securityConfig.enabled,pinHash:hash,pinSalt:salt,biometric:securityConfig.biometric,credentialId:securityConfig.credentialId};
+      await activatePinEncryption(newPin,salt,record);
+      Object.assign(securityConfig,record);
+      markUnlocked();
+      updateSecurityUI();
+      reset();
+      area.classList.add('hidden');
+      $('#securityToggleStatus').textContent='PIN geändert. Sicherungsdateien, die du mit der alten PIN exportiert hast, brauchen weiterhin die alte PIN.';
+    }catch(error){
+      fail('PIN konnte nicht geändert werden: '+error.message);
+    }finally{
+      saveBtn.disabled=false;
+    }
+  });
+})();
+
 // First-time visitors must configure encryption; returning users go straight to the app lock.
 async function init(){buildRatings();db=await openDB();const storedDataKey=await loadDataEncryptionKey();const storedDataKeyVersion=await readStoredValue('appState','dataEncryptionKeyVersion');if(storedDataKey&&storedDataKeyVersion===2){HEALTH_DATA_KEY_PROMISE=Promise.resolve(storedDataKey);HEALTH_DATA_KEY_VERSION=2;}await migrateLegacyLocalStorage();await deleteStoredValue('appState','authorName');await restoreInternalBackupIfNeeded();await migrateHealthDataEncryption();await loadProfile();feelingCategories=normalizeFeelingCategories(await readStoredValue('profile','feelingCategories'));if(await readStoredValue('profile','feelingCategories')===null)await writeStoredValue('profile','feelingCategories',feelingCategories);renderFeelingCategories();const es=await getAll('entries');entries=Object.fromEntries(es.map(e=>[e.date,e]));const ms=await getAll('meds');meds={list:ms.map(normalizeMedication)};conditions=await getAll('conditions');events=await getAll('events');/* Removed: a startup cleanup that silently DELETED every condition entry whose name matched an old starter name and had no date or note. */setEntryDateToToday();$('#eventDate').value=localTodayISO();fill($('#date').value);render();renderMeds();renderConditions();renderEvents();await ensureAppUnlocked();}
 // ONE central handler for "app left" / "app came back". It replaces five separate listeners
@@ -2088,6 +2139,8 @@ function showWelcomePage(page){
   if(showProtection)updateWelcomeTestScreen();
 }
 $('#welcomeNext')?.addEventListener('click',()=>showWelcomePage('protection'));
+// The start-screen test button is a developer tool: it only appears when the page is opened with ?dev
+if(new URLSearchParams(location.search).has('dev'))$('#welcomeTestWrap')?.classList.remove('hidden');
 $('#welcomeTestButton')?.addEventListener('click',()=>{
   welcomeTestMode=true;
   document.documentElement.classList.remove('welcome-seen');
@@ -2114,10 +2167,66 @@ async function finishFirstTimeSetup(){
   await storeCurrentView('diary',0);
   window.scrollTo({top:0,behavior:'instant'});
 }
+// ---- Export reminder + persistent storage ------------------------------------------------------
+// The app keeps all data in this browser only, so a regular exported file is the real safety net.
+// "lastExportAt" is stored in appState (not secret) and drives a hint in the data tab and a banner in the diary.
+const EXPORT_REMINDER_DAYS=14;
+const REMINDER_DISMISSED_KEY='gesundheitslog_reminder_dismissed';
+let lastExportAt=null;
+async function recordLastExport(){
+  lastExportAt=Date.now();
+  try{await writeStoredValue('appState','lastExportAt',lastExportAt);}
+  catch(error){console.warn('Zeitpunkt des letzten Exports konnte nicht gespeichert werden:',error);}
+  renderBackupReminder();
+}
+function describeDaysAgo(timestamp){
+  const days=Math.floor((Date.now()-timestamp)/86400000);
+  return days<=0?'heute':days===1?'gestern':'vor '+days+' Tagen';
+}
+function renderBackupReminder(){
+  const hint=$('#backupAgeHint'),banner=$('#exportReminder'),text=$('#exportReminderText');
+  const hasData=Object.keys(entries).length>0||meds.list.length>0||conditions.length>0||events.length>0;
+  const neverExported=lastExportAt===null;
+  const overdue=hasData&&(neverExported||(Date.now()-lastExportAt)>=EXPORT_REMINDER_DAYS*86400000);
+  if(hint){
+    hint.textContent=neverExported?'Noch keine Sicherung exportiert.':'Letzte exportierte Sicherung: '+de(iso(new Date(lastExportAt)))+' ('+describeDaysAgo(lastExportAt)+').';
+    hint.classList.toggle('backup-overdue',overdue);
+  }
+  let dismissed=false;
+  try{dismissed=sessionStorage.getItem(REMINDER_DISMISSED_KEY)==='1';}catch(error){}
+  if(text)text.textContent=neverExported
+    ?'Du hast noch keine Sicherung exportiert. Exportiere jetzt eine Datei und bewahre sie außerhalb dieses Geräts auf.'
+    :'Deine letzte exportierte Sicherung ist '+Math.floor((Date.now()-lastExportAt)/86400000)+' Tage alt. Exportiere eine neue Datei und bewahre sie außerhalb dieses Geräts auf.';
+  if(banner)banner.classList.toggle('hidden',!overdue||dismissed);
+}
+$('#exportReminderGo')?.addEventListener('click',()=>{
+  const dataTab=document.querySelector('#menuPanel button[data-tab="data"]');
+  if(dataTab)dataTab.click();
+});
+$('#exportReminderLater')?.addEventListener('click',()=>{
+  try{sessionStorage.setItem(REMINDER_DISMISSED_KEY,'1');}catch(error){}
+  renderBackupReminder();
+});
+// Ask the browser to treat this site's storage as persistent (not evicted under storage pressure).
+// Best effort only: the browser may refuse, which is shown in the data tab.
+async function requestPersistentStorage(){
+  const hint=$('#persistHint');
+  try{
+    if(!navigator.storage||!navigator.storage.persist||!hint)return;
+    const granted=(await navigator.storage.persisted())||(await navigator.storage.persist());
+    hint.textContent=granted
+      ?'Speicher: Der Browser hat die dauerhafte Speicherung dieser App zugesagt.'
+      :'Speicher: Der Browser garantiert die dauerhafte Speicherung nicht. Bei Speicherknappheit oder langer Nichtnutzung können Daten gelöscht werden. Exportiere deshalb regelmäßig.';
+  }catch(error){console.warn('Persistenter Speicher konnte nicht angefragt werden:',error);}
+}
+
 init().then(async()=>{
   await restoreViewAfterReload();
   updateDiaryDateNavigation();
   appDatabaseInitialized=true;
+  try{const stored=await readStoredValue('appState','lastExportAt');lastExportAt=typeof stored==='number'?stored:null;}catch(error){}
+  renderBackupReminder();
+  requestPersistentStorage(); // best effort, intentionally not awaited
   window.__gesundheitsLogReady=true;
   startupStatus.textContent='Gesundheits-Log ist bereit.';
   const hasConfiguredSecurity=!!securityConfig.pinHash;

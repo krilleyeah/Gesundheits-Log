@@ -147,11 +147,18 @@
   </div>
   <main id="appMain">
   <section id="diary" data-view="diary">
-    <section style="border-top:0;margin-top:20px;padding-top:0">
+    <div id="exportReminder" class="export-reminder hidden" role="status">
+      <p id="exportReminderText"></p>
+      <div class="actions">
+        <button type="button" class="small button-blue" id="exportReminderGo">Zur Sicherung</button>
+        <button type="button" class="small secondary" id="exportReminderLater">Später</button>
+      </div>
+    </div>
+    <section class="section-first">
       <div class="field"><div class="date-navigation"><button type="button" class="date-nav-button" id="previousDiaryDay" aria-label="Vorheriger Tag" title="Vorheriger Tag">‹</button><input type="date" id="date"><button type="button" class="date-nav-button" id="nextDiaryDay" aria-label="Nächster Tag" title="Nächster Tag">›</button></div></div>
       <div id="ratings"></div>
 
-      <section class="feelings-section" style="border-top:0;margin-top:8px;padding-top:0">
+      <section class="feelings-section section-first-tight">
         <h1>Negative Gefühle und Zustände</h1>
         <div class="feeling-grid" id="negativeFeelings"></div>
         <div class="field other-feeling"><label for="negativeOther">Neue Kategorie hinzufügen</label><div class="feeling-category-add-row"><input id="negativeOther" type="text" placeholder="Kategorie eingeben"><button type="button" class="primary" id="saveNegativeCategory">Speichern</button></div></div>
@@ -162,7 +169,7 @@
       <div class="field"><label for="sleep">Schlaf</label><textarea id="sleep" rows="2" placeholder="Zum Beispiel: 7 Stunden, zweimal wach"></textarea></div>
       <div class="field"><label>Blutdruck und Puls</label><div class="row"><input type="text" id="sys" inputmode="numeric" pattern="[0-9]*" placeholder="oben" aria-label="Blutdruck oben"><input type="text" id="dia" inputmode="numeric" pattern="[0-9]*" placeholder="unten" aria-label="Blutdruck unten"><input type="text" id="pulse" inputmode="numeric" pattern="[0-9]*" placeholder="Puls" aria-label="Puls"></div></div>
       <div class="field"><label for="medChanges">Medikamente und Änderungen</label><textarea id="medChanges" rows="2" placeholder="Zum Beispiel: Präparat, Dosisänderung, Uhrzeit"></textarea></div>
-      <div class="field"><label>Bedarfsmedikament</label><div class="seg" id="needMedication"><button type="button" data-value="nein" aria-pressed="false">Nein</button><button type="button" class="btn-red" data-value="ja" aria-pressed="false">Ja</button></div><div id="needMedicationDetails" class="hidden" style="margin-top:8px"><input id="needMedicationText" placeholder="Medikament, Alkohol, Droge" aria-label="Bedarfsmedikament Details" type="text"></div></div>
+      <div class="field"><label>Bedarfsmedikament</label><div class="seg" id="needMedication"><button type="button" data-value="nein" aria-pressed="false">Nein</button><button type="button" class="btn-red" data-value="ja" aria-pressed="false">Ja</button></div><div id="needMedicationDetails" class="hidden need-medication-details"><input id="needMedicationText" placeholder="Medikament, Alkohol, Droge" aria-label="Bedarfsmedikament Details" type="text"></div></div>
       <div class="field"><label for="notes">Notizen</label><textarea id="notes" rows="6" placeholder="Was war heute los? Was möchtest du festhalten?"></textarea></div>
       <p class="status" id="status" role="status" aria-live="polite"></p>
     </section>
@@ -171,7 +178,7 @@
   
   </section>
   <section id="search" class="hidden" data-view="search">
-    <section style="border-top:0;margin-top:20px;padding-top:0">
+    <section class="section-first">
       <p class="hint">Durchsuche deine gespeicherten Tagebucheinträge nach Begriffen, Gefühlen oder Notizen.</p>
       <div class="search-wrap"><div id="searchInputArea"><h1>Suche</h1><input id="entrySearch" type="search" name="diary-search" aria-label="Einträge suchen" placeholder="Suchbegriff, Gefühl oder Notiz …" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div><div class="actions search-actions"><button class="primary" id="searchEntries" type="button">Suchen</button><button class="primary secondary" id="clearEntrySearch" type="button">Suche löschen</button></div><p class="search-count" id="searchCount" aria-live="polite"></p></div>
       <div id="entries"></div>
@@ -184,7 +191,7 @@
   
   </section>
   <section id="meds" class="hidden" data-view="meds">
-    <section style="border-top:0;margin-top:20px;padding-top:0">
+    <section class="section-first">
       <p class="hint">Aktuelle Liste. Änderungen im zeitlichen Verlauf kannst du zusätzlich im Tagebuch dokumentieren. Eine vollständige Medikamentenchronik bauen wir später gemeinsam aus.</p>
       <div id="medList"></div>
     </section>
@@ -202,7 +209,7 @@
   
   </section>
   <section id="conditions" class="hidden" data-view="conditions">
-    <section style="border-top:0;margin-top:20px;padding-top:0">
+    <section class="section-first">
       <p class="hint">Hier kannst du längerfristige Erkrankungen und wichtige gesundheitliche Hintergründe festhalten. Die Angaben sind unabhängig von deinen Tagebucheinträgen.</p>
       <div id="conditionList"></div>
     </section>
@@ -217,7 +224,7 @@
   
   </section>
   <section id="profile" class="hidden" data-view="profile">
-    <section style="border-top:0;margin-top:20px;padding-top:0">
+    <section class="section-first">
       <p class="hint">Persönliche und medizinische Kontaktdaten. Nur der Name ist erforderlich; alle weiteren Angaben sind optional.</p>
       <div class="field"><label for="profileName">Name *</label><input id="profileName" type="text" autocomplete="name" required></div>
       <div class="field"><label for="profileAddress">Adresse / Anschrift</label><textarea id="profileAddress" rows="3" autocomplete="street-address"></textarea></div>
@@ -236,7 +243,7 @@
   
   </section>
   <section id="events" class="hidden" data-view="events">
-    <section style="border-top:0;margin-top:20px;padding-top:0">
+    <section class="section-first">
       <p class="hint">Hier kannst du positive und negative Ereignisse sowie wichtige Lebensphasen festhalten – zum Beispiel belastende Erfahrungen, schöne Erlebnisse, Erfolge, eine Kur oder andere prägende Erfahrungen.</p>
       <div id="eventList"></div>
     </section>
@@ -260,8 +267,10 @@
   
   </section>
   <section id="data" class="hidden" data-view="data">
-    <section style="border-top:0;margin-top:20px;padding-top:0">
+    <section class="section-first">
       <p class="hint">Exportiere regelmäßig eine Sicherung oder importiere einen vorhandenen Datenstand. Zusätzlich erstellt die App nach erfolgreich gespeicherten Änderungen automatisch eine lokale interne Sicherung. Diese ersetzt keinen Export: Werden alle Website-Daten im Browser gelöscht oder geht das Gerät verloren, ist auch die interne Sicherung weg.</p>
+      <p class="hint" id="backupAgeHint"></p>
+      <p class="hint" id="persistHint"></p>
       <div class="backup"><button class="primary" id="export">Daten exportieren</button><button class="primary secondary" id="exportEncryptedStandalone" type="button">Verschlüsselt exportieren (PIN)</button><button class="primary secondary" id="importButton">Daten importieren</button><button class="primary secondary" id="aiAnalysis" type="button">KI-Analyse</button><input class="hidden" type="file" id="importFile" accept="application/json"></div>
       <p class="status" id="backupStatus" role="status" aria-live="polite"></p>
       <h1>Datenverwaltung</h1>
@@ -272,24 +281,44 @@
   
   </section>
   <section id="analysis" class="hidden" data-view="analysis">
-    <section style="border-top:0;margin-top:20px;padding-top:0">
+    <section class="section-first">
       <p class="hint">Dein Verlauf der letzten 30 dokumentierten Tage.</p>
-      <div id="chart" class="hint">Ab zwei Einträgen erscheint hier der Verlauf.</div><div class="chart-legend hint" aria-label="Farblegende"><div class="chart-legend-metrics"><span style="color:#2b6b8a">● Stimmung</span><span style="color:#b4711a">● Antrieb</span><span style="color:#8a4f9e">● Freude</span></div><div class="chart-legend-med"><span style="color:#c04444;font-weight:700">● Bedarfsmedikament</span><span><input id="showNeedMedication" type="checkbox" aria-label="Bedarfsmedikament anzeigen" style="width:18px;height:18px;margin:0"> anzeigen</span></div></div>
+      <div id="chart" class="hint">Ab zwei Einträgen erscheint hier der Verlauf.</div><div class="chart-legend hint" aria-label="Farblegende"><div class="chart-legend-metrics"><span class="legend-mood">● Stimmung</span><span class="legend-drive">● Antrieb</span><span class="legend-joy">● Freude</span></div><div class="chart-legend-med"><span class="legend-med">● Bedarfsmedikament</span><span><input id="showNeedMedication" type="checkbox" aria-label="Bedarfsmedikament anzeigen" class="legend-checkbox"> anzeigen</span></div></div>
     </section>
   
   </section>
   <section id="settings" class="hidden" data-view="settings">
-    <section style="border-top:0;margin-top:20px;padding-top:0">
+    <section class="section-first">
       <h1>Sicherheit</h1>
       <p class="hint">Deine Gesundheitsdaten werden verschlüsselt gespeichert. Die vierstellige PIN ist dafür erforderlich. Biometrie kannst du zusätzlich verwenden, wenn dein Gerät sie unterstützt. Nach dem Entsperren bleibt die App 1 Stunde freigeschaltet.</p>
-      <div class="actions">
+      <div class="actions hidden" id="welcomeTestWrap">
         <button type="button" class="secondary" id="welcomeTestButton">Startscreen testen</button>
       </div>
       <div id="securityActiveInfo" class="hidden">
         <p class="hint" id="securityActiveHint">App-Schutz ist aktiv. PIN und ggf. Biometrie sind eingerichtet.</p>
         <div class="actions">
           <button type="button" class="secondary" id="securityBiometricToggleBtn">Biometrie ausschalten</button>
+          <button type="button" class="secondary" id="securityChangePinBtn">PIN ändern</button>
           <button type="button" class="secondary" id="securityToggleBtn">App-Schutz deaktivieren</button>
+        </div>
+        <div id="securityChangePinArea" class="security-setup hidden">
+          <div class="field">
+            <label for="securityPinOld">Aktuelle PIN</label>
+            <input id="securityPinOld" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="securityPinChangeNew">Neue PIN (4 Ziffern)</label>
+            <input id="securityPinChangeNew" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="securityPinChangeConfirm">Neue PIN bestätigen</label>
+            <input id="securityPinChangeConfirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false">
+          </div>
+          <div class="actions">
+            <button type="button" class="primary" id="securityChangePinSave">PIN ändern</button>
+            <button type="button" class="secondary" id="securityChangePinCancel">Abbrechen</button>
+          </div>
+          <p class="status" id="securityChangePinStatus" role="status" aria-live="polite"></p>
         </div>
         <p class="status" id="securityToggleStatus" role="status" aria-live="polite"></p>
       </div>
