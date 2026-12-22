@@ -1603,14 +1603,14 @@ async function hashPin(pin,saltB64){
     salt=crypto.getRandomValues(new Uint8Array(16));
   }
   const keyMaterial=await crypto.subtle.importKey('raw',enc.encode(pin),'PBKDF2',false,['deriveBits']);
-  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:120000,hash:'SHA-256'},keyMaterial,256);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:(APP_CONFIG.PIN_HASH_ITERATIONS||120000),hash:'SHA-256'},keyMaterial,256);
   const hash=btoa(String.fromCharCode(...new Uint8Array(bits)));
   const saltOut=btoa(String.fromCharCode(...salt));
   return {hash,salt:saltOut};
 }
 
 // Derive the database encryption key from the PIN and its random per-installation salt.
-const DATA_ENCRYPTION_ITERATIONS=310000;
+const DATA_ENCRYPTION_ITERATIONS=APP_CONFIG.DATA_ENCRYPTION_ITERATIONS||310000;
 async function deriveDataEncryptionKey(pin,saltB64){
   const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey(

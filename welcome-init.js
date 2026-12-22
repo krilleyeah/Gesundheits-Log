@@ -1,1 +1,22 @@
-try{const returnToApp=new URLSearchParams(location.search).get("return")==="app";if(window.opener)sessionStorage.removeItem("gesundheitslog_welcome_seen_tab");if(sessionStorage.getItem("gesundheitslog_welcome_seen_tab")==="1"||returnToApp){document.documentElement.classList.add("welcome-seen");if(returnToApp)sessionStorage.setItem("gesundheitslog_welcome_seen_tab","1")}}catch(e){if(new URLSearchParams(location.search).get("return")==="app")document.documentElement.classList.add("welcome-seen")}
+try {
+  const params = new URLSearchParams(location.search);
+  const returnToApp = params.get('return') === 'app';
+  const key = 'gesundheitslog_welcome_seen_tab';
+
+  // Pop-up / opener: treat as a fresh tab for the welcome flow.
+  if (window.opener) {
+    sessionStorage.removeItem(key);
+  }
+
+  if (sessionStorage.getItem(key) === '1' || returnToApp) {
+    document.documentElement.classList.add('welcome-seen');
+    if (returnToApp) sessionStorage.setItem(key, '1');
+  }
+} catch (e) {
+  // sessionStorage may be blocked; still honor ?return=app so the shell can open.
+  try {
+    if (new URLSearchParams(location.search).get('return') === 'app') {
+      document.documentElement.classList.add('welcome-seen');
+    }
+  } catch (_) {}
+}
