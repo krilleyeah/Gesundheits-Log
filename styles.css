@@ -538,13 +538,13 @@ button[aria-pressed="true"] {
   font-weight: var(--weight-medium);
 }
 
-#diary .rating button.rating-number {
+.rating button.rating-number {
   background: var(--field);
   color: var(--mute);
   border-color: var(--line);
 }
 
-#diary .rating button.rating-number.rating-number-selected {
+.rating button.rating-number.rating-number-selected {
   background: var(--acc);
   color: var(--accink);
   border-color: var(--acc);
