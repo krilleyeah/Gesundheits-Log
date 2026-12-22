@@ -196,7 +196,6 @@ textarea {
   resize: none;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  scroll-margin-block: 35vh;
 }
 
 #profile input,
@@ -442,7 +441,7 @@ button[aria-pressed="true"] {
 }
 
 .menu-dropdown {
-  top: 46px;
+  top: 44px;
 }
 
 .menu-panel > button[data-tab="diary"][aria-current="page"] {
@@ -1228,6 +1227,23 @@ button[aria-pressed="true"] {
   font-size: var(--type-small);
   font-weight: var(--weight-semibold);
   opacity: 0.82;
+}
+
+
+/* Firefox: use the body as the vertical scroll container to avoid a frozen document root. */
+@-moz-document url-prefix() {
+  html {
+    height: 100%;
+    overflow-y: hidden;
+  }
+
+  body {
+    height: 100%;
+    min-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: auto;
+  }
 }
 
 html:not(.welcome-seen),
