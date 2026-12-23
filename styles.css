@@ -1058,7 +1058,7 @@ button[aria-pressed="true"] {
   flex: 1 1 auto;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   width: min(100%, 620px);
   min-height: 0;
   margin: 0 auto;
@@ -1076,7 +1076,7 @@ button[aria-pressed="true"] {
   display: none;
   border: 0;
   margin: 0;
-  padding: 4px 2px 12px;
+  padding: 2px 2px 4px;
   width: 100%;
   height: 100%;
   min-height: 0;
@@ -1084,7 +1084,7 @@ button[aria-pressed="true"] {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 12px;
+  gap: 7px;
   overflow: hidden;
 }
 
@@ -1097,13 +1097,13 @@ button[aria-pressed="true"] {
   width: min(90%, 500px);
   max-height: 115px;
   flex: 0 0 auto;
-  margin: 0 auto 2px;
+  margin: 0 auto 0;
   object-fit: contain;
 }
 
 .welcome-version {
   display: block;
-  margin: -2px 0 5px;
+  margin: auto 0 0;
   color: var(--mute);
   font-size: 13px;
   font-weight: var(--weight-semibold);
@@ -1112,7 +1112,7 @@ button[aria-pressed="true"] {
 
 .welcome-intro {
   width: 100%;
-  padding: 10px 8px;
+  padding: 2px 8px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -1129,7 +1129,7 @@ button[aria-pressed="true"] {
 }
 
 .welcome-lead {
-  margin: 0 0 10px;
+  margin: 0 0 4px;
   color: var(--mute);
   text-align: center;
   font-size: 17px;
@@ -1138,7 +1138,7 @@ button[aria-pressed="true"] {
 
 .welcome-features {
   display: grid;
-  gap: 8px;
+  gap: 5px;
   text-align: center;
 }
 
@@ -1166,7 +1166,7 @@ button[aria-pressed="true"] {
 
 .welcome-next {
   margin-top: auto;
-  margin-bottom: max(12px, env(safe-area-inset-bottom));
+  margin-bottom: 4px;
 }
 
 .welcome-protection-page {
@@ -1176,7 +1176,7 @@ button[aria-pressed="true"] {
 }
 
 .welcome-protection-page .welcome-version {
-  margin: 0 0 14px;
+  margin: auto 0 0;
 }
 
 .welcome-protection-heading {
@@ -1224,15 +1224,6 @@ button[aria-pressed="true"] {
   min-height: 48px;
 }
 
-.welcome-bypass {
-  display: block;
-  width: min(100%, 340px);
-  min-height: 40px;
-  margin: 8px auto 0;
-  font-size: var(--type-small);
-  font-weight: var(--weight-semibold);
-  opacity: 0.82;
-}
 
 
 /* Keep the document root as the vertical scroll container in Firefox. */
