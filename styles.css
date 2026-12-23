@@ -1013,12 +1013,17 @@ button[aria-pressed="true"] {
 
 /* ---------- Overlays (Welcome, Lock, Backup-PIN) ---------- */
 .welcome-screen,
-.lock-screen,
 .backup-pin-overlay {
   position: fixed;
   inset: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+}
+
+.lock-screen {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
 }
 
 .welcome-screen {
@@ -1260,45 +1265,74 @@ html.welcome-seen #welcomeScreen {
 .lock-screen {
   z-index: 10050;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+  align-items: stretch;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  height: 100vh;
+  height: 100dvh;
+  padding: max(16px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom));
+  overflow: hidden;
+  overscroll-behavior: none;
   background: var(--bg);
 }
 
 .lock-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
   width: 100%;
-  max-width: 320px;
+  max-width: 420px;
+  min-height: 0;
+  margin: 0 auto;
   text-align: center;
 }
 
 .lock-logo {
   display: block;
-  width: min(88%, 320px);
+  width: min(100%, 380px);
+  max-height: 190px;
   margin: 0 auto 8px;
+  object-fit: contain;
+}
+
+.lock-symbol {
+  display: block;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 12px;
   object-fit: contain;
 }
 
 .lock-version {
   display: block;
-  margin: 0 0 22px;
+  margin: auto 0 0;
+  padding-top: 12px;
   color: var(--mute);
-  font-size: var(--type-tiny);
+  font-size: 11px;
   font-weight: var(--weight-semibold);
   line-height: 1.2;
 }
 
 .lock-hint {
-  margin: 0 0 20px;
+  margin: 0 0 16px;
   color: var(--mute);
 }
 
 .lock-biometric {
+  width: 100%;
   margin-bottom: 16px;
 }
 
+.lock-pin-area {
+  width: 100%;
+}
+
 .lock-pin-area input {
-  margin-bottom: 12px;
+  display: block;
+  width: 150px;
+  max-width: 100%;
+  margin: 0 auto 12px;
   font-size: var(--type-body);
   letter-spacing: 0.4em;
   text-align: center;
@@ -1308,11 +1342,6 @@ html.welcome-seen #welcomeScreen {
   min-height: 1.2em;
   margin-top: 10px;
   color: var(--error);
-}
-
-.lock-footer {
-  margin-top: 24px;
-  font-size: var(--type-small);
 }
 
 .backup-pin-overlay {
