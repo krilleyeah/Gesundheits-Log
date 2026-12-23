@@ -1733,6 +1733,7 @@ function showPinFallback(message){
 function showLockScreen(){
   const screen=$('#lockScreen');
   if(!screen)return;
+  document.documentElement.classList.add('lock-active');
   screen.classList.remove('hidden');
   const bioArea=$('#lockBiometricArea');
   const pinArea=$('#lockPinArea');
@@ -1753,6 +1754,7 @@ function showLockScreen(){
 function hideLockScreen(){
   const screen=$('#lockScreen');
   if(screen)screen.classList.add('hidden');
+  document.documentElement.classList.remove('lock-active');
 }
 
 async function lockAppNow(){
