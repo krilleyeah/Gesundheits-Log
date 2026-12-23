@@ -53,6 +53,7 @@
     --positive-bg: rgba(131, 201, 157, 0.14);
     --negative: #ef9999;
     --negative-bg: rgba(239, 153, 153, 0.14);
+    --status-text: #8a969f;
   }
 }
 
@@ -937,9 +938,15 @@ button[aria-pressed="true"] {
 }
 
 .app-status {
-  min-height: 20px;
-  color: var(--mute);
-  opacity: 0.78;
+  min-height: 0;
+  color: #65717a;
+  font-size: 0.78rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  .app-status {
+    color: #8a969f;
+  }
 }
 
 .site-footer {
