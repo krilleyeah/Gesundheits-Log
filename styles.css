@@ -1422,13 +1422,13 @@ html.welcome-seen #welcomeScreen {
    Utility classes that replace the former inline style="..." attributes.
    With these gone, the Content-Security-Policy no longer needs 'unsafe-inline' for styles.
    ------------------------------------------------------------------ */
-section#top-section {
+.top-section {
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-section#top-section > .section-first {
+.top-section > .section-first {
   margin-top: 0;
 }
 
