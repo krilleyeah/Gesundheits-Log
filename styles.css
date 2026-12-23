@@ -1111,6 +1111,9 @@ button[aria-pressed="true"] {
 }
 
 .welcome-intro {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
   width: 100%;
   padding: 2px 8px;
   border: 0;
@@ -1137,8 +1140,11 @@ button[aria-pressed="true"] {
 }
 
 .welcome-features {
-  display: grid;
-  gap: 5px;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 20px;
   text-align: center;
 }
 
