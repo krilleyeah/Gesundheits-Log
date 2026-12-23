@@ -1039,6 +1039,7 @@ async function saveMeds(nextList){
   }));
   meds.list=normalizedList;
   scheduleInternalBackup();
+  renderBackupReminder();
 }
 $('#medStatusSelect').addEventListener('change',()=>{
   const stopped=$('#medStatusSelect').value==='stopped';
@@ -1438,6 +1439,7 @@ async function saveConditions(nextList){
   }));
   conditions=saved;
   scheduleInternalBackup();
+  renderBackupReminder();
 }
 $('#saveCondition').onclick=async()=>{
   const name=$('#conditionName').value.trim();
@@ -1481,6 +1483,7 @@ async function saveEvents(nextList){
   }));
   events=saved;
   scheduleInternalBackup();
+  renderBackupReminder();
 }
 function updateEventRatingLabel(){const positive=$('#eventType').value==='positive';const labelEl=$('#eventBurdenLabel');if(labelEl)labelEl.textContent=positive?'Positive Wirkung':'Negative Belastung';const hintEl=$('#eventBurdenHint');if(hintEl)hintEl.textContent=positive?'0 = keine positive Wirkung, 100 = sehr starke positive Wirkung':'0 = keine negative Belastung, 100 = extrem hohe negative Belastung';}
 $('#eventType').addEventListener('change',updateEventRatingLabel);
@@ -2168,8 +2171,10 @@ async function finishFirstTimeSetup(){
 // The app keeps all data in this browser only, so a regular exported file is the real safety net.
 // "lastExportAt" is stored in appState (not secret) and drives a hint in the data tab and a banner in the diary.
 const EXPORT_REMINDER_DAYS=14;
+const FIRST_EXPORT_REMINDER_DELAY_DAYS=7;
 const REMINDER_DISMISSED_KEY='gesundheitslog_reminder_dismissed';
 let lastExportAt=null;
+let firstDataAt=null;
 async function recordLastExport(){
   lastExportAt=Date.now();
   try{await writeStoredValue('appState','lastExportAt',lastExportAt);}
@@ -2183,8 +2188,18 @@ function describeDaysAgo(timestamp){
 function renderBackupReminder(){
   const hint=$('#backupAgeHint'),banner=$('#exportReminder'),text=$('#exportReminderText');
   const hasData=Object.keys(entries).length>0||meds.list.length>0||conditions.length>0||events.length>0;
+  if(hasData&&firstDataAt===null){
+    firstDataAt=Date.now();
+    writeStoredValue('appState','firstDataAt',firstDataAt).catch(error=>console.warn('Beginn der Datenerfassung konnte nicht gespeichert werden:',error));
+  }else if(!hasData&&firstDataAt!==null){
+    firstDataAt=null;
+    deleteStoredValue('appState','firstDataAt').catch(error=>console.warn('Beginn der Datenerfassung konnte nicht zurückgesetzt werden:',error));
+  }
   const neverExported=lastExportAt===null;
-  const overdue=hasData&&(neverExported||(Date.now()-lastExportAt)>=EXPORT_REMINDER_DAYS*86400000);
+  const firstDataAge=firstDataAt===null?0:Date.now()-firstDataAt;
+  const overdue=hasData&&(neverExported
+    ?firstDataAt!==null&&firstDataAge>=FIRST_EXPORT_REMINDER_DELAY_DAYS*86400000
+    :(Date.now()-lastExportAt)>=EXPORT_REMINDER_DAYS*86400000);
   if(hint){
     hint.textContent=neverExported?'Noch keine Sicherung exportiert.':'Letzte exportierte Sicherung: '+de(iso(new Date(lastExportAt)))+' ('+describeDaysAgo(lastExportAt)+').';
     hint.classList.toggle('backup-overdue',overdue);
@@ -2221,7 +2236,12 @@ init().then(async()=>{
   await restoreViewAfterReload();
   updateDiaryDateNavigation();
   appDatabaseInitialized=true;
-  try{const stored=await readStoredValue('appState','lastExportAt');lastExportAt=typeof stored==='number'?stored:null;}catch(error){}
+  try{
+    const stored=await readStoredValue('appState','lastExportAt');
+    lastExportAt=typeof stored==='number'?stored:null;
+    const firstDataStored=await readStoredValue('appState','firstDataAt');
+    firstDataAt=typeof firstDataStored==='number'?firstDataStored:null;
+  }catch(error){}
   renderBackupReminder();
   requestPersistentStorage(); // best effort, intentionally not awaited
   window.__gesundheitsLogReady=true;
