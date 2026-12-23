@@ -1,9 +1,7 @@
 (function(){
   const revealStartupProblem=message=>{
     const status=document.getElementById('welcomeUpdateStatus');
-    const reload=document.getElementById('welcomeReload');
     if(status){status.classList.remove('sr-only');status.textContent=message;}
-    if(reload)reload.hidden=false;
   };
   window.addEventListener('error',event=>{
     revealStartupProblem('App-Fehler: '+(event.message||'Unbekannter JavaScript-Fehler'));
@@ -12,12 +10,9 @@
     const detail=event.reason&&event.reason.message?event.reason.message:String(event.reason||'Unbekannter Fehler');
     revealStartupProblem('App-Fehler: '+detail);
   });
-  const reload=document.getElementById('welcomeReload');
-  if(reload)reload.addEventListener('click',()=>location.reload());
-  // Startup watchdog (this script is deferred, so the DOM is ready): if init() never finishes,
-  // show the error text and the reload button instead of leaving a silent splash screen.
+  // Keep the startup watchdog as a diagnostic; no reload action is offered.
   window.setTimeout(()=>{
-    if(!window.__gesundheitsLogReady)revealStartupProblem('Die App ist nach 30 Sekunden noch nicht vollständig gestartet. Bitte lade sie neu. Falls das wiederholt auftritt, liegt ein Initialisierungsfehler vor.');
+    if(!window.__gesundheitsLogReady)revealStartupProblem('Die App ist nach 30 Sekunden noch nicht vollständig gestartet. Es liegt möglicherweise ein Initialisierungsfehler vor.');
   },30000);
 })();
 // Close every native date picker as soon as the user selects a date.
