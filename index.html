@@ -72,11 +72,10 @@
     </div>
   </section>
 
-  <div id="lockScreen" class="lock-screen hidden" role="dialog" aria-modal="true" aria-label="App geschützt">
+  <div id="lockScreen" class="lock-screen hidden" role="dialog" aria-modal="true" aria-label="App entsperren">
     <div class="lock-content">
       <img class="lock-logo" src="./gesundheitslog-logo.png" alt="Gesundheits-Log">
-      <span class="lock-version" data-app-version></span>
-      <h1>App geschützt</h1>
+      <img class="lock-symbol" src="./lock-symbol.png" alt="Schloss">
       <p class="lock-hint" id="lockHint">Bitte entsperren</p>
       <div id="lockBiometricArea" class="lock-biometric hidden">
         <button type="button" class="primary" id="lockBiometricBtn">Mit Biometrie entsperren</button>
@@ -87,7 +86,7 @@
         <button type="button" class="primary" id="lockPinBtn">Entsperren</button>
         <p class="lock-error status" id="lockError" role="status" aria-live="polite"></p>
       </div>
-      <p class="lock-footer hint">Bei vergessener PIN hilft nur ein Daten-Backup.</p>
+      <span class="lock-version" data-app-version></span>
     </div>
   </div>
 
