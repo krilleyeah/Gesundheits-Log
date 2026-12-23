@@ -936,7 +936,7 @@ button[aria-pressed="true"] {
   pointer-events: none;
 }
 
-.status {
+.app-status {
   min-height: 20px;
   color: var(--mute);
   opacity: 0.78;
