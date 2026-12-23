@@ -177,7 +177,7 @@
     
   
   </section>
-  <section id="search" class="hidden" data-view="search">
+  <section id="search" class="top-section hidden" data-view="search">
     <section class="section-first">
       <p class="hint">Durchsuche deine gespeicherten Tagebucheinträge nach Begriffen, Gefühlen oder Notizen.</p>
       <div class="search-wrap"><div id="searchInputArea"><h1>Suche</h1><input id="entrySearch" type="search" name="diary-search" aria-label="Einträge suchen" placeholder="Suchbegriff, Gefühl oder Notiz …" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div><div class="actions search-actions"><button class="primary" id="searchEntries" type="button">Suchen</button><button class="primary secondary" id="clearEntrySearch" type="button">Suche löschen</button></div><p class="search-count" id="searchCount" aria-live="polite"></p></div>
@@ -190,7 +190,7 @@
     </section>
   
   </section>
-  <section id="meds" class="hidden" data-view="meds">
+  <section id="meds" class="top-section hidden" data-view="meds">
     <section class="section-first">
       <p class="hint">Aktuelle Liste. Änderungen im zeitlichen Verlauf kannst du zusätzlich im Tagebuch dokumentieren. Eine vollständige Medikamentenchronik bauen wir später gemeinsam aus.</p>
       <div id="medList"></div>
@@ -208,7 +208,7 @@
     </section>
   
   </section>
-  <section id="conditions" class="hidden" data-view="conditions">
+  <section id="conditions" class="top-section hidden" data-view="conditions">
     <section class="section-first">
       <p class="hint">Hier kannst du längerfristige Erkrankungen und wichtige gesundheitliche Hintergründe festhalten. Die Angaben sind unabhängig von deinen Tagebucheinträgen.</p>
       <div id="conditionList"></div>
@@ -223,7 +223,7 @@
     </section>
   
   </section>
-  <section id="profile" class="hidden" data-view="profile">
+  <section id="profile" class="top-section hidden" data-view="profile">
     <section class="section-first">
       <p class="hint">Persönliche und medizinische Kontaktdaten. Nur der Name ist erforderlich; alle weiteren Angaben sind optional.</p>
       <div class="field"><label for="profileName">Name *</label><input id="profileName" type="text" autocomplete="name" required></div>
@@ -242,7 +242,7 @@
     </section>
   
   </section>
-  <section id="events" class="hidden" data-view="events">
+  <section id="events" class="top-section hidden" data-view="events">
     <section class="section-first">
       <p class="hint">Hier kannst du positive und negative Ereignisse sowie wichtige Lebensphasen festhalten – zum Beispiel belastende Erfahrungen, schöne Erlebnisse, Erfolge, eine Kur oder andere prägende Erfahrungen.</p>
       <div id="eventList"></div>
@@ -266,7 +266,7 @@
     </section>
   
   </section>
-  <section id="data" class="hidden" data-view="data">
+  <section id="data" class="top-section hidden" data-view="data">
     <section class="section-first">
       <p class="hint">Exportiere regelmäßig eine Sicherung oder importiere einen vorhandenen Datenstand. Zusätzlich erstellt die App nach erfolgreich gespeicherten Änderungen automatisch eine lokale interne Sicherung. Diese ersetzt keinen Export: Werden alle Website-Daten im Browser gelöscht oder geht das Gerät verloren, ist auch die interne Sicherung weg.</p>
       <p class="hint" id="backupAgeHint"></p>
@@ -280,14 +280,14 @@
     </section>
   
   </section>
-  <section id="analysis" class="hidden" data-view="analysis">
+  <section id="analysis" class="top-section hidden" data-view="analysis">
     <section class="section-first">
       <p class="hint">Dein Verlauf der letzten 30 dokumentierten Tage.</p>
       <div id="chart" class="hint">Ab zwei Einträgen erscheint hier der Verlauf.</div><div class="chart-legend hint" aria-label="Farblegende"><div class="chart-legend-metrics"><span class="legend-mood">● Stimmung</span><span class="legend-drive">● Antrieb</span><span class="legend-joy">● Freude</span></div><div class="chart-legend-med"><span class="legend-med">● Bedarfsmedikament</span><span><input id="showNeedMedication" type="checkbox" aria-label="Bedarfsmedikament anzeigen" class="legend-checkbox"> anzeigen</span></div></div>
     </section>
   
   </section>
-  <section id="settings" class="hidden" data-view="settings">
+  <section id="settings" class="top-section hidden" data-view="settings">
     <section class="section-first">
       <h1>Sicherheit</h1>
       <p class="hint">Deine Gesundheitsdaten werden verschlüsselt gespeichert. Die vierstellige PIN ist dafür erforderlich. Biometrie kannst du zusätzlich verwenden, wenn dein Gerät sie unterstützt. Nach dem Entsperren bleibt die App 1 Stunde freigeschaltet.</p>
