@@ -293,7 +293,8 @@ function validateBackupData(data){
     (entry.asNeededMedication!==undefined&&entry.asNeededMedication!==null&&!['ja','nein'].includes(entry.asNeededMedication))))return false;
   if(!unique(data.entries,'date'))return false;
   if(data.medications.some(item=>!isRecord(item)||typeof item.name!=='string'||!item.name.trim()||
-    !['dose','times','startDate','stopDate','note'].every(key=>optionalString(item,key))||
+    !['dose','times','startDate','stopDate','note','startDose'].every(key=>optionalString(item,key))||
+    (item.doseHistory!==undefined&&(!Array.isArray(item.doseHistory)||item.doseHistory.some(change=>!isRecord(change)||typeof change.dose!=='string'||typeof change.date!=='string')))||
     (item.status!==undefined&&!['active','stopped'].includes(item.status))))return false;
   if(!unique(data.medications,'id'))return false;
   if(data.conditions.some(item=>!isRecord(item)||typeof item.name!=='string'||!item.name.trim()||
@@ -999,7 +1000,35 @@ function renderMeds(){
     const state=document.createElement('span');state.className='med-state';state.textContent=stopped?'Abgesetzt':'Aktiv';d.append(state);
     const details=[m.dose,m.times,m.startDate?'Beginn: '+de(m.startDate):'',stopped&&m.stopDate?'Abgesetzt am: '+de(m.stopDate):'',m.note].filter(Boolean).join(' · ');
     const p=document.createElement('p');p.textContent=details;d.append(p);
+    if(m.doseHistory?.length){
+      const history=document.createElement('ul');history.className='dose-history';
+      [...m.doseHistory].reverse().forEach(change=>{
+        const li=document.createElement('li');
+        li.textContent=de(change.date)+': '+(change.from||'?')+' → '+change.dose;
+        history.append(li);
+      });
+      d.append(history);
+    }
     const a=document.createElement('div');a.className='actions';
+    if(!stopped){
+      const doseButton=document.createElement('button');doseButton.type='button';doseButton.className='small';doseButton.textContent='Dosis ändern';
+      doseButton.onclick=()=>{
+        if(d.querySelector('.dose-change-form')){d.querySelector('.dose-change-form').remove();return;}
+        d.insertBefore(buildDoseChangeForm(i),a);
+        d.querySelector('.dose-change-form input').focus();
+      };
+      a.append(doseButton);
+      if(m.doseHistory?.length){
+        const undo=document.createElement('button');undo.type='button';undo.className='small secondary';undo.textContent='Letzte Dosisänderung zurücknehmen';
+        undo.onclick=async()=>{
+          if(!confirm('Letzte Dosisänderung wirklich zurücknehmen?'))return;
+          const next=rebuildDoseHistory({...m,doseHistory:m.doseHistory.slice(0,-1)});
+          await saveMeds(meds.list.map((item,idx)=>idx===i?next:item));
+          renderMeds();
+        };
+        a.append(undo);
+      }
+    }
     if(!stopped){
       const e=document.createElement('button');e.type='button';e.className='small';e.textContent='Bearbeiten';
       e.onclick=()=>{
@@ -1018,11 +1047,55 @@ function renderMeds(){
     a.append(del);d.append(a);box.append(d);
   });
 }
+// Dose changes are kept as a dated history; the current dose is always the latest entry.
+function normalizeDoseHistory(list){
+  if(!Array.isArray(list))return [];
+  return list
+    .filter(item=>item&&typeof item.dose==='string'&&item.dose.trim()&&normalizeMedStart(item.date))
+    .map((item,index)=>({date:item.date,dose:item.dose.trim(),from:typeof item.from==='string'?item.from.trim():'',index}))
+    .sort((x,y)=>x.date.localeCompare(y.date)||x.index-y.index)
+    .map(({date,dose,from})=>({date,dose,from}));
+}
+function rebuildDoseHistory(m){
+  const history=normalizeDoseHistory(m.doseHistory);
+  let previous=m.startDose||'';
+  history.forEach(change=>{change.from=previous;previous=change.dose;});
+  return {...m,doseHistory:history,dose:history.length?history[history.length-1].dose:(m.startDose??m.dose),startDose:history.length?m.startDose||'':''};
+}
+function buildDoseChangeForm(index){
+  const form=document.createElement('div');form.className='dose-change-form';
+  const doseLabel=document.createElement('label');doseLabel.textContent='Neue Dosis';
+  const doseInput=document.createElement('input');doseInput.type='text';doseInput.placeholder='z. B. 50 mg';doseInput.setAttribute('aria-label','Neue Dosis');
+  const dateLabel=document.createElement('label');dateLabel.textContent='Ab Datum';
+  const dateInput=document.createElement('input');dateInput.type='date';dateInput.value=updateDiaryDateLimit();dateInput.setAttribute('aria-label','Datum der Dosisänderung');
+  const status=document.createElement('p');status.className='app-status';status.setAttribute('role','status');
+  const actions=document.createElement('div');actions.className='actions';
+  const save=document.createElement('button');save.type='button';save.className='small primary';save.textContent='Dosisänderung speichern';
+  const cancel=document.createElement('button');cancel.type='button';cancel.className='small secondary';cancel.textContent='Abbrechen';
+  cancel.onclick=()=>form.remove();
+  save.onclick=async()=>{
+    const m=meds.list[index];
+    const dose=doseInput.value.trim();
+    const date=normalizeMedStart(dateInput.value);
+    if(!dose){status.textContent='Bitte die neue Dosis eintragen.';doseInput.focus();return;}
+    if(!date){status.textContent='Bitte ein Datum eintragen.';dateInput.focus();return;}
+    if(dose===m.dose){status.textContent='Diese Dosis ist bereits eingetragen.';return;}
+    const next=rebuildDoseHistory({...m,startDose:m.doseHistory?.length?m.startDose:m.dose,doseHistory:[...(m.doseHistory||[]),{date,dose}]});
+    try{
+      await saveMeds(meds.list.map((item,idx)=>idx===index?next:item));
+      renderMeds();
+    }catch(error){status.textContent='Dosisänderung konnte nicht gespeichert werden: '+error.message;}
+  };
+  actions.append(save,cancel);
+  form.append(doseLabel,doseInput,dateLabel,dateInput,status,actions);
+  return form;
+}
 function normalizeMedication(m){
   return {...m,
     startDate:normalizeMedStart(m.startDate||''),
     status:m.status==='stopped'?'stopped':'active',
-    stopDate:m.status==='stopped'?normalizeMedStart(m.stopDate||''):''
+    stopDate:m.status==='stopped'?normalizeMedStart(m.stopDate||''):'',
+    doseHistory:normalizeDoseHistory(m.doseHistory)
   };
 }
 async function saveMeds(nextList){
@@ -1053,12 +1126,16 @@ $('#saveMed').onclick=async()=>{
   const status=$('#medStatusSelect').value;
   const stopDate=normalizeMedStart($('#medStopDate').value);
   if(status==='stopped'&&!stopDate){$('#medStatus').textContent='Bitte das Absetzdatum eintragen.';$('#medStopDate').focus();return;}
+  const previous=editingMed===null?null:meds.list[editingMed];
   const m={
-    id:editingMed===null?crypto.randomUUID():meds.list[editingMed].id,
+    id:previous?previous.id:crypto.randomUUID(),
     name,dose:$('#medDose').value.trim(),times:$('#medTimes').value.trim(),
     startDate:normalizeMedStart($('#medStart').value)||medStartDraft,
-    status,stopDate,note:$('#medNote').value.trim()
+    status,stopDate,note:$('#medNote').value.trim(),
+    startDose:previous?.startDose||'',doseHistory:previous?.doseHistory||[]
   };
+  // A manual dose edit on a med with history corrects the latest dose instead of breaking the history.
+  if(m.doseHistory.length&&m.dose!==previous.dose)m.doseHistory=m.doseHistory.map((c,idx,all)=>idx===all.length-1?{...c,dose:m.dose}:c);
   if(editingMed===null)meds.list.push(m);else meds.list[editingMed]=m;
   editingMed=null;await saveMeds();
   ['#medName','#medDose','#medTimes','#medStart','#medStopDate','#medNote'].forEach(sel=>$(sel).value='');

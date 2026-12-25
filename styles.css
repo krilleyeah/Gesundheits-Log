@@ -695,6 +695,26 @@ button[aria-pressed="true"] {
   margin-top: 8px;
 }
 
+.dose-history {
+  margin: 6px 0 0;
+  padding-left: 1.25rem;
+  color: var(--mute);
+  font-size: 15px;
+}
+
+.dose-change-form {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--field);
+}
+
+.dose-change-form label {
+  margin: 8px 0 4px;
+  font-size: 18px;
+}
+
 /* ---------- Suche & Stimmungsverlauf ---------- */
 .search-wrap {
   margin: 0 0 28px;
