@@ -2183,15 +2183,11 @@ $('#exportReminderLater')?.addEventListener('click',()=>{
   renderBackupReminder();
 });
 // Ask the browser to treat this site's storage as persistent (not evicted under storage pressure).
-// Best effort only: the browser may refuse, which is shown in the data tab.
+// Best effort only: the browser may refuse; no status message is shown in the interface.
 async function requestPersistentStorage(){
-  const hint=$('#persistHint');
   try{
-    if(!navigator.storage||!navigator.storage.persist||!hint)return;
-    const granted=(await navigator.storage.persisted())||(await navigator.storage.persist());
-    hint.textContent=granted
-      ?'Speicher: Der Browser hat die dauerhafte Speicherung dieser App zugesagt.'
-      :'Speicher: Der Browser garantiert die dauerhafte Speicherung nicht. Bei Speicherknappheit oder langer Nichtnutzung können Daten gelöscht werden. Exportiere deshalb regelmäßig.';
+    if(!navigator.storage||!navigator.storage.persist)return;
+    await navigator.storage.persisted()||(await navigator.storage.persist());
   }catch(error){console.warn('Persistenter Speicher konnte nicht angefragt werden:',error);}
 }
 
