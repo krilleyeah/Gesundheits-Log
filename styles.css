@@ -1517,5 +1517,9 @@ html.lock-active body {
 }
 
 .descList li {
-  margin: 0 0 6px;
+  margin: 0 0 15px;
+}
+
+#backupStatus {
+  margin-bottom: 15px;
 }
