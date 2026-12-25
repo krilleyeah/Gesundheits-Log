@@ -1481,8 +1481,9 @@ document.getElementById('appTitleHome').addEventListener('click',()=>{
 document.addEventListener('click',ev=>{if(!mainMenu.contains(ev.target))closeMainMenu();});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeMainMenu();});
 // ---------- App-Schutz (Biometrie + 4-stellige PIN, 1h Sitzung) ----------
-const SECURITY_UNLOCK_MS=APP_CONFIG.SESSION_TTL_MS; // unlock window (1 hour)
-const SECURITY_UNLOCK_KEY='gesundheitslog_unlock_until';
+const SECURITY_UNLOCK_MS=APP_CONFIG.SESSION_TTL_MS; // lock after this much inactivity / time away (15 minutes)
+const SECURITY_UNLOCK_KEY='gesundheitslog_last_active';
+const LEGACY_UNLOCK_KEY='gesundheitslog_unlock_until';
 let securityConfig={enabled:false,pinHash:null,pinSalt:null,biometric:false,credentialId:null};
 
 async function hashPin(pin,saltB64){
@@ -1636,25 +1637,38 @@ async function saveSecurityConfig(){
 
 function isUnlockValid(){
   try{
-    // Nur sessionStorage: Beim Schließen des Fensters/Tabs ist die Sitzung weg
-    // und beim erneuten Öffnen muss wieder authentifiziert werden.
-    // Innerhalb derselben Sitzung gilt weiterhin die 1-Stunden-Frist.
-    const until=Number(sessionStorage.getItem(SECURITY_UNLOCK_KEY)||0);
-    return until>Date.now();
+    // The timestamp of the last activity lives in localStorage so it survives iOS killing the PWA
+    // in the background; the app only locks after SECURITY_UNLOCK_MS without activity.
+    const last=Number(localStorage.getItem(SECURITY_UNLOCK_KEY)||0);
+    const age=Date.now()-last;
+    return last>0&&age>=0&&age<SECURITY_UNLOCK_MS;
   }catch(e){return false;}
 }
 
 function markUnlocked(){
-  const until=String(Date.now()+SECURITY_UNLOCK_MS);
-  try{sessionStorage.setItem(SECURITY_UNLOCK_KEY,until);}catch(e){}
-  // Alten localStorage-Wert aufräumen (frühere Version)
-  try{localStorage.removeItem(SECURITY_UNLOCK_KEY);}catch(e){}
+  try{localStorage.setItem(SECURITY_UNLOCK_KEY,String(Date.now()));}catch(e){}
+  try{sessionStorage.removeItem(LEGACY_UNLOCK_KEY);localStorage.removeItem(LEGACY_UNLOCK_KEY);}catch(e){}
 }
 
 function clearUnlock(){
-  try{sessionStorage.removeItem(SECURITY_UNLOCK_KEY);}catch(e){}
   try{localStorage.removeItem(SECURITY_UNLOCK_KEY);}catch(e){}
+  try{sessionStorage.removeItem(LEGACY_UNLOCK_KEY);localStorage.removeItem(LEGACY_UNLOCK_KEY);}catch(e){}
 }
+
+// Refreshes the inactivity timer while the app is unlocked; never extends an expired unlock.
+let lastActivityTouch=0;
+function touchActivity(force){
+  const now=Date.now();
+  if(!force&&now-lastActivityTouch<5000)return;
+  if(!isUnlockValid())return;
+  lastActivityTouch=now;
+  try{localStorage.setItem(SECURITY_UNLOCK_KEY,String(now));}catch(e){}
+}
+['pointerdown','keydown','touchstart','scroll'].forEach(name=>window.addEventListener(name,()=>{
+  if(isUnlockValid())touchActivity(false);
+  else if($('#lockScreen')?.classList.contains('hidden'))enforceAppLock();
+},{passive:true,capture:true}));
+window.addEventListener('pagehide',()=>touchActivity(true));
 
 function showPinFallback(message){
   const pinArea=$('#lockPinArea');
@@ -2063,6 +2077,7 @@ function handleAppResumed(){
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){
     appWasHidden=true;
+    touchActivity(true);
     // Persist unsaved input and refresh the internal snapshot before the app may be suspended.
     flushAutoSave().then(()=>flushInternalBackup()).catch(error=>console.warn('Sicherung beim Verlassen fehlgeschlagen:',error));
     return;
