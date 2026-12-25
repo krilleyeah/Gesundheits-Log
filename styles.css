@@ -356,13 +356,7 @@ button[aria-pressed="true"] {
   object-position: left center;
 }
 
-.app-version {
-  margin: 0;
-  color: var(--mute);
-  font-size: 10px;
-  font-weight: var(--weight-semibold);
-  line-height: 1.2;
-}
+
 
 .menu-wrap {
   position: relative;
@@ -396,9 +390,7 @@ button[aria-pressed="true"] {
   gap: 3px;
 }
 
-.menu-lock-group .app-version {
-  align-self: flex-end;
-}
+
 
 .menu-lock-button {
   display: flex;
@@ -1027,6 +1019,22 @@ button[aria-pressed="true"] {
   margin-bottom: 18px;
 }
 
+.app-version {
+  position: fixed;
+  right: 0;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  left: 0;
+  z-index: 10100;
+  display: block;
+  width: 100%;
+  color: var(--mute);
+  font-size: 10px;
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+}
+
 /* ---------- Overlays (Welcome, Lock, Backup-PIN) ---------- */
 .welcome-screen,
 .backup-pin-overlay {
@@ -1117,14 +1125,7 @@ button[aria-pressed="true"] {
   object-fit: contain;
 }
 
-.welcome-version {
-  display: block;
-  margin: auto 0 0;
-  color: var(--mute);
-  font-size: 13px;
-  font-weight: var(--weight-semibold);
-  line-height: 1.2;
-}
+
 
 .welcome-intro {
   display: flex;
@@ -1197,9 +1198,7 @@ button[aria-pressed="true"] {
   padding-top: 8px;
 }
 
-.welcome-protection-page .welcome-version {
-  margin: auto 0 0;
-}
+
 
 .welcome-protection-heading {
   width: 100%;
@@ -1335,15 +1334,7 @@ html.lock-active body {
   object-fit: contain;
 }
 
-.lock-version {
-  display: block;
-  margin: auto 0 0;
-  padding-top: 12px;
-  color: var(--mute);
-  font-size: 11px;
-  font-weight: var(--weight-semibold);
-  line-height: 1.2;
-}
+
 
 .lock-hint {
   margin: 0 0 24px;
