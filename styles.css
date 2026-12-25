@@ -1516,9 +1516,6 @@ html.lock-active body {
   font-size: var(--type-small);
 }
 
-.descList li {
-  margin: 0 0 15px;
-}
 
 #backupStatus {
   margin-bottom: 15px;
