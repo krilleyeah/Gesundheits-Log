@@ -1402,7 +1402,7 @@ function renderEvents(){
     const actions=document.createElement('div');actions.className='actions';
     const edit=document.createElement('button');edit.className='small button-blue';edit.type='button';edit.textContent='Bearbeiten';
     edit.onclick=()=>{editingEvent=index;$('#eventTitle').value=item.title||'';$('#eventDate').value=item.date||'';$('#eventType').value=item.type==='positive'?'positive':'negative';updateEventRatingLabel();$('#eventBurden').value=Number.isFinite(item.burden)?item.burden:0;$('#eventBurdenValue').textContent=$('#eventBurden').value+' / 100';$('#eventText').value=item.text||'';$('#events h2').textContent='Ereignis bearbeiten';$('#eventTitle').scrollIntoView({behavior:'smooth',block:'center'});};
-    const del=document.createElement('button');del.className='small btn-red';del.type='button';del.textContent='Löschen';
+    const del=document.createElement('button');del.className='small button-red';del.type='button';del.textContent='Löschen';
     del.onclick=async()=>{if(confirm('Dieses Ereignis wirklich löschen?')){const next=events.filter((_,idx)=>idx!==index);await saveEvents(next);renderEvents();}};
     actions.append(edit,del);d.append(actions);box.append(d);
   });
