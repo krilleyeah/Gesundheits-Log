@@ -317,6 +317,16 @@ button[aria-pressed="true"] {
   flex-wrap: wrap;
 }
 
+.backup {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.backup button {
+  width: 100%;
+  min-width: 0;
+}
+
 .actions {
   margin-top: 8px;
 }
@@ -1500,7 +1510,7 @@ html.lock-active body {
 
 /* Reusable explanatory lists in the data and backup settings. */
 .descList {
-  margin: 0 0 10px;
+  margin: 0 0 15px;
   padding-left: 1.25rem;
   color: var(--mute);
   font-size: var(--type-small);
