@@ -1477,3 +1477,32 @@ html.lock-active body {
 #backupStatus {
   margin-bottom: 15px;
 }
+
+/* ---------- Unterseiten (Datenschutz, Impressum, Tests, Diagnose) ---------- */
+.doc-page a { color: var(--acc); }
+.doc-page h2 { margin: 26px 0 8px; font-size: 19px; }
+.doc-page p { margin: 8px 0; }
+.doc-page small,
+.doc-page .muted,
+.doc-page .meta { color: var(--mute); font-size: 15px; }
+.doc-page .back { display: inline-block; margin-bottom: 12px; }
+.doc-page button { margin: 6px 6px 6px 0; }
+.doc-page pre {
+  margin: 12px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  font-size: 15px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.doc-page .warn { padding: 12px; border: 1px solid var(--error); border-radius: var(--radius-sm); background: var(--negative-bg); }
+.doc-page .suite { margin: 18px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--field); }
+.doc-page .suite h2 { margin: 0 0 10px; }
+.doc-page .test-row { padding: 4px 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; }
+.doc-page .ok { color: var(--ok); }
+.doc-page .fail { color: var(--error); }
+.doc-page .summary { margin-top: 20px; padding: 12px 14px; border-radius: var(--radius-md); font-weight: var(--weight-bold); }
+.doc-page .summary.pass { background: var(--positive-bg); color: var(--ok); }
+.doc-page .summary.fail { background: var(--negative-bg); color: var(--error); }
