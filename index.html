@@ -33,7 +33,6 @@
             </div>
           </div>
           <button type="button" class="primary welcome-next" id="welcomeNext">Weiter</button>
-          <span class="welcome-version" data-app-version></span>
         </section>
         <section class="welcome-page welcome-protection-page" id="welcomeProtectionPage" aria-label="App-Schutz einrichten">
           <img class="welcome-brand-logo" src="./gesundheitslog-logo.png" alt="Gesundheits-Log">
@@ -60,7 +59,6 @@
             <p class="hint" id="welcomeTestStatus" role="status" aria-live="polite"></p>
             <button type="button" class="primary" id="welcomeTestSettingsButton">Sicherheitseinstellungen öffnen</button>
           </div>
-          <span class="welcome-version" data-app-version></span>
         </section>
       </div>
       <p class="sr-only" id="welcomeUpdateStatus" role="status" aria-live="polite">App wird vorbereitet …</p>
@@ -83,7 +81,6 @@
       </div>
       <!-- TEMPORARY DEVELOPMENT CONTROL: remove before public launch. -->
       <button type="button" class="secondary" id="lockForceLoginBtn">Force Login (Dev)</button>
-      <span class="lock-version" data-app-version></span>
     </div>
   </div>
 
@@ -111,7 +108,7 @@
       <span id="currentSection">Logbuch</span>
       <span class="menu-chevron" aria-hidden="true">▾</span>
     </button>
-    <div class="menu-lock-group"><button class="menu-lock-button btn-red" id="menuLockButton" type="button" aria-label="App jetzt sperren">Sperren</button><span class="app-version" data-app-version></span></div>
+    <div class="menu-lock-group"><button class="menu-lock-button btn-red" id="menuLockButton" type="button" aria-label="App jetzt sperren">Sperren</button></div>
     <nav class="menu-panel menu-dropdown hidden" id="menuPanel" aria-label="Hauptnavigation">
       <button type="button" data-tab="diary" aria-current="page"><span> Logbuch</span><span class="menu-check">✓</span></button>
       <button type="button" id="personalDataToggle" aria-expanded="false" aria-controls="personalDataSubmenu"><span>Persönliche Daten</span><span class="menu-chevron" aria-hidden="true">▾</span></button>
@@ -316,7 +313,6 @@
     <section>
       <h1>Informationen</h1>
       <p class="hint">Deine Daten werden lokal auf diesem Gerät gespeichert. Es gibt keine automatische Cloud-Synchronisierung. Nach dem ersten Laden kann die App auch offline verwendet werden.</p>
-      <p class="hint">Version <span data-app-version></span></p>
 
       <nav class="site-footer" aria-label="Rechtliche Informationen"><a href="./datenschutz.html">Datenschutz</a><a href="./impressum.html">Impressum</a></nav>
     </section>
@@ -326,5 +322,6 @@
 
 
 <script src="./app.js" defer></script>
+  <span class="app-version" data-app-version aria-label="App-Version"></span>
 </body>
 </html>
