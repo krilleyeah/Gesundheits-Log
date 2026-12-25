@@ -1927,6 +1927,29 @@ document.getElementById('lockPinInput')?.addEventListener('keydown',async(ev)=>{
 });
 document.getElementById('lockBiometricBtn')?.addEventListener('click',()=>tryBiometricUnlock());
 
+// TEMPORARY DEVELOPMENT BYPASS: remove this button and handler before public launch.
+document.getElementById('lockForceLoginBtn')?.addEventListener('click',async()=>{
+  const button=$('#lockForceLoginBtn');
+  button.disabled=true;
+  try{
+    const storedKey=await loadDataEncryptionKey();
+    const keyVersion=await readStoredValue('appState','dataEncryptionKeyVersion');
+    if(!storedKey||keyVersion!==2){
+      $('#lockError').textContent='Der gespeicherte Verschlüsselungsschlüssel ist nicht verfügbar. Bitte regulär anmelden.';
+      return;
+    }
+    HEALTH_DATA_KEY_PROMISE=Promise.resolve(storedKey);
+    clearPinThrottle();
+    markUnlocked();
+    hideLockScreen();
+  }catch(error){
+    console.error('Force Login fehlgeschlagen:',error);
+    $('#lockError').textContent='Force Login fehlgeschlagen.';
+  }finally{
+    button.disabled=false;
+  }
+});
+
 // PIN-Felder sind bewusst keine Passwort-Manager-Neuanlage: beide Eingaben
 // werden als dieselbe vierstellige numerische PIN behandelt und vor dem Speichern verglichen.
 ['securityPinNew','securityPinConfirm'].forEach(id=>{
