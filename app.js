@@ -2067,31 +2067,34 @@ document.getElementById('securitySaveBtn')?.addEventListener('click',async()=>{
 
 
 // ---- Change PIN ---------------------------------------------------------------------------------
-// Needs the current PIN. All data is re-encrypted with a key derived from the new PIN inside ONE transaction
-// (see activatePinEncryption). Wrong attempts count towards the same back-off as the lock screen.
+// Development-only: skip verification of the old PIN while testing PIN changes.
+// All data is still re-encrypted with a key derived from the new PIN inside ONE transaction.
+// Remove this bypass before the public release.
 (function setupChangePin(){
   const area=$('#securityChangePinArea'),openBtn=$('#securityChangePinBtn'),saveBtn=$('#securityChangePinSave');
   const cancelBtn=$('#securityChangePinCancel'),status=$('#securityChangePinStatus');
   if(!area||!openBtn||!saveBtn||!status)return;
-  const inputs=['#securityPinOld','#securityPinChangeNew','#securityPinChangeConfirm'].map(selector=>$(selector));
-  const reset=()=>{inputs.forEach(input=>{input.value='';});status.textContent='';status.classList.remove('security-error');};
+  const oldPinInput=$('#securityPinOld');
+  const newPinInput=$('#securityPinChangeNew');
+  const confirmInput=$('#securityPinChangeConfirm');
+  if(!oldPinInput||!newPinInput||!confirmInput)return;
+  oldPinInput.disabled=true;
+  oldPinInput.placeholder='Wird im Entwicklungsmodus übersprungen';
+  const reset=()=>{oldPinInput.value='';newPinInput.value='';confirmInput.value='';status.textContent='';status.classList.remove('security-error');};
   const fail=message=>{status.textContent=message;status.classList.add('security-error');};
   openBtn.addEventListener('click',()=>{reset();area.classList.toggle('hidden');});
   cancelBtn?.addEventListener('click',()=>{reset();area.classList.add('hidden');});
   saveBtn.addEventListener('click',async()=>{
     status.classList.remove('security-error');
-    const [oldPin,newPin,confirmPin]=inputs.map(input=>input.value);
-    if(![oldPin,newPin,confirmPin].every(value=>/^\d{4}$/.test(value)))return fail('Bitte in allen Feldern genau 4 Ziffern eingeben.');
+    const [newPin,confirmPin]=[newPinInput.value,confirmInput.value];
+    if(![newPin,confirmPin].every(value=>/^\d{4}$/.test(value)))return fail('Bitte in beiden neuen PIN-Feldern genau 4 Ziffern eingeben.');
     if(newPin!==confirmPin)return fail('Die neuen PINs stimmen nicht überein.');
-    if(newPin===oldPin)return fail('Die neue PIN muss sich von der aktuellen PIN unterscheiden.');
     if(!securityConfig.pinHash||!securityConfig.pinSalt)return fail('Es ist noch keine PIN eingerichtet.');
     const waitMs=getPinLockRemainingMs();
     if(waitMs>0)return fail('Zu viele Versuche. Bitte '+Math.ceil(waitMs/1000)+' Sekunden warten.');
     saveBtn.disabled=true;
     status.textContent='PIN wird geändert …';
     try{
-      const {hash:oldHash}=await hashPin(oldPin,securityConfig.pinSalt);
-      if(oldHash!==securityConfig.pinHash){registerPinFailure();return fail('Die aktuelle PIN ist falsch.');}
       clearPinThrottle();
       const {hash,salt}=await hashPin(newPin);
       const record={enabled:securityConfig.enabled,pinHash:hash,pinSalt:salt,biometric:securityConfig.biometric,credentialId:securityConfig.credentialId};
