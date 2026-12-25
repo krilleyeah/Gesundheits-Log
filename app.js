@@ -1124,64 +1124,14 @@ async function downloadBackupFile(json,filename){
   document.querySelector('.backup').appendChild(link);
   return 'link';
 }
-function requestExportPin(){
-  return new Promise(resolve=>{
-    const dialog=$('#exportPinDialog');
-    const input=$('#exportPinInput');
-    const error=$('#exportPinError');
-    const finish=value=>{
-      dialog.classList.add('hidden');
-      input.value='';
-      error.textContent='';
-      resolve(value);
-    };
-    const submit=()=>{
-      const pin=input.value.trim();
-      if(!/^\d{4}$/.test(pin)){
-        error.textContent='Bitte genau vier Ziffern eingeben.';
-        input.focus();
-        return;
-      }
-      finish(pin);
-    };
-    $('#exportPinCancel').onclick=()=>finish(null);
-    $('#exportPinSubmit').onclick=submit;
-    input.oninput=()=>{input.value=input.value.replace(/[^0-9]/g,'').slice(0,4);};
-    input.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();submit();}if(ev.key==='Escape')finish(null);};
-    dialog.classList.remove('hidden');
-    input.focus();
-  });
-}
-async function performBackupExport({standalonePin=false}={}){
+async function performBackupExport(){
   await flushAutoSave();
   await mainDatabaseMutationQueue;
   const backup=await exportBackup();
-  let encryptedBackup;
-  if(standalonePin){
-    const pin=await requestExportPin();
-    if(!pin){const err=new Error('Abgebrochen');err.name='AbortError';throw err;}
-    const saltBytes=crypto.getRandomValues(new Uint8Array(16));
-    const saltB64=bytesToBase64(saltBytes);
-    const key=await deriveDataEncryptionKey(pin,saltB64);
-    const iv=crypto.getRandomValues(new Uint8Array(12));
-    const plaintext=new TextEncoder().encode(JSON.stringify(backup));
-    const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plaintext);
-    encryptedBackup={
-      format:'gesundheitslog-encrypted-backup',
-      version:1,
-      algorithm:'AES-256-GCM',
-      kdf:'PBKDF2-SHA-256',
-      iterations:DATA_ENCRYPTION_ITERATIONS,
-      salt:saltB64,
-      iv:bytesToBase64(iv),
-      ciphertext:bytesToBase64(new Uint8Array(ciphertext))
-    };
-  }else{
-    if(!securityConfig.enabled)throw new Error('Bitte aktiviere zuerst den App-Schutz mit deinem vierstelligen PIN. Nur dann kann ein verschlüsseltes Backup erstellt werden.');
-    const encryptionKey=await loadDataEncryptionKey();
-    if(!encryptionKey)throw new Error('Der Verschlüsselungsschlüssel fehlt. Bitte entsperre die App einmal mit deinem PIN und versuche es erneut.');
-    encryptedBackup=await encryptBackupFile(backup,encryptionKey);
-  }
+  if(!securityConfig.enabled)throw new Error('Bitte aktiviere zuerst den App-Schutz mit deinem vierstelligen PIN. Nur dann kann ein verschlüsseltes Backup erstellt werden.');
+  const encryptionKey=await loadDataEncryptionKey();
+  if(!encryptionKey)throw new Error('Der Verschlüsselungsschlüssel fehlt. Bitte entsperre die App einmal mit deinem PIN und versuche es erneut.');
+  const encryptedBackup=await encryptBackupFile(backup,encryptionKey);
   const exportTime=new Date();
   const timestamp=iso(exportTime)+'_'+pad(exportTime.getHours())+'-'+pad(exportTime.getMinutes())+'-'+pad(exportTime.getSeconds());
   const filename=timestamp+'-Gesundheits-Log.json';
@@ -1198,20 +1148,7 @@ $('#export').onclick=async()=>{
   button.disabled=true;
   $('#backupStatus').textContent='Sicherung wird vorbereitet …';
   try{
-    await performBackupExport({standalonePin:false});
-  }catch(err){
-    if(err&&err.name==='AbortError')$('#backupStatus').textContent='Speichern abgebrochen. Es wurde keine Datei gespeichert.';
-    else $('#backupStatus').textContent='Export fehlgeschlagen: '+err.message+'. Bitte erneut versuchen.';
-  }finally{
-    button.disabled=false;
-  }
-};
-$('#exportEncryptedStandalone').onclick=async()=>{
-  const button=$('#exportEncryptedStandalone');
-  button.disabled=true;
-  $('#backupStatus').textContent='Verschlüsselte Sicherung wird vorbereitet …';
-  try{
-    await performBackupExport({standalonePin:true});
+    await performBackupExport();
   }catch(err){
     if(err&&err.name==='AbortError')$('#backupStatus').textContent='Speichern abgebrochen. Es wurde keine Datei gespeichert.';
     else $('#backupStatus').textContent='Export fehlgeschlagen: '+err.message+'. Bitte erneut versuchen.';
@@ -1222,7 +1159,7 @@ $('#exportEncryptedStandalone').onclick=async()=>{
 $('#aiAnalysis').onclick=async()=>{
   const button=$('#aiAnalysis');
   button.disabled=true;
-  $('#backupStatus').textContent='';
+  $('#analysisStatus').textContent='';
   try{
     await flushAutoSave();
     await mainDatabaseMutationQueue;
@@ -1270,10 +1207,10 @@ $('#aiAnalysis').onclick=async()=>{
       title:'KI-Analyse Gesundheits-Log',
       files:[file]
     });
-    $('#backupStatus').textContent='KI-Analyse wurde an das Teilen-Menü übergeben.';
+    $('#analysisStatus').textContent='KI-Analyse wurde an das Teilen-Menü übergeben.';
   }catch(error){
-    if(error&&error.name==='AbortError')$('#backupStatus').textContent='Teilen abgebrochen.';
-    else $('#backupStatus').textContent='KI-Analyse fehlgeschlagen: '+error.message;
+    if(error&&error.name==='AbortError')$('#analysisStatus').textContent='Teilen abgebrochen.';
+    else $('#analysisStatus').textContent='KI-Analyse fehlgeschlagen: '+error.message;
   }finally{
     button.disabled=false;
   }
