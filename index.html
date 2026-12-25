@@ -101,20 +101,6 @@
     </div>
   </div>
 
-  <div id="exportPinDialog" class="backup-pin-overlay hidden" role="dialog" aria-modal="true" aria-label="Export-PIN festlegen">
-    <div class="backup-pin-card">
-      <h2>Export verschlüsseln</h2>
-      <p>Gib eine vierstellige PIN ein, um diese Sicherungsdatei zu verschlüsseln. Der App-Schutz bleibt dabei unverändert.</p>
-      <label for="exportPinInput">Vierstellige PIN</label>
-      <input id="exportPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="4 Ziffern">
-      <p id="exportPinError" class="backup-pin-error" role="alert" aria-live="polite"></p>
-      <div class="backup-pin-actions">
-        <button type="button" class="secondary" id="exportPinCancel">Abbrechen</button>
-        <button type="button" class="primary" id="exportPinSubmit">Verschlüsselt exportieren</button>
-      </div>
-    </div>
-  </div>
-
   <div class="app-heading"><div class="app-brand"><button type="button" class="app-title-home" id="appTitleHome" aria-label="Zum Tagebuch"><img class="app-brand-logo" src="./gesundheitslog-logo.png" alt="Gesundheitslog"></button></div></div>
   
   
@@ -264,13 +250,21 @@
   </section>
   <section id="data" class="top-section hidden" data-view="data">
     <section class="section-first">
-      <p class="hint">Exportiere regelmäßig eine Sicherung oder importiere einen vorhandenen Datenstand. Zusätzlich erstellt die App nach erfolgreich gespeicherten Änderungen automatisch eine lokale interne Sicherung. Diese ersetzt keinen Export: Werden alle Website-Daten im Browser gelöscht oder geht das Gerät verloren, ist auch die interne Sicherung weg.</p>
+      <ul class="descList">
+        <li>Wichtig: Exportiere regelmäßig eine Sicherung deiner Daten. Dafür musst du deinen PIN eingeben.</li>
+        <li>Die App läuft aus Datenschutzgründen nur auf deinem Gerät und überträgt keine Daten über das Internet.</li>
+        <li>Werden die Website-Daten im Browser gelöscht oder geht das Gerät verloren, sind auch deine Daten weg.</li>
+        <li>Du erhältst einen Hinweis, falls du lange keine Sicherung erstellt hast.</li>
+      </ul>
       <p class="hint" id="backupAgeHint"></p>
       <p class="hint" id="persistHint"></p>
-      <div class="backup"><button class="primary" id="export">Daten exportieren</button><button class="primary secondary" id="exportEncryptedStandalone" type="button">Verschlüsselt exportieren (PIN)</button><button class="primary secondary" id="importButton">Daten importieren</button><button class="primary secondary" id="aiAnalysis" type="button">KI-Analyse</button><input class="hidden" type="file" id="importFile" accept="application/json"></div>
+      <div class="backup"><button class="primary" id="export">Daten exportieren</button><button class="primary button-blue" id="importButton">Daten importieren</button><input class="hidden" type="file" id="importFile" accept="application/json"></div>
       <p class="app-status" id="backupStatus" role="status" aria-live="polite"></p>
       <h1>Datenverwaltung</h1>
-      <p class="hint">Mit „Alle Daten löschen“ werden sämtliche Tagebucheinträge, Medikamente, Krankheiten und Ereignisse dauerhaft von diesem Gerät gelöscht. Exportiere vorher eine Sicherung, wenn du die Daten behalten möchtest.</p>
+      <ul class="descList">
+        <li>Mit „Alle Daten löschen“ werden sämtliche Tagebucheinträge, Medikamente, Krankheiten und Ereignisse dauerhaft von diesem Gerät gelöscht.</li>
+        <li>Exportiere vorher eine Sicherung, wenn du die Daten behalten möchtest.</li>
+      </ul>
       <button class="small btn-red" id="deleteAllData" type="button">Alle Daten löschen</button>
       <p class="app-status" id="deleteStatus" role="status" aria-live="polite"></p>
     </section>
@@ -280,6 +274,8 @@
     <section class="section-first">
       <p class="hint">Dein Verlauf der letzten 30 dokumentierten Tage.</p>
       <div id="chart" class="hint">Ab zwei Einträgen erscheint hier der Verlauf.</div><div class="chart-legend hint" aria-label="Farblegende"><div class="chart-legend-metrics"><span class="legend-mood">● Stimmung</span><span class="legend-drive">● Antrieb</span><span class="legend-joy">● Freude</span></div><div class="chart-legend-med"><span class="legend-med">● Bedarfsmedikament</span><span><input id="showNeedMedication" type="checkbox" aria-label="Bedarfsmedikament anzeigen" class="legend-checkbox"> anzeigen</span></div></div>
+      <button class="primary secondary" id="aiAnalysis" type="button">KI-Analyse</button>
+      <p class="app-status" id="analysisStatus" role="status" aria-live="polite"></p>
     </section>
   
   </section>
