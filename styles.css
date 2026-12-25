@@ -1020,9 +1020,7 @@ button[aria-pressed="true"] {
 }
 
 .app-version {
-  position: fixed;
-  inset-inline: 0;
-  bottom: max(8px, env(safe-area-inset-bottom));
+  padding-block: 8px max(8px, env(safe-area-inset-bottom));
   text-align: center;
   font-size: 11px;
   color: var(--mute);
