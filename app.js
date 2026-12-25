@@ -858,6 +858,7 @@ async function addFeelingCategory(kind,input){
     await persistFeelingCategories();
     input.value='';
     renderFeelingCategories();
+    fill(activeEntryDate);
     $('#status').textContent='Kategorie hinzugefügt.';
   }catch(error){$('#status').textContent='Kategorie konnte nicht gespeichert werden: '+error.message;}
   finally{addingFeelingCategory=false;}

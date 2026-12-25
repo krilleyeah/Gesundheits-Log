@@ -267,15 +267,19 @@ button[aria-pressed="true"] {
 
 .btn-red,
 .button-red,
-.menu-lock-button,
-.seg button[data-value="ja"] {
+.menu-lock-button {
   background: var(--danger);
   color: var(--danger-ink);
   border-color: var(--danger);
 }
 
-.button-blue,
-.seg button[data-value="nein"] {
+.seg button[data-value="ja"][aria-pressed="true"] {
+  background: var(--danger);
+  color: var(--danger-ink);
+  border-color: var(--danger);
+}
+
+.button-blue {
   background: var(--acc);
   color: var(--accink);
   border-color: var(--acc);
