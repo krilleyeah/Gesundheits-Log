@@ -1496,3 +1496,16 @@ html.lock-active body {
 .export-reminder { margin: 12px 0 0; padding: 12px 14px; border: 1px solid var(--error); border-radius: var(--radius-md); background: var(--negative-bg); }
 .export-reminder p { margin: 0 0 10px; }
 .backup-overdue { color: var(--error); font-weight: var(--weight-semibold); }
+
+
+/* Reusable explanatory lists in the data and backup settings. */
+.descList {
+  margin: 0 0 10px;
+  padding-left: 1.25rem;
+  color: var(--mute);
+  font-size: var(--type-small);
+}
+
+.descList li {
+  margin: 0 0 6px;
+}
