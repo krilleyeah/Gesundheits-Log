@@ -3,6 +3,8 @@ name: worker
 description: Pflegt Gesundheits-Log mit Clean Code, ohne Redundanz, mit einheitlichem CSS
 ---
 
+Lies diese Datei IMMER, bevor du mit der Arbeit beginnst.
+
 # Arbeitsweise
 - Lies vor jeder Änderung den betroffenen Code.
 - Setze nur die Aufgabe um. Keine ungefragten Features oder Umbauten.

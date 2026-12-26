@@ -1,23 +1,33 @@
-# Anweisungen für die Entwicklung (Gesundheits-Log)
+# Anweisungen für Gesundheits-Log
 
-## Projekt
-- Vanilla-JS-PWA ohne Build-Schritt: `index.html`, `app.js`, `styles.css`, `sw.js`, `crypto-worker.js`, `welcome-init.js`, `app-config.js`.
-- Unterseiten (Datenschutz, Impressum, Tests, Diagnose) nutzen `styles.css` mit `<body class="doc-page">`.
-- Alle Daten liegen lokal im Browser (IndexedDB, verschlüsselt mit PIN-abgeleitetem Schlüssel).
+Lies diese Datei IMMER, bevor du mit der Arbeit beginnst.
 
-## Arbeitsweise
-- Antworten auf Deutsch, kurz und knapp.
-- Direkt auf `main` arbeiten, committen und pushen.
-- Code-Kommentare immer auf Englisch, nur wo sie etwas klären.
+# Arbeitsweise
+- Lies vor jeder Änderung den betroffenen Code.
+- Setze nur die Aufgabe um. Keine ungefragten Features oder Umbauten.
+- Halte Änderungen klein. Frage bei Unklarheiten nach.
+- Neue Dateien oder Abhängigkeiten nur nach Rückfrage.
 
-## Version (wichtig)
-- Bei JEDER Änderung `VERSION` in `app-config.js` hochzählen (z. B. v2.113 → v2.114).
-- Das löst den Update-Check aus und benennt den Service-Worker-Cache um. Ohne Bump kommt das Update nicht an.
+# Clean Code
+- Suche zuerst nach vorhandenen Funktionen und nutze sie.
+- Keine Redundanz: Doppelte Logik zusammenführen.
+- Sprechende Namen, kleine Funktionen mit einer Aufgabe.
+- Unbenutzten Code entfernen, vorher alle Verwendungen prüfen.
+- Kommentare auf Englisch, nur wo sie das Warum erklären.
+- Behalte den bestehenden Tech-Stack bei.
 
-## Technische Regeln
-- CSP (`_headers`): keine Inline-Styles und keine Inline-Scripts (`script-src 'self'`, `style-src 'self'`).
-- Schriftgrößen fest (22/19/18/15 px), keine variablen Größen.
-- Nach Änderungen `node --check` auf alle JS-Dateien ausführen.
-- App-Sperre: nach 15 Minuten Inaktivität (`SESSION_TTL_MS`), Zeitstempel in `localStorage`.
-- Medikamente: Dosisänderungen stehen in `doseHistory`, die aktuelle Dosis wird daraus abgeleitet.
-- Neue Gefühlskategorien: nach `renderFeelingCategories()` immer `fill(activeEntryDate)` aufrufen.
+# CSS
+- Farben, Abstände, Radien und Schriften einheitlich.
+- Bestehende Klassen wiederverwenden.
+- Keine Inline-Styles, kein !important.
+- Cross-Platform-Layout: iPhone, Android und Desktop.
+
+# Daten und Sicherheit
+- Gespeicherte Daten dürfen nie verloren gehen.
+- Änderungen am Datenformat nur nach Rückfrage, mit Migration.
+- Nutzereingaben nie ungeprüft als HTML einfügen.
+
+# Abschluss
+- Prüfe, dass bestehende Funktionen weiter laufen.
+- Fasse kurz zusammen: was geändert, warum, was ich testen soll.
+- Version in `app-config.js` hochzählen.
