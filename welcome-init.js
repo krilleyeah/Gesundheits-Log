@@ -1,3 +1,4 @@
+// Runs first on the welcome page: decides before first paint whether the welcome screen is skipped.
 try {
   const params = new URLSearchParams(location.search);
   const returnToApp = params.get('return') === 'app';

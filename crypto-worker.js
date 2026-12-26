@@ -4,6 +4,7 @@
  */
 'use strict';
 
+// Error codes returned to the main thread in { ok:false, code }.
 const ERROR = {
   INVALID_MESSAGE: 'INVALID_MESSAGE',
   UNKNOWN_TYPE: 'UNKNOWN_TYPE',
@@ -13,6 +14,7 @@ const ERROR = {
   DECODE_FAILED: 'DECODE_FAILED'
 };
 
+// Throws an Error carrying a machine-readable code; the message handler converts it into a reply.
 function fail(code, message) {
   const err = new Error(message || code);
   err.code = code;
@@ -45,6 +47,7 @@ function requireSubtle() {
   }
 }
 
+// Hex-encoded SHA-256 of a string.
 async function sha256Hex(text) {
   requireSubtle();
   if (typeof text !== 'string') {
@@ -59,6 +62,7 @@ async function sha256Hex(text) {
   }
 }
 
+// Derives bitLength bits from the PIN with PBKDF2-SHA-256 and a base64 salt; returns them as base64.
 async function pbkdf2Bits(pin, saltB64, iterations, bitLength) {
   requireSubtle();
   if (typeof pin !== 'string' || !pin) {
@@ -102,6 +106,7 @@ async function pbkdf2Bits(pin, saltB64, iterations, bitLength) {
   }
 }
 
+// AES-GCM encryption with a fresh random IV; returns base64 ciphertext and IV.
 async function aesGcmEncrypt(plaintext, keyBitsB64) {
   requireSubtle();
   if (typeof plaintext !== 'string') {
@@ -131,6 +136,7 @@ async function aesGcmEncrypt(plaintext, keyBitsB64) {
   }
 }
 
+// Decrypts AES-GCM data; a wrong key or tampered data fails authentication and is reported as an error.
 async function aesGcmDecrypt(ciphertextB64, ivB64, keyBitsB64) {
   requireSubtle();
   try {
@@ -153,6 +159,7 @@ async function aesGcmDecrypt(ciphertextB64, ivB64, keyBitsB64) {
   }
 }
 
+// Posts the reply for request `id`; errors always carry a message and, if known, a code.
 function reply(id, ok, result, error, code) {
   const message = { id, ok };
   if (ok) message.result = result;
@@ -167,6 +174,7 @@ function reply(id, ok, result, error, code) {
   }
 }
 
+// Dispatches by message type; every request gets exactly one reply.
 self.onmessage = async event => {
   let id = null;
   try {

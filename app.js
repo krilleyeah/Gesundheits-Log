@@ -24,9 +24,12 @@ function renderAppVersion(){
   if(headingVersion)headingVersion.setAttribute('aria-label','App-Version '+APP_CONFIG.VERSION);
 }
 renderAppVersion();
+// Shorthand for document.querySelector.
 const $=s=>document.querySelector(s);
+// Last valid medication start date; used as a fallback if the date input is cleared before saving.
 let medStartDraft='';
 const medStartInput=$('#medStart');
+// Returns the value only if it is a real calendar date in YYYY-MM-DD form, otherwise ''.
 function normalizeMedStart(value){
   if(typeof value!=='string')return '';
   const v=value.trim();
@@ -48,6 +51,7 @@ let lastUpdateCheckAt=0;
 let serviceWorkerRegistration=null;
 let appDatabaseInitialized=false;
 
+// --- Persisted view state: remember the open tab and scroll position across update reloads ---
 async function storeCurrentView(tab,scrollY=window.scrollY){
   const view={tab,scrollY:Number.isFinite(scrollY)?scrollY:0};
   try{await writeStoredValue('appState','lastView',view);}
@@ -58,6 +62,7 @@ async function saveViewBeforeReload(){
   const view={tab:active?active.dataset.tab:'diary',scrollY:window.scrollY};
   await writeStoredValue('appState','lastView',view);
 }
+// Re-opens the saved tab and scroll position; silently ignores missing or invalid data.
 async function restoreViewAfterReload(){
   let saved=null;
   try{saved=await readStoredValue('appState','lastView');}
@@ -67,6 +72,8 @@ async function restoreViewAfterReload(){
   showTab(saved.tab);
   requestAnimationFrame(()=>window.scrollTo({top:Number.isFinite(saved.scrollY)?saved.scrollY:0,behavior:'instant'}));
 }
+// Fetches app-config.js without cache and compares its VERSION with the running one.
+// The attempted version is stored in sessionStorage so a failed update cannot cause a reload loop.
 async function checkForPublishedUpdate({force=false}={}){
   if(!appDatabaseInitialized)return;
   if(updateCheckPromise)return updateCheckPromise;
@@ -118,18 +125,24 @@ if('serviceWorker' in navigator){
     })
     .catch(error=>console.warn('Service Worker konnte nicht registriert werden:',error));
 }
+// IndexedDB name and schema version; a version bump needs a matching upgrade path in openDB().
 const DB_NAME='gesundheitstagebuch', DB_VERSION=4;
+// In-memory copies of the stored data: entries are keyed by date (YYYY-MM-DD).
 let db, entries={}, meds={list:[]}, conditions=[], events=[], current={}, editingMed=null, editingCondition=null, editingEvent=null, appliedEntryQuery="";
+// Rating scales of the diary as [key, label, hint].
 const fields=[['mood','Stimmung','1 = sehr schlecht, 10 = sehr gut'],['drive','Antrieb','1 = gar keiner, 10 = viel'],['joy','Freude','1 = keine, 10 = viel']];
+// Local-time date helpers (avoid the UTC shift of toISOString): iso() gives YYYY-MM-DD, de() gives DD.MM.YYYY.
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const de=s=>{const p=s.split('-');return p[2]+'.'+p[1]+'.'+p[0]};
 function localTodayISO(){return iso(new Date());}
+// Sets the date picker's max to today (local time) and returns today's date; called again on resume
+// because the calendar day may change while the app is in the background.
 function updateDiaryDateLimit(){
   const now=new Date();
   const todayISO=iso(now);
   $('#date').max=todayISO;
-  // Die separate Datumszeile im Kopfbereich wurde entfernt; der Datepicker bleibt aktiv.
+  // The separate date line in the header was removed; the date picker stays active.
   return todayISO;
 }
 let activeEntryDate=updateDiaryDateLimit();
@@ -142,6 +155,7 @@ function shiftDiaryDate(days){
   if(target>localTodayISO())return;
   changeDiaryDate(target);
 }
+// Switches the diary to the given date (never after today) after saving pending input.
 async function changeDiaryDate(target){
   if(!target||target>localTodayISO())return;
   await flushAutoSave();
@@ -164,7 +178,13 @@ $('#nextDiaryDay').addEventListener('click',()=>shiftDiaryDate(1));
 
 
 
+// --- Internal backups -------------------------------------------------------------------------
 // Keep the two newest verified internal snapshots with monotonically increasing revisions.
+// The localStorage keys below track the integrity state of the main database:
+//  - CHANGE_PENDING: a write has started but is not yet confirmed (a leftover flag means an interrupted write)
+//  - MAIN_DB_CHECKPOINT: fingerprint of the last confirmed database state
+//  - INTENTIONAL_CLEAR / LEGACY_AMBIGUOUS_MARKER: distinguish "user deleted everything" from data loss
+//  - RECOVERY_ACCEPTED / CONFLICT_DISMISSED: remember the user's decision in the recovery dialogs
 const INTERNAL_BACKUP_DB='gesundheitstagebuch-interne-sicherung';
 const INTERNAL_BACKUP_STORE='snapshots';
 const INTERNAL_BACKUP_KEEP=APP_CONFIG.INTERNAL_BACKUP_KEEP;
@@ -179,6 +199,7 @@ let internalBackupRunning=Promise.resolve();
 let mainDatabaseMutationQueue=Promise.resolve();
 let suppressInternalBackup=false;
 
+// Set before every database write; cleared again once the write is confirmed or failed.
 function markInternalBackupPending(){
   try{localStorage.setItem(INTERNAL_CHANGE_PENDING_KEY,String(Date.now()));}
   catch(error){throw new Error('Der Integritätsstatus konnte nicht vorbereitet werden. Die Änderung wurde nicht gespeichert.');}
@@ -188,6 +209,7 @@ function clearInternalBackupPending(){
   try{localStorage.removeItem(INTERNAL_CHANGE_PENDING_KEY);}catch(error){}
 }
 
+// SHA-256 (hex) over the canonical content signature of a backup object.
 async function backupSha256(data){
   if(!globalThis.crypto?.subtle)throw new Error('Die Integritätsprüfung ist in diesem Browser nicht verfügbar.');
   const bytes=new TextEncoder().encode(backupContentSignature(data));
@@ -200,6 +222,7 @@ async function mainDatabaseFingerprint(data){
   return backupSha256(snapshot);
 }
 
+// Stores the fingerprint of the current database state as the new "last confirmed" checkpoint.
 async function updateMainDatabaseCheckpoint(data){
   const snapshot=data||await exportBackup();
   if(!validateBackupData(snapshot))throw new Error('Der aktuelle Datenbestand ist nicht vollständig prüfbar.');
@@ -210,6 +233,8 @@ async function updateMainDatabaseCheckpoint(data){
   return fingerprint;
 }
 
+// Runs a main-database write serialized with all others: flags the change as pending first and
+// refreshes the integrity checkpoint after the transaction committed.
 function runMainDatabaseMutation(operation){
   const execute=async()=>{
     markInternalBackupPending();
@@ -269,6 +294,7 @@ async function readInternalBackupRecords(){
   }finally{backupDb.close();}
 }
 
+// Strict structural validation of a backup object (also used for imports); returns true only for a fully valid file.
 function validateBackupData(data){
   if(!data||typeof data!=='object'||Array.isArray(data)||
      data.format!=='gesundheitstagebuch-backup'||data.version!==3||
@@ -326,6 +352,7 @@ function normalizeDiaryEntryForJson(entry){
   return normalized;
 }
 
+// Validates a stored snapshot record (revision id, timestamp, checksum format) and its payload; null if unusable.
 function normalizeInternalBackupRecord(record){
   if(!record)return null;
   const data=normalizeBackupPayload(record.data);
@@ -349,6 +376,7 @@ function sortInternalBackupRecords(records){
   return records.sort((a,b)=>b.revision-a.revision||String(b.savedAt).localeCompare(String(a.savedAt)));
 }
 
+// Reads all snapshots, decrypts sealed ones and drops every record that fails structure or checksum checks.
 async function readVerifiedInternalBackupRecords(){
   const rawRecords=await readInternalBackupRecords();
   const verified=[];
@@ -380,6 +408,7 @@ function totalRecordCount(data){
   return data.entries.length+data.medications.length+data.conditions.length+data.events.length;
 }
 
+// JSON serialization with sorted keys so equal data always produces identical text (needed for stable hashes).
 function stableBackupSerialize(value){
   if(value===null)return 'null';
   if(value instanceof Date)return JSON.stringify(value.toISOString());
@@ -391,6 +420,7 @@ function stableBackupSerialize(value){
   return JSON.stringify(value);
 }
 
+// Canonical text of everything that belongs to the user's data; volatile fields (e.g. export time) are excluded.
 function backupContentSignature(data){
   const normalized=normalizeBackupPayload(data);
   if(!normalized)return '';
@@ -406,6 +436,8 @@ function backupContentSignature(data){
   });
 }
 
+// Writes a new encrypted snapshot. Refuses to run (and keeps all old snapshots) when the database is in an
+// unconfirmed or inconsistent state, so a broken state can never overwrite a good backup.
 async function writeInternalBackup(){
   if(suppressInternalBackup)return null;
   await flushAutoSave();
@@ -498,6 +530,7 @@ async function writeInternalBackup(){
   return committedRecord;
 }
 
+// Debounced snapshot after data changes; runs are chained so two snapshots never overlap.
 function scheduleInternalBackup(){
   if(suppressInternalBackup)return;
   clearTimeout(internalBackupTimer);
@@ -507,6 +540,7 @@ function scheduleInternalBackup(){
   },APP_CONFIG.INTERNAL_BACKUP_DEBOUNCE_MS);
 }
 
+// Writes a snapshot immediately (e.g. before the app goes to the background).
 async function flushInternalBackup(){
   clearTimeout(internalBackupTimer);
   internalBackupTimer=null;
@@ -514,6 +548,8 @@ async function flushInternalBackup(){
   await internalBackupRunning;
 }
 
+// Replaces the main database with a verified snapshot. Snapshot writing is suppressed meanwhile so the
+// restore cannot trigger a new snapshot of half-restored data.
 async function restoreInternalBackupRecord(record){
   suppressInternalBackup=true;
   try{
@@ -527,6 +563,9 @@ async function restoreInternalBackupRecord(record){
   }finally{suppressInternalBackup=false;}
 }
 
+// Asks the user how to resolve a mismatch between the main database and the last confirmed state:
+// leave everything unchanged (0), keep the current data (K), or restore a numbered snapshot.
+// Nothing is ever overwritten without an explicit choice.
 async function resolveInternalBackupConflict(currentData,records,reason,{allowKeepCurrent=true}={}){
   const choices=records.map((record,index)=>{
     const date=record.savedAt?new Date(record.savedAt).toLocaleString('de-DE'):'Zeit unbekannt';
@@ -556,6 +595,10 @@ async function resolveInternalBackupConflict(currentData,records,reason,{allowKe
   await restoreInternalBackupRecord(records[index]);
 }
 
+// Startup integrity check. Compares the fingerprint of the main database with the last confirmed checkpoint:
+//  - match: normal case, only refresh the snapshot if it is outdated
+//  - no checkpoint / mismatch / interrupted write / unexpectedly empty database: ask the user (see above)
+//  - intentional "delete all": accept the empty state and take a fresh snapshot
 async function restoreInternalBackupIfNeeded(){
   // A confirmed checkpoint with no interrupted-change markers is the normal fast path.
   // Full snapshot verification remains available whenever the state is ambiguous.
@@ -665,11 +708,15 @@ async function restoreInternalBackupIfNeeded(){
     'Der gespeicherte Integritätsprüfpunkt stimmt nicht mit den aktuell gelesenen Daten überein.');
 }
 
+// --- Main database access -----------------------------------------------------------------------
+// Stores: entries (key: date), meds/conditions/events (key: id), profile and appState (key/value records).
+// readStoredValue / writeStoredValue / deleteStoredValue handle the small key/value stores.
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('entries'))d.createObjectStore('entries',{keyPath:'date'});if(!d.objectStoreNames.contains('meds'))d.createObjectStore('meds',{keyPath:'id'});if(!d.objectStoreNames.contains('conditions'))d.createObjectStore('conditions',{keyPath:'id'});if(!d.objectStoreNames.contains('events'))d.createObjectStore('events',{keyPath:'id'});if(!d.objectStoreNames.contains('profile'))d.createObjectStore('profile',{keyPath:'key'});if(!d.objectStoreNames.contains('appState'))d.createObjectStore('appState',{keyPath:'key'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 function readStoredValue(store,key){return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readonly');const request=transaction.objectStore(store).get(key);request.onsuccess=()=>{const record=request.result;(async()=>{try{const decoded=store==='profile'&&[1,2].includes(record?.__encrypted)?await decryptRecord('profile',record):record;resolve(decoded?decoded.value??null:null);}catch(error){reject(error);}})();};request.onerror=()=>reject(request.error);transaction.onerror=()=>reject(transaction.error);});}
 async function writeStoredValue(store,key,value){const record={key,value};const stored=store==='profile'?await encryptRecord('profile',record):record;return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readwrite');transaction.objectStore(store).put(stored);transaction.oncomplete=()=>resolve();transaction.onerror=()=>reject(transaction.error);transaction.onabort=()=>reject(transaction.error||new Error('Speichern abgebrochen'));});}
 async function deleteStoredValue(store,key){return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readwrite');transaction.objectStore(store).delete(key);transaction.oncomplete=()=>resolve();transaction.onerror=()=>reject(transaction.error);transaction.onabort=()=>reject(transaction.error||new Error('Löschen abgebrochen'));});}
 function safeJsonParse(text){try{return JSON.parse(text);}catch(error){return null;}} // a broken legacy value must not stop the app from starting
+// One-time migration of values that older versions kept in localStorage into IndexedDB.
 async function migrateLegacyLocalStorage(){
   const profileKey='gesundheitslog_my_data';
   const legacyProfile=localStorage.getItem(profileKey);
@@ -687,6 +734,9 @@ async function migrateLegacyLocalStorage(){
   if(legacyWelcome!==null){if(await readStoredValue('appState','welcomeSeen')===null)await writeStoredValue('appState','welcomeSeen',legacyWelcome);if(await readStoredValue('appState','welcomeSeen')!==null)localStorage.removeItem('gesundheitslog_welcome_seen_v2');}
 }
 
+// --- Encryption of stored records ---------------------------------------------------------------
+// Key version 1 is the old built-in key (legacy data only); version 2 is the key created by the PIN setup.
+// Encrypted records carry an "__encrypted" marker with the key version; other records are read as plaintext.
 const LEGACY_HEALTH_DATA_KEY_PROMISE=(async()=>{const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('Gesundheits-Log fixed local data key v1 - embedded'));return crypto.subtle.importKey('raw',digest,{name:'AES-GCM'},false,['encrypt','decrypt']);})();
 let HEALTH_DATA_KEY_PROMISE=LEGACY_HEALTH_DATA_KEY_PROMISE;
 let HEALTH_DATA_KEY_VERSION=1;
@@ -694,6 +744,7 @@ const ENCRYPTED_STORES=new Set(['entries','meds','conditions','events']);
 function recordKeyField(store){return store==='entries'?'date':store==='profile'||store==='appState'?'key':'id';}
 async function encryptRecord(store,value,keyOverride){const key=keyOverride||await HEALTH_DATA_KEY_PROMISE;const version=keyOverride?2:HEALTH_DATA_KEY_VERSION;const iv=crypto.getRandomValues(new Uint8Array(12));const plaintext=new TextEncoder().encode(JSON.stringify(value));const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plaintext);return {[recordKeyField(store)]:value[recordKeyField(store)],__encrypted:version,iv:bytesToBase64(iv),ciphertext:bytesToBase64(new Uint8Array(ciphertext))};}
 async function decryptRecord(store,value){if(!value||![1,2].includes(value.__encrypted))return value;const key=value.__encrypted===1?await LEGACY_HEALTH_DATA_KEY_PROMISE:await HEALTH_DATA_KEY_PROMISE;const plaintext=await crypto.subtle.decrypt({name:'AES-GCM',iv:base64ToBytes(value.iv)},key,base64ToBytes(value.ciphertext));return JSON.parse(new TextDecoder().decode(plaintext));}
+// Re-encrypts all remaining legacy (plaintext or version 1) records with the PIN-based key.
 async function migrateHealthDataEncryption(){
   // Version 2 is written only after the complete PIN-based migration succeeds.
   // New writes are encrypted automatically, so a full-store scan is unnecessary.
@@ -711,6 +762,7 @@ async function migrateHealthDataEncryption(){
     await new Promise((resolve,reject)=>{const transaction=db.transaction('profile','readwrite');transaction.objectStore('profile').put(encrypted);transaction.oncomplete=resolve;transaction.onerror=()=>reject(transaction.error);transaction.onabort=()=>reject(transaction.error||new Error('Profilverschlüsselung abgebrochen.'));});
   }
 }
+// Reads a whole store in one read-only transaction and decrypts the records of encrypted stores.
 function getAll(store){
   return new Promise((resolve,reject)=>{
     let transaction;
@@ -751,6 +803,7 @@ function getAll(store){
   });
 }
 async function put(store,value){const stored=ENCRYPTED_STORES.has(store)?await encryptRecord(store,value):value;return new Promise((resolve,reject)=>{const transaction=db.transaction(store,'readwrite');transaction.objectStore(store).put(stored);transaction.oncomplete=resolve;transaction.onerror=()=>reject(transaction.error||new Error('Speichervorgang fehlgeschlagen.'));transaction.onabort=()=>reject(transaction.error||new Error('Speichervorgang wurde abgebrochen.'));});}
+// "Delete all data": the intentional-clear marker lets the next startup tell this apart from data loss.
 $('#deleteAllData').addEventListener('click',async()=>{
   const warning='Alle Tagebucheinträge, Medikamente, Krankheiten und Ereignisse werden dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden. Möchtest du wirklich alle Daten löschen?';
   if(!confirm(warning))return;
@@ -803,12 +856,17 @@ profileFields.forEach(id=>{
 });
 document.getElementById('saveProfile').addEventListener('click',async()=>{const data=collectProfile();if(!data.profileName){document.getElementById('profileName').reportValidity();document.getElementById('profileStatus').textContent='Bitte den Namen eintragen.';return;}try{await saveProfileData(data);document.getElementById('profileStatus').textContent='Meine Daten gespeichert.';}catch(error){document.getElementById('profileStatus').textContent='Speichern fehlgeschlagen: '+error.message;}});
 updateEmergencyCallLink();
+// Builds the 1-10 button rows for mood, drive and joy; clicking the selected number again clears it.
 function buildRatings(){fields.forEach(([key,label,hint])=>{const wrap=document.createElement('div');wrap.className='field';wrap.innerHTML=`<div class="rating-heading"><h1>${label}</h1><span class="hint">${hint}</span></div><div class="rating" data-key="${key}"></div>`;for(let i=1;i<=10;i++){const b=document.createElement('button');b.type='button';b.textContent=i;b.className='rating-number';b.setAttribute('aria-pressed','false');b.onclick=async()=>{current[key]=current[key]===i?null:i;paintRatings();await saveEntryNow();};wrap.querySelector('.rating').append(b);}$('#ratings').append(wrap);});}
+// Syncs the pressed state of the rating buttons with the values in "current".
 function paintRatings(){document.querySelectorAll('.rating').forEach(r=>r.querySelectorAll('button.rating-number').forEach((b,i)=>{b.setAttribute('aria-pressed','false');b.classList.remove('rating-number-selected');const value=current[r.dataset.key];const selected=typeof value==='number'&&Number.isInteger(value)&&value>=1&&value<=10&&value===i+1;if(selected){b.setAttribute('aria-pressed','true');b.classList.add('rating-number-selected');}}));}
+// As-needed medication toggle ('ja' / 'nein' / null); the details field is only shown for 'ja'.
 function setAsNeededMedication(v){current.asNeededMedication=v;$('#needMedication').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.value===v?'true':'false'));$('#needMedicationDetails').classList.toggle('hidden',v!=='ja');}
 $('#needMedication').querySelectorAll('button').forEach(b=>b.onclick=()=>{setAsNeededMedication(current.asNeededMedication===b.dataset.value?null:b.dataset.value);scheduleAutoSave();});
+// --- Feeling categories: user-editable checkbox lists (negative / positive) in the diary ---
 const DEFAULT_FEELING_CATEGORIES={negative:['Traurigkeit','Hilflosigkeit','Einsamkeit'],positive:['Freude','Zuversicht','Verbundenheit']};
 let feelingCategories={negative:[...DEFAULT_FEELING_CATEGORIES.negative],positive:[...DEFAULT_FEELING_CATEGORIES.positive]};
+// Trims, de-duplicates and validates stored categories; falls back to the defaults for invalid data.
 function normalizeFeelingCategories(value){
   const clean=list=>Array.isArray(list)?[...new Set(list.filter(item=>typeof item==='string').map(item=>item.trim()).filter(Boolean))]:null;
   const negative=clean(value?.negative),positive=clean(value?.positive);
@@ -818,6 +876,7 @@ async function persistFeelingCategories(){
   await runMainDatabaseMutation(()=>writeStoredValue('profile','feelingCategories',feelingCategories));
   scheduleInternalBackup();
 }
+// Rebuilds the checkbox lists. Checkbox states are lost by this, so callers re-apply them with fill().
 function renderFeelingCategories(){
   for(const [kind,id] of [['negative','negativeFeelings'],['positive','positiveFeelings']]){
     const container=$('#'+id);
@@ -844,6 +903,7 @@ function renderFeelingCategories(){
     });
   }
 }
+// Adds a category (case-insensitive duplicate check); the flag prevents double submits while saving.
 let addingFeelingCategory=false;
 async function addFeelingCategory(kind,input){
   if(addingFeelingCategory)return;
@@ -870,13 +930,22 @@ for(const [kind,id,buttonId] of [['negative','negativeOther','saveNegativeCatego
   button.addEventListener('click',()=>addFeelingCategory(kind,input));
   input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();addFeelingCategory(kind,input);}});
 }
+// Loads the entry of a date into the diary form (empty form if there is none).
 function fill(date){const e=entries[date]||{};current={mood:e.mood??null,drive:e.drive??null,joy:e.joy??null,asNeededMedication:e.asNeededMedication??'nein'};paintRatings();['negativeFeelings','positiveFeelings'].forEach(id=>{const chosen=e[id]||[];document.querySelectorAll('#'+id+' input[type=checkbox]').forEach(c=>c.checked=chosen.includes(c.value));});$('#negativeOther').value='';$('#positiveOther').value='';$('#sleep').value=e.sleep||'';$('#sys').value=e.sys??'';$('#dia').value=e.dia??'';$('#pulse').value=e.pulse??'';$('#needMedicationText').value=e.asNeededMedicationDetails||'';$('#medChanges').value=e.medChanges||'';$('#notes').value=e.notes||'';resizeDiaryNotes();setAsNeededMedication(e.asNeededMedication??'nein');}
+// Grows the notes textarea to fit its content.
 function resizeDiaryNotes(){const field=$('#notes');if(!field)return;field.style.height='auto';const contentHeight=field.scrollHeight;field.style.height=Math.max(contentHeight,160)+'px';}
+// Number input value, or null when the field is empty.
 const num=id=>$(id).value.trim()===''?null:Number($(id).value);
+// --- Diary auto-save: input is saved after a short pause; autoSaveInProgress lets callers wait for a running save ---
 let autoSaveTimer=null,autoSaveInProgress=Promise.resolve();
+// Collects the form into an entry object. Selected feelings that no longer exist as categories are kept
+// from the stored entry, so deleting a category never rewrites past diary days.
 function buildEntry(){const date=activeEntryDate||$('#date').value;const selectedNeed=$('#needMedication').querySelector('button[aria-pressed="true"]');const previous=entries[date]||{};const selectedFeelings=kind=>{const selected=[...document.querySelectorAll('#'+kind+'Feelings input:checked')].map(c=>c.value);const available=feelingCategories[kind];const historical=(previous[kind+'Feelings']||[]).filter(value=>!available.includes(value));return [...new Set([...selected,...historical])];};return {date,...current,asNeededMedication:selectedNeed?.dataset.value??null,negativeFeelings:selectedFeelings('negative'),positiveFeelings:selectedFeelings('positive'),negativeOther:previous.negativeOther||'',positiveOther:previous.positiveOther||'',sleep:$('#sleep').value.trim(),sys:num('#sys'),dia:num('#dia'),pulse:num('#pulse'),asNeededMedicationDetails:$('#needMedicationText').value.trim(),medChanges:$('#medChanges').value.trim(),notes:$('#notes').value.trim(),updatedAt:Date.now()};}
+// Saves the current form immediately; future dates are refused.
 async function saveEntryNow(){const date=activeEntryDate||$('#date').value;if(!date){$('#status').textContent='Bitte zuerst ein Datum auswählen.';return;}if(date>localTodayISO()){$('#status').textContent='Zukünftige Tage können nicht gespeichert werden.';return;}const e=buildEntry();const save=async()=>{try{await runMainDatabaseMutation(()=>put('entries',e));entries[date]=e;scheduleInternalBackup();renderChart();renderBackupReminder();$('#status').textContent='Gespeichert.';}catch(err){$('#status').textContent='Speichern fehlgeschlagen: '+err.message;throw err;}};autoSaveInProgress=autoSaveInProgress.then(save,save);return autoSaveInProgress;}
+// Debounced save while typing (see AUTO_SAVE_DEBOUNCE_MS in app-config.js).
 function scheduleAutoSave(){if(autoSaveTimer)clearTimeout(autoSaveTimer);$('#status').textContent='Speichert …';autoSaveTimer=setTimeout(()=>{autoSaveTimer=null;saveEntryNow().catch(err=>console.error('Automatisches Speichern fehlgeschlagen',err));},APP_CONFIG.AUTO_SAVE_DEBOUNCE_MS);}
+// Saves any pending input right now; call before switching date, tab or taking a snapshot.
 async function flushAutoSave(){if(autoSaveTimer){clearTimeout(autoSaveTimer);autoSaveTimer=null;await saveEntryNow();}else await autoSaveInProgress;}
 $('#date').onchange=async()=>{
   // Close the native date picker after a date has been selected.
@@ -901,6 +970,7 @@ $('#notes').addEventListener('input',resizeDiaryNotes);
 $('#notes').addEventListener('focus',resizeDiaryNotes);
 $('#notes').addEventListener('blur',()=>{resizeDiaryNotes();});
 document.querySelectorAll('#negativeFeelings input,#positiveFeelings input').forEach(el=>el.addEventListener('change',scheduleAutoSave));
+// Short text summary of an entry for the history list.
 function summary(e){const a=[];if(e.mood)a.push('Stimmung '+e.mood);if(e.drive)a.push('Antrieb '+e.drive);if(e.joy)a.push('Freude '+e.joy);const b=[];if(e.sleep)b.push('Schlaf: '+e.sleep);if(e.sys!=null&&e.dia!=null)b.push('Blutdruck '+e.sys+'/'+e.dia);if(e.pulse!=null)b.push('Puls '+e.pulse);if(e.negativeFeelings?.length)b.push('Negative Gefühle: '+e.negativeFeelings.join(', '));if(e.negativeOther)b.push('Anderes negatives Gefühl: '+e.negativeOther);if(e.positiveFeelings?.length)b.push('Positive Gefühle: '+e.positiveFeelings.join(', '));if(e.positiveOther)b.push('Anderes positives Gefühl: '+e.positiveOther);if(e.asNeededMedication==='ja')b.push('Bedarfsmedikament: ja'+(e.asNeededMedicationDetails?' ('+e.asNeededMedicationDetails+')':''));if(e.asNeededMedication==='nein')b.push('Bedarfsmedikament: nein');return [...a,...b];}
 function searchableEntryText(e,date){
   // Search all stored values recursively, not only the currently visible summary.
@@ -923,7 +993,9 @@ function searchableEntryText(e,date){
   return values.join(' ').normalize('NFC').toLocaleLowerCase('de-DE');
 }
 function appendSearchHighlight(parent,text,query){if(!query){parent.textContent=text;return;}const escaped=query.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),re=new RegExp(escaped,'giu');let last=0,match;while((match=re.exec(text))!==null){if(match.index>last)parent.append(document.createTextNode(text.slice(last,match.index)));const strong=document.createElement('strong');strong.className='search-hit';strong.textContent=match[0];parent.append(strong);last=match.index+match[0].length;if(!match[0].length)re.lastIndex++;}if(last<text.length)parent.append(document.createTextNode(text.slice(last)));if(!parent.childNodes.length)parent.textContent=text;}
+// Renders the entry list (newest first) and applies the active search query with highlighting.
 function renderEntries(){const box=$('#entries'),query=appliedEntryQuery,allKeys=Object.keys(entries).sort().reverse();box.innerHTML='';if(!query){box.className='hint';box.textContent='Gib einen Suchbegriff ein und tippe auf „Suchen“.';$('#searchCount').textContent='';return;}if(!allKeys.length){box.textContent='Noch keine Einträge vorhanden.';box.className='hint';$('#searchCount').textContent='';return;}const keys=allKeys.filter(date=>searchableEntryText(entries[date],date).includes(query));$('#searchCount').textContent=`${keys.length} Such${keys.length===1?'ergebnis':'ergebnisse'} gefunden.`;if(!keys.length){box.textContent='Keine passenden Einträge gefunden.';box.className='hint';return;}box.className='';keys.forEach(date=>{const e=entries[date],div=document.createElement('div');div.className='entry';const title=document.createElement('b');title.textContent=de(date);div.append(title);[...summary(e),e.medChanges?'Medikamente: '+e.medChanges:'',e.notes?'Notiz: '+e.notes:''].filter(Boolean).forEach(t=>{const p=document.createElement('p');appendSearchHighlight(p,t,query);div.append(p);});box.append(div);});}
+// While a search is active: lists the matching days that have a mood rating as expandable details.
 function renderMoodDays(){
   const box=$('#moodDays');
   const section=$('#moodDaysSection');
@@ -963,6 +1035,7 @@ function renderMoodDays(){
     details.append(content);box.append(details);
   });
 }
+// Line chart of the last 30 entries (mood, drive, joy, optional as-needed medication) drawn as inline SVG.
 function renderChart(){
   const keys=Object.keys(entries).sort().slice(-30),box=$('#chart');
   if(keys.length<2){box.textContent='Ab zwei Einträgen erscheint hier der Verlauf.';return;}
@@ -989,6 +1062,8 @@ function renderChart(){
   }
   box.replaceChildren(svg);
 }
+// --- Medications ---
+// Renders the medication list with dose history and the dose-change / edit / delete actions.
 function renderMeds(){
   const box=$('#medList');box.innerHTML='';
   if(!meds.list.length){box.textContent='Noch keine Medikamente eingetragen.';box.className='hint';return;}
@@ -1056,12 +1131,14 @@ function normalizeDoseHistory(list){
     .sort((x,y)=>x.date.localeCompare(y.date)||x.index-y.index)
     .map(({date,dose,from})=>({date,dose,from}));
 }
+// Sorts the history by date, rebuilds each "from" value and derives the current dose from the latest change.
 function rebuildDoseHistory(m){
   const history=normalizeDoseHistory(m.doseHistory);
   let previous=m.startDose||'';
   history.forEach(change=>{change.from=previous;previous=change.dose;});
   return {...m,doseHistory:history,dose:history.length?history[history.length-1].dose:(m.startDose??m.dose),startDose:history.length?m.startDose||'':''};
 }
+// Inline form below a medication to record a new dose and the date it applies from.
 function buildDoseChangeForm(index){
   const form=document.createElement('div');form.className='dose-change-form';
   const doseLabel=document.createElement('label');doseLabel.textContent='Neue Dosis';
@@ -1098,6 +1175,7 @@ function normalizeMedication(m){
     doseHistory:normalizeDoseHistory(m.doseHistory)
   };
 }
+// Replaces the whole "meds" store with the given list in one transaction (the list is small).
 async function saveMeds(nextList){
   const sourceList=Array.isArray(nextList)?nextList:meds.list;
   const normalizedList=sourceList.map(normalizeMedication);
@@ -1147,6 +1225,7 @@ $('#entrySearch').addEventListener('keydown',event=>{if(event.key==='Enter'){eve
 $('#clearEntrySearch').addEventListener('click',()=>{$('#entrySearch').value='';appliedEntryQuery='';$('#searchInputArea').classList.remove('is-hidden');renderEntries();renderMoodDays();$('#searchCount').textContent='';$('#entrySearch').focus();});
 $('#showNeedMedication').addEventListener('change',renderChart);
 function render(){renderEntries();renderMoodDays();renderChart();}
+// Reads all stores in ONE read transaction (consistent snapshot) and builds the version-3 backup object.
 async function exportBackup(){
   const snapshot=await new Promise((resolve,reject)=>{
     const transaction=db.transaction(['entries','meds','conditions','events'],'readonly');
@@ -1202,6 +1281,7 @@ async function downloadBackupFile(json,filename){
   document.querySelector('.backup').appendChild(link);
   return 'link';
 }
+// Export flow: flush input, snapshot, encrypt with the data key, then hand the file to the user.
 async function performBackupExport(){
   await flushAutoSave();
   await mainDatabaseMutationQueue;
@@ -1294,6 +1374,8 @@ $('#aiAnalysis').onclick=async()=>{
   }
 };
 $('#importButton').onclick=()=>$('#importFile').click();
+// Validates a backup completely before touching the database, then replaces all data in ONE transaction
+// and verifies the result afterwards. On any error the previous data stays intact.
 async function importBackupAtomically(data,{recovery=false}={}){
   if(!data||typeof data!=='object'||Array.isArray(data)||data.format!=='gesundheitstagebuch-backup'||data.version!==3||!Array.isArray(data.entries)||(!recovery&&data.entries.length===0))throw new Error('Das ist keine gültige Sicherungsdatei: Es muss mindestens ein gültiger Tagebucheintrag vorhanden sein und die Formatversion muss 3 sein.');
   for(const [field,label] of [['medications','Medikamente'],['conditions','Krankheiten'],['events','Ereignisse']]){
@@ -1347,6 +1429,7 @@ async function importBackupAtomically(data,{recovery=false}={}){
   renderBackupReminder();
   if(!recovery&&!suppressInternalBackup)scheduleInternalBackup();
 }
+// Asks for the PIN in a dialog; resolves with the PIN, or null when cancelled.
 function requestBackupPin(data){
   return new Promise(resolve=>{
     const dialog=$('#backupPinDialog');
@@ -1423,6 +1506,7 @@ $('#importFile').onchange=async ev=>{
   finally{ev.target.value='';}
 };
 
+// --- Conditions and events: simple lists, each save replaces the whole store ---
 function renderConditions(){
   const box=$('#conditionList');box.innerHTML='';
   if(!conditions.length){box.className='hint';box.textContent='Noch keine Krankheiten eingetragen.';return;}
@@ -1557,12 +1641,13 @@ document.getElementById('appTitleHome').addEventListener('click',()=>{
 });
 document.addEventListener('click',ev=>{if(!mainMenu.contains(ev.target))closeMainMenu();});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeMainMenu();});
-// ---------- App-Schutz (Biometrie + 4-stellige PIN, 1h Sitzung) ----------
+// ---------- App lock (biometrics + 4-digit PIN, 15 minutes of inactivity) ----------
 const SECURITY_UNLOCK_MS=APP_CONFIG.SESSION_TTL_MS; // lock after this much inactivity / time away (15 minutes)
 const SECURITY_UNLOCK_KEY='gesundheitslog_last_active';
 const LEGACY_UNLOCK_KEY='gesundheitslog_unlock_until';
 let securityConfig={enabled:false,pinHash:null,pinSalt:null,biometric:false,credentialId:null};
 
+// Salted hash of the PIN, used only to verify the entry; the data key is derived separately.
 async function hashPin(pin,saltB64){
   const enc=new TextEncoder();
   let salt;
@@ -1687,6 +1772,7 @@ async function decryptBackupFile(data,key){
   }
 }
 
+// Reads the lock settings (PIN hash, salt, biometric credential) from the profile store.
 async function loadSecurityConfig(){
   try{
     const raw=await readStoredValue('appState','security');
@@ -1712,6 +1798,7 @@ async function saveSecurityConfig(){
   });
 }
 
+// True while the last recorded activity is younger than SECURITY_UNLOCK_MS.
 function isUnlockValid(){
   try{
     // The timestamp of the last activity lives in localStorage so it survives iOS killing the PWA
@@ -1757,6 +1844,7 @@ function showPinFallback(message){
   setTimeout(()=>{$('#lockPinInput')?.focus();},50);
 }
 
+// Shows the lock screen and hides the app content behind it.
 function showLockScreen(){
   const screen=$('#lockScreen');
   if(!screen)return;
@@ -1784,6 +1872,7 @@ function hideLockScreen(){
   document.documentElement.classList.remove('lock-active');
 }
 
+// Locks immediately: saves pending input first, then drops the unlock state and the in-memory key.
 async function lockAppNow(){
   await loadSecurityConfig();
   if(!securityConfig.enabled||!securityConfig.pinHash){
@@ -1850,6 +1939,7 @@ function registerPinFailure(){
   try{localStorage.setItem(PIN_THROTTLE_KEY,JSON.stringify(state));}catch(error){}
 }
 function clearPinThrottle(){try{localStorage.removeItem(PIN_THROTTLE_KEY);}catch(error){}}
+// Verifies the PIN (respecting the back-off), then loads the data key and unlocks the app.
 async function tryPinUnlock(pin){
   if(!/^\d{4}$/.test(pin)){
     $('#lockError').textContent='Bitte 4 Ziffern eingeben.';
@@ -1884,6 +1974,7 @@ async function tryPinUnlock(pin){
   return true;
 }
 
+// Registers a platform authenticator (Face ID / Touch ID) as a convenience unlock; the PIN remains the fallback.
 async function registerBiometric(){
   if(!window.PublicKeyCredential)return null;
   try{
@@ -1929,6 +2020,7 @@ function updateSecurityUI(){
   }
 }
 
+// Startup gate: shows the lock screen unless the inactivity window is still valid.
 async function ensureAppUnlocked(){
   await loadSecurityConfig();
   updateSecurityUI();
@@ -1947,7 +2039,7 @@ async function ensureAppUnlocked(){
   showLockScreen();
 }
 
-// Event-Listener für Lock-Screen und Settings
+// Event listeners for the lock screen and the security settings
 document.getElementById('lockPinBtn')?.addEventListener('click',async()=>{
   await tryPinUnlock($('#lockPinInput').value.trim());
 });
@@ -1979,8 +2071,8 @@ document.getElementById('lockForceLoginBtn')?.addEventListener('click',async()=>
   }
 });
 
-// PIN-Felder sind bewusst keine Passwort-Manager-Neuanlage: beide Eingaben
-// werden als dieselbe vierstellige numerische PIN behandelt und vor dem Speichern verglichen.
+// The PIN fields are deliberately not treated as new-password fields (no password manager prompts):
+// both inputs are the same four-digit numeric PIN and are compared before saving.
 ['securityPinNew','securityPinConfirm'].forEach(id=>{
   const field=document.getElementById(id);
   field?.addEventListener('input',()=>{
