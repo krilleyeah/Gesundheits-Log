@@ -691,6 +691,14 @@ button[aria-pressed="true"] {
   opacity: 0.78;
 }
 
+#medList .entry {
+  padding: 22px 0;
+}
+
+#medList .actions {
+  margin-top: 14px;
+}
+
 .med-stop-field {
   margin-top: 8px;
 }
@@ -1248,8 +1256,10 @@ button[aria-pressed="true"] {
   }
 }
 
-html:not(.welcome-seen),
-html:not(.welcome-seen) body {
+/* Only the app page (it contains the welcome overlay) locks scrolling before the welcome screen is dismissed;
+   sub-pages such as Impressum and Datenschutz must scroll normally. */
+html:not(.welcome-seen):has(#welcomeScreen),
+html:not(.welcome-seen):has(#welcomeScreen) body {
   overflow: hidden;
   overscroll-behavior: none;
 }
