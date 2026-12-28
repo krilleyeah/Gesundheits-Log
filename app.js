@@ -148,6 +148,10 @@ function updateDiaryDateLimit(){
 let activeEntryDate=updateDiaryDateLimit();
 $('#date').value=activeEntryDate;
 function setEntryDateToToday(){activeEntryDate=updateDiaryDateLimit();$('#date').value=activeEntryDate;}
+// A long-running app (especially an iOS PWA that is only frozen, not restarted) may miss resume events and keep
+// yesterday's max. Refresh it right before the picker opens and once a minute so today is always selectable.
+['pointerdown','touchstart','focus'].forEach(type=>$('#date').addEventListener(type,updateDiaryDateLimit,{passive:true}));
+setInterval(()=>{if(document.visibilityState==='visible')updateDiaryDateLimit();},60000);
 function shiftDiaryDate(days){
   const currentDate=new Date(activeEntryDate+'T12:00:00');
   currentDate.setDate(currentDate.getDate()+days);
