@@ -2397,8 +2397,11 @@ init().then(async()=>{
     document.documentElement.classList.add('welcome-seen');
     $('#welcomeScreen').classList.add('hidden');
     try{sessionStorage.setItem('gesundheitslog_welcome_seen_tab','1');}catch(error){}
+    // Lets welcome-init.js release the scroll lock immediately on the next start (see there).
+    try{localStorage.setItem('gesundheitslog_setup_done','1');}catch(error){}
   }else{
     document.documentElement.classList.remove('welcome-seen');
+    try{localStorage.removeItem('gesundheitslog_setup_done');}catch(error){}
     $('#welcomeScreen').classList.remove('hidden');
     $('#welcomePages').scrollLeft=0;
     updateSecurityUI();

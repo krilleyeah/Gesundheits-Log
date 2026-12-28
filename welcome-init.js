@@ -9,7 +9,9 @@ try {
     sessionStorage.removeItem(key);
   }
 
-  if (sessionStorage.getItem(key) === '1' || returnToApp) {
+  // A finished setup is remembered across browser restarts. Without this, every cold start keeps the page
+  // scroll-locked (and the welcome overlay visible) until the async database init has finished.
+  if (sessionStorage.getItem(key) === '1' || returnToApp || localStorage.getItem('gesundheitslog_setup_done') === '1') {
     document.documentElement.classList.add('welcome-seen');
     if (returnToApp) sessionStorage.setItem(key, '1');
   }
