@@ -1056,7 +1056,8 @@ button[aria-pressed="true"] {
 
 .welcome-screen {
   /* Reset global section styling so the overlay fills the viewport cleanly. */
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   border: 0;
   margin: 0;
   padding-top: 0;
@@ -1074,13 +1075,13 @@ button[aria-pressed="true"] {
     max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   background: var(--bg);
   color: var(--ink);
-  overscroll-behavior: none;
+  overscroll-behavior: contain;
   text-align: center;
 }
 
 .welcome-content {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
@@ -1090,11 +1091,11 @@ button[aria-pressed="true"] {
 }
 
 .welcome-pages {
-  display: block;
-  flex: 1 1 auto;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
   width: 100%;
   min-height: 0;
-  overflow: hidden;
 }
 
 .welcome-page {
@@ -1103,14 +1104,13 @@ button[aria-pressed="true"] {
   margin: 0;
   padding: 2px 2px 4px;
   width: 100%;
-  height: 100%;
+  flex: 1 0 auto;
   min-height: 0;
   box-sizing: border-box;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
   gap: 7px;
-  overflow: hidden;
 }
 
 .welcome-page.active {
