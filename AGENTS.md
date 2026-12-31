@@ -26,6 +26,7 @@ Lies diese Datei IMMER, bevor du mit der Arbeit beginnst.
 - Gespeicherte Daten dürfen nie verloren gehen.
 - Änderungen am Datenformat nur nach Rückfrage, mit Migration.
 - Nutzereingaben nie ungeprüft als HTML einfügen.
+- Der KI-Analyse-Prompt steht in `app.js` (`analysisPrompt`, Export „KI-Analyse"). Ändert sich das Datenformat, den Prompt und seine Feldbeschreibung mit anpassen.
 
 # Abschluss
 - Prüfe, dass bestehende Funktionen weiter laufen.

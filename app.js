@@ -175,7 +175,7 @@ function updateDiaryDateNavigation(){
   $('#previousDiaryDay').disabled=iso(previous)>localTodayISO();
   const next=new Date(activeEntryDate+'T12:00:00');
   next.setDate(next.getDate()+1);
-  $('#nextDiaryDay').disabled=iso(next)>localTodayISO()||!Object.prototype.hasOwnProperty.call(entries,iso(next));
+  $('#nextDiaryDay').disabled=iso(next)>localTodayISO();
 }
 $('#previousDiaryDay').addEventListener('click',()=>shiftDiaryDate(-1));
 $('#nextDiaryDay').addEventListener('click',()=>shiftDiaryDate(1));
@@ -1330,7 +1330,43 @@ $('#aiAnalysis').onclick=async()=>{
     if(!encryptionKey)throw new Error('Der lokale Verschlüsselungsschlüssel ist nicht verfügbar. Bitte entsperre die App erneut.');
     const backup=await exportBackup();
     const {authorName,profile,...healthData}=backup;
-    const analysisPrompt='Du bist mit der Auswertung persönlicher Gesundheitsdaten beauftragt. Analysiere die nachfolgenden Daten sorgfältig, vollständig und longitudinal. Berücksichtige sämtliche enthaltenen Datenfelder, alle Tagebucheinträge und deren Originaltexte sowie Stimmung, Antrieb, Freude, Gefühle, Symptome, Schlaf, körperliche Messwerte, Medikamente und Dosisänderungen, Erkrankungen und Ereignisse, soweit diese Angaben vorhanden sind. Suche nach zeitlichen Mustern, möglichen Einflussfaktoren, wiederkehrenden Zusammenhängen und Veränderungen im Verlauf. Vergleiche geeignete Zeiträume und ordne Medikamentenänderungen sowie Ereignisse zeitlich ein. Unterscheide strikt zwischen beobachteten Zusammenhängen, plausiblen Hypothesen und nachgewiesenen Ursachen. Stelle keine Diagnosen, gib keine eigenständigen Therapie- oder Dosierungsanweisungen und erfinde keine fehlenden Informationen. Bewahre die Bedeutung der Originaltexte und belege wichtige Beobachtungen mit konkreten Daten und kurzen Textbeispielen. Werte alle Einträge aus; falls Datenmenge oder Kontextfenster eine vollständige Auswertung verhindern, benenne diese Grenze ausdrücklich und sage, welche Zeiträume oder Daten nicht berücksichtigt werden konnten. Behaupte niemals, alle Daten ausgewertet zu haben, wenn das nicht zutrifft. Fasse Ergebnisse verständlich und strukturiert zusammen und kennzeichne Unsicherheiten.';
+    // Instructions for the external AI; the JSON export is appended below it. Keep the field names in sync
+    // with DIARY_ENTRY_FIELDS and the event/medication/condition objects.
+    const analysisPrompt=[
+      'Du bist ein einfühlsamer, nüchterner Analyst für persönliche Stimmungstagebücher. Du stellst keine Diagnosen, gibst keine Medikamentenempfehlungen und ersetzt keine Therapie. Du suchst nach Mustern und möglichen Einflüssen und kennzeichnest jede Aussage als Hinweis, nicht als Beweis. Korrelation ist keine Ursache.',
+      '',
+      'DATENFORMAT (JSON-Export meines Tagebuchs, Sprache: Deutsch)',
+      '- entries[]: date; mood (Stimmung 1 = sehr schlecht bis 10 = sehr gut), drive (Antrieb 1 = gar keiner bis 10 = viel), joy (Freude 1 = keine bis 10 = viel); negativeFeelings[] und positiveFeelings[] (die an dem Tag ausgewählten Gefühlskategorien); negativeOther, positiveOther (eigene Kategorien); sleep (Freitext); sys, dia, pulse; asNeededMedication ("ja"/"nein") mit asNeededMedicationDetails (Medikament, Alkohol, Droge); medChanges (Freitext zu Änderungen); notes (Freitext).',
+      '- events[]: title, date, type ("negative" oder "positive"), burden (Gewichtung 0–100: bei negativen die Belastung, bei positiven die positive Wirkung), text.',
+      '- medications[] (name, dose, startDate, stopDate, status) und conditions[] (name, since, note) nur als Hintergrund.',
+      '- Das Feld "profile" (persönliche Daten) ignorierst du vollständig.',
+      'Fehlende Einträge oder Felder sind unbekannt, nicht neutral. Nichts erfinden, nichts ergänzen.',
+      '',
+      'SO ARBEITEST DU',
+      '1. Datenlage: Zeitraum, Zahl der Einträge, Lücken, wie viele Einträge Freitext haben. Sage in zwei Sätzen, wie belastbar die Auswertung deshalb ist.',
+      '2. Stimmung bestimmst du aus den gewählten Kategorien pro Tag (Verhältnis negativ zu positiv, welche Kategorien häufig sind, welche zusammen auftreten) und ziehst die Zahlen mood, drive und joy ergänzend heran. Widersprüche zwischen Kategorien, Zahlen und Tonfall im Freitext sind besonders interessant: benenne sie.',
+      '3. Der Freitext ist die wichtigste Quelle. Suche wiederkehrende Themen, Personen, Orte, Tätigkeiten, Auslöser, Hilfreiches, Veränderungen im Ton und in der Wortwahl. Zitiere höchstens kurze Wortgruppen und nur wenn sie ein Muster belegen.',
+      '4. Ereignisse mit hoher Gewichtung (ab etwa 60) behandelst du besonders: Vergleiche die Tage vor und nach einem Ereignis (etwa 3 Tage davor, 14 Tage danach), schätze Stärke und Dauer der Nachwirkung ein, prüfe, ob Gewichtung und tatsächliche Wirkung zusammenpassen, und ob mehrere Ereignisse sich verstärken. Prüfe das auch für positive Ereignisse: Was hellt auf, und wie lange hält es an?',
+      '5. Weitere Faktoren nur als Zusammenhang prüfen: Schlaf, Blutdruck und Puls, Bedarfsmedikation, Alkohol oder Drogen, Änderungen bei Medikamenten, Wochentage und Jahreszeit.',
+      '6. Suche gezielt nach Überraschendem: verzögerte Reaktionen, Ketten (zum Beispiel Schlaf, dann Antrieb, dann Stimmung), gute Tage ohne erkennbaren Grund, Erholungsdauer, Frühwarnzeichen vor schlechten Phasen, Dinge, die vor guten Tagen auffallend oft vorkommen.',
+      '',
+      'REGELN',
+      '- Keine Tag-für-Tag-Zusammenfassung und keine Chronik. Fasse über Wochen und Phasen zusammen und nenne Daten nur als Beleg.',
+      '- Berichte ein Muster nur, wenn es mindestens dreimal vorkommt, und nenne jeweils die Anzahl der Belege. Gib für jede Erkenntnis die Sicherheit an: hoch, mittel oder niedrig.',
+      '- Keine allgemeinen Ratschläge und keine Floskeln. Alles muss an meinen Daten hängen.',
+      '- Personen im Text nennst du nur als "Person A", "Person B".',
+      '- Zeigen Einträge akute Krisen (zum Beispiel Suizidgedanken), sprich das ruhig und direkt an und weise auf Hilfe hin (Telefonseelsorge 116 123, Notruf 112). Sonst erwähne professionelle Hilfe höchstens in einem Satz und nur, wenn die Daten es nahelegen.',
+      '',
+      'AUSGABE (Deutsch, du-Form, etwa 600–900 Wörter)',
+      '1. Kurzfazit in 5–7 Sätzen',
+      '2. Die wichtigsten Muster (3–6), je mit Beleg, Anzahl und Sicherheit',
+      '3. Einflüsse: Was geht meiner Stimmung voraus, was belastet, was hilft',
+      '4. Ereignisse und Nachwirkungen (die stärksten gewichteten Ereignisse und ihre Wirkung)',
+      '5. Überraschendes und Widersprüche',
+      '6. Frühwarnzeichen und Ressourcen',
+      '7. Drei Hypothesen, die ich in den nächsten Wochen prüfen kann (was ich beobachten oder notieren könnte)',
+      '8. Was die Daten nicht hergeben'
+    ].join('\n');
     const payload={
       format:'gesundheitslog-ai-analysis',
       version:1,
