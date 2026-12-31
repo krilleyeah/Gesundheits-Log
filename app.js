@@ -1318,6 +1318,57 @@ $('#export').onclick=async()=>{
     button.disabled=false;
   }
 };
+// Pre-computes the numeric tables (steps 1-4 of the prompt) so the AI interprets exact figures instead of
+// counting inside the raw JSON. Days without an entry stay "–" (unknown, not neutral).
+function buildAnalysisStatistics({entries,events}){
+  const byDate=new Map(entries.map(e=>[e.date,e]));
+  const isNum=v=>typeof v==='number'&&Number.isFinite(v);
+  const avg=list=>{const v=list.filter(isNum);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:null;};
+  const fmt=v=>v===null||v===undefined||v===''?'–':String(v).replace(/\|/g,'/').replace(/\s+/g,' ');
+  const shiftDate=(date,days)=>{const d=new Date(date+'T12:00:00');d.setDate(d.getDate()+days);return iso(d);};
+  const moodOn=(date,offset)=>{const e=byDate.get(shiftDate(date,offset));return e&&isNum(e.mood)?e.mood:null;};
+  const mondayOf=date=>{const d=new Date(date+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d);};
+  const table=(head,rows)=>[ '| '+head.join(' | ')+' |','|'+head.map(()=>'---').join('|')+'|',...rows.map(r=>'| '+r.map(fmt).join(' | ')+' |')].join('\n');
+  const names=(list)=>(list||[]).join(', ');
+  const eventsBefore=date=>events.filter(ev=>ev.date>=shiftDate(date,-2)&&ev.date<date).map(ev=>ev.title+' ('+ev.type+', '+ev.burden+')').join('; ');
+  const sections=[];
+
+  const weeks=new Map();
+  entries.forEach(e=>{const key=mondayOf(e.date);if(!weeks.has(key))weeks.set(key,[]);weeks.get(key).push(e);});
+  const weekRows=[...weeks.keys()].sort().map(key=>{const list=weeks.get(key);return [key,list.length,avg(list.map(e=>e.mood)),avg(list.map(e=>e.drive)),avg(list.map(e=>e.joy)),avg(list.map(e=>(e.negativeFeelings||[]).length))];});
+  sections.push('### Tabelle 1: Verlauf pro Woche (Woche beginnt am Montag)\n\n'+table(['Woche ab','Einträge','Ø Stimmung','Ø Antrieb','Ø Freude','Ø negative Kategorien pro Tag'],weekRows));
+
+  const scored=entries.filter(e=>isNum(e.mood)&&isNum(e.joy)).sort((a,b)=>(b.mood+b.joy)-(a.mood+a.joy)||a.date.localeCompare(b.date));
+  const best=scored.slice(0,5);
+  const worst=scored.slice(-5).filter(e=>!best.includes(e)).reverse();
+  const dayRow=(group,e)=>[group,e.date,e.mood,e.drive,e.joy,names(e.negativeFeelings),names(e.positiveFeelings),e.sleep,eventsBefore(e.date)];
+  sections.push('### Tabelle 2: Beste und schlechteste Tage (nach Stimmung + Freude)\n\n'+table(['Gruppe','Datum','Stimmung','Antrieb','Freude','Negative Kategorien','Positive Kategorien','Schlaf','Ereignisse in den 2 Tagen davor'],[...best.map(e=>dayRow('beste',e)),...worst.map(e=>dayRow('schlechteste',e))]));
+
+  const categories=new Map();
+  entries.forEach(e=>{
+    [['negativeFeelings','negativ'],['positiveFeelings','positiv']].forEach(([field,kind])=>(e[field]||[]).forEach(name=>{
+      const key=name+' ('+kind+')';
+      if(!categories.has(key))categories.set(key,new Set());
+      categories.get(key).add(e.date);
+    }));
+  });
+  const categoryRows=[...categories.entries()].sort((a,b)=>b[1].size-a[1].size||a[0].localeCompare(b[0])).slice(0,8).map(([key,dates])=>{
+    const withDay=entries.filter(e=>dates.has(e.date));
+    const withoutDay=entries.filter(e=>!dates.has(e.date));
+    return [key,withDay.length,withoutDay.length,avg(withDay.map(e=>e.mood)),avg(withoutDay.map(e=>e.mood)),avg(withDay.map(e=>e.drive)),avg(withoutDay.map(e=>e.drive)),avg(withDay.map(e=>e.joy)),avg(withoutDay.map(e=>e.joy))];
+  });
+  sections.push('### Tabelle 3: Die 8 häufigsten Kategorien, Tage mit vs. ohne die Kategorie\n\n'+table(['Kategorie','Tage mit','Tage ohne','Ø Stimmung mit','Ø Stimmung ohne','Ø Antrieb mit','Ø Antrieb ohne','Ø Freude mit','Ø Freude ohne'],categoryRows));
+
+  const byBurden=type=>events.filter(ev=>ev.type===type).sort((a,b)=>(b.burden||0)-(a.burden||0)||a.date.localeCompare(b.date));
+  const eventRows=[...byBurden('negative').slice(0,5),...byBurden('positive').slice(0,3)].map(ev=>{
+    const after=[];
+    for(let offset=4;offset<=14;offset++)after.push(moodOn(ev.date,offset));
+    const afterValues=after.filter(isNum);
+    return [ev.title,ev.date,ev.type,ev.burden,...[-3,-2,-1,0,1,2,3].map(offset=>moodOn(ev.date,offset)),avg(after)===null?null:avg(after)+' ('+afterValues.length+' Tage)'];
+  });
+  sections.push('### Tabelle 4: Stimmung rund um die stärksten Ereignisse (5 negative, 3 positive nach burden)\n\n'+table(['Ereignis','Datum','Typ','burden','Tag −3','Tag −2','Tag −1','Tag 0','Tag +1','Tag +2','Tag +3','Ø Tag +4 bis +14'],eventRows));
+  return sections.join('\n\n');
+}
 $('#aiAnalysis').onclick=async()=>{
   const button=$('#aiAnalysis');
   button.disabled=true;
@@ -1337,16 +1388,16 @@ $('#aiAnalysis').onclick=async()=>{
       '',
       'DATEN: JSON-Export. entries[]: date, mood/drive/joy (1–10), negativeFeelings[], positiveFeelings[], negativeOther, positiveOther, sleep, sys/dia/pulse, asNeededMedication (+Details), medChanges, notes (Freitext). events[]: title, date, type (negative/positive), burden (0–100), text. Block "profile" ignorieren. Leere Felder sind unbekannt, nicht neutral. Alles, was du nennst, muss in den Daten stehen. Personen nur als Person A, B, C.',
       '',
-      'ARBEITSWEISE: Rechne zuerst sichtbar in den Tabellen unten, dann erst interpretieren. Jede Zahl bekommt als Beleg die Liste der Daten, auf denen sie beruht.',
+      'ARBEITSWEISE: Die Tabellen 1–4 unter „Vorberechnete Tabellen“ hat die App exakt berechnet. Rechne sie nicht neu und zähle nicht selbst im JSON nach, sondern lies die Zahlen ab und deute sie. Nur was die Tabellen nicht abdecken (Schritt 5 und 6), ermittelst du selbst aus dem JSON, dann mit Liste der Daten als Beleg für jede Zahl. Gehe die Schritte der Reihe nach durch; zeige nur die Tabellen, die für deine Erkenntnisse nötig sind.',
       '',
-      'SCHRITT 1 Verlauf: Wochentabelle (Woche | Ø Stimmung | Ø Antrieb | Ø Freude | negative Kategorien pro Tag). Trend und Wendepunkte (Niveauwechsel ab 2 Punkten).',
-      'SCHRITT 2 Kontrast: Die 5 besten und die 5 schlechtesten Tage (nach mood + joy) in einer Tabelle mit Kategorien, Schlaf, Ereignis in den 2 Tagen davor und Kernthema im Freitext. Was kommt nur oder deutlich öfter in einer der beiden Gruppen vor?',
-      'SCHRITT 3 Kategorien: Für die 8 häufigsten Kategorien Ø mood an Tagen mit vs. ohne die Kategorie, jeweils mit Anzahl Tage. Welche hängen mit niedrigem Antrieb oder niedriger Freude zusammen, obwohl die Stimmung ähnlich ist?',
-      'SCHRITT 4 Ereignisse: Für die 5 Ereignisse mit der höchsten burden eine Tabelle der mood-Werte an Tag −3 bis −1, 0, +1 bis +3 und Ø der Tage +4 bis +14. Fazit: Stärke, Dauer, Erholung. Passt die burden zum tatsächlichen Einbruch? Positive Ereignisse genauso (wie lange hält die Wirkung?).',
-      'SCHRITT 5 Freitext: 6–10 wiederkehrende Themen aus notes (Auslöser, Tätigkeiten, Körper, Schlaf, Medikation/Substanzen neutral). Je Thema: Anzahl Tage, Ø mood an diesen Tagen, Wirkung am Folgetag.',
-      'SCHRITT 6 Verzögerungen: Schlaf-Angabe → Antrieb am selben Tag; Ereignis oder Thema → mood am nächsten Tag; Aktivität am Abend → Schlaf oder Unruhe in der Nacht danach.',
+      'SCHRITT 1 Verlauf (Tabelle 1): Beschreibe Trend und Wendepunkte (Niveauwechsel ab 2 Wochen- oder Tagespunkten) und ob Antrieb und Freude der Stimmung folgen oder von ihr abweichen.',
+      'SCHRITT 2 Kontrast (Tabelle 2): Was kommt nur oder deutlich öfter bei den besten bzw. den schlechtesten Tagen vor (Kategorien, Schlaf, Ereignisse davor)? Ergänze das Kernthema des Freitexts (notes) dieser Tage aus dem JSON.',
+      'SCHRITT 3 Kategorien (Tabelle 3): Vergleiche Ø mit vs. ohne Kategorie und beachte die Tageszahlen (kleine Zahlen nur vorsichtig deuten). Welche Kategorien hängen mit niedrigem Antrieb oder niedriger Freude zusammen, obwohl die Stimmung ähnlich ist?',
+      'SCHRITT 4 Ereignisse (Tabelle 4): Beurteile Stärke, Dauer und Erholung nach jedem Ereignis. Passt die burden zum tatsächlichen Einbruch? Bei positiven Ereignissen: Wie lange hält die Wirkung? Fehlende Werte sind unbekannt, nicht neutral.',
+      'SCHRITT 5 Freitext (selbst aus dem JSON): 6–10 wiederkehrende Themen aus notes (Auslöser, Tätigkeiten, Körper, Schlaf, Medikation/Substanzen neutral). Je Thema: Anzahl Tage, Ø mood an diesen Tagen, Wirkung am Folgetag, jeweils mit Datumsliste.',
+      'SCHRITT 6 Verzögerungen (selbst aus dem JSON): Schlaf-Angabe → Antrieb am selben Tag; Ereignis oder Thema → mood am nächsten Tag; Aktivität am Abend → Schlaf oder Unruhe in der Nacht danach, jeweils mit Datumsliste.',
       '',
-      'AUSGABE (Deutsch, du-Form, nach den Tabellen, höchstens ca. 700 Wörter):',
+      'AUSGABE (Deutsch, du-Form, höchstens ca. 700 Wörter, die Tabellen nicht wiederholen):',
       'A) 3–5 Erkenntnisse. Je Erkenntnis genau: Befund (1 Satz) · Beleg (Zahlen + Daten) · Alternative Erklärung · Sicherheit (hoch/mittel/niedrig) · Was ich dazu beobachten kann.',
       'B) Überraschendes (höchstens 3): nur Nicht-Offensichtliches. Offensichtliches nur, wenn du Stärke oder Dauer beziffern kannst.',
       'C) Was die Daten nicht hergeben.',
@@ -1371,6 +1422,12 @@ $('#aiAnalysis').onclick=async()=>{
       '## Analyseauftrag',
       '',
       analysisPrompt,
+      '',
+      '## Vorberechnete Tabellen',
+      '',
+      'Diese Tabellen hat die App exakt aus den Daten berechnet (Ø = Durchschnitt über Tage mit Eintrag, „–“ = unbekannt). Rechne sie nicht neu, sondern deute sie.',
+      '',
+      buildAnalysisStatistics(payload),
       '',
       '## Gesundheitsdaten',
       '',
